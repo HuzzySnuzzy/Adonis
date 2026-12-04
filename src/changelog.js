@@ -5,6 +5,12 @@
  */
 module.exports = [
   {
+    version: '1.72.2', date: '2026-12-04', title: 'Menu\'s bovenaan werken ook na het scrollen',
+    items: [
+      'Op de telefoon (en in een smal venster op de computer) openden de menu\'s in de bovenbalk (Nieuw, meldingen, uw account, Meer, Beheer) na het naar beneden scrollen buiten beeld, waardoor het leek alsof er niets gebeurde. Ze openen nu altijd netjes onder de balk.',
+    ],
+  },
+  {
     version: '1.72.1', date: '2026-12-04', title: 'Werkopdrachten onthoudt uw weergave',
     items: [
       'Werkopdrachten opent nu in de weergave die u het laatst koos: Dag, Kalender of Lijst. Werkt u liever met de lijst, dan springt hij dus niet meer steeds terug naar de dag. Dit geldt per gebruiker, ook op een ander apparaat. Zoeken of een statustab (zoals Klaar voor facturatie) verandert uw keuze niet.',

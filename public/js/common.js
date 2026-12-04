@@ -653,7 +653,10 @@ document.addEventListener('click', async (e) => {
   const menus = [...document.querySelectorAll('[data-nav-menu]')];
   if (!menus.length) return;
   const topbar = document.querySelector('.topbar');
-  const mark = () => { if (topbar) document.documentElement.style.setProperty('--topbar-bottom', (topbar.offsetTop + topbar.offsetHeight + 6) + 'px'); };
+  // Onderkant van de menubalk op het scherm (niet op de pagina): anders opent een menu na het scrollen buiten beeld.
+  const mark = () => { if (topbar) document.documentElement.style.setProperty('--topbar-bottom', Math.max(0, Math.round(topbar.getBoundingClientRect().bottom) + 6) + 'px'); };
+  addEventListener('scroll', () => { if (menus.some((m) => m.open)) mark(); }, { passive: true });
+  addEventListener('resize', () => { if (menus.some((m) => m.open)) mark(); });
   menus.forEach((m) => m.addEventListener('toggle', () => {
     if (!m.open) return;
     mark();
