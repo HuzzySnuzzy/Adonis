@@ -2,7 +2,8 @@
 <%
   const W = weergave;
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  const dayUrl = (d) => '/werkopdrachten' + (d === today ? '' : '?dag=' + d);
+  // Altijd met dag of weergave erbij: /werkopdrachten zonder iets opent de laatst gebruikte weergave.
+  const dayUrl = (d) => '/werkopdrachten' + (d === today ? '?weergave=dag' : '?dag=' + d);
   const qs = (st) => '/werkopdrachten?' + [st ? 'status=' + st : 'weergave=lijst', q ? 'q=' + encodeURIComponent(q) : ''].filter(Boolean).join('&');
   const WD = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
 %>
@@ -40,7 +41,7 @@
           <h2><span class="day-long"><%= cap(dagLabel) %></span><span class="day-short"><%= cap(locals.dagShort || dagLabel) %></span></h2>
           <input type="date" value="<%= dag %>" data-day-jump aria-label="Ga naar datum">
         </label>
-        <% if (dag === today) { %><span class="day-today">Vandaag</span><% } else { %><a class="day-today day-today-link" href="/werkopdrachten">Naar vandaag</a><% } %>
+        <% if (dag === today) { %><span class="day-today">Vandaag</span><% } else { %><a class="day-today day-today-link" href="<%= dayUrl(today) %>">Naar vandaag</a><% } %>
       </div>
       <% if (nav.toekomst) { %><a class="day-pill" href="/werkopdrachten?weergave=toekomst&dag=<%= dag %>" title="<%= nav.toekomst %> afspra<%= nav.toekomst === 1 ? 'ak' : 'ken' %> na deze dag"><%= nav.toekomst %> later</a><% } else { %><span></span><% } %>
       <a class="btn day-arrow" href="<%= dayUrl(nav.next) %>" data-day-next aria-label="Volgende dag" title="Volgende dag (→)">›</a>

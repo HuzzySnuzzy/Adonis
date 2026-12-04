@@ -714,7 +714,12 @@ app.get('/werkopdrachten', (req, res) => {
   const status = orders.STATUSES[req.query.status] ? req.query.status : '';
   const VIEWS = ['dag', 'kalender', 'lijst', 'achterstand', 'toekomst'];
   // Zoeken of filteren op status: altijd de lijst. Anders standaard de dag (agenda).
-  const weergave = q || status ? 'lijst' : VIEWS.includes(req.query.weergave) ? req.query.weergave : 'dag';
+  // Zonder keuze in de link: de weergave die deze gebruiker het laatst koos (dag, kalender of lijst).
+  const remembered = ['dag', 'kalender', 'lijst'].includes(req.user.prefs.wo_view) ? req.user.prefs.wo_view : 'dag';
+  const weergave = q || status ? 'lijst' : VIEWS.includes(req.query.weergave) ? req.query.weergave : req.query.dag ? 'dag' : remembered;
+  // Zelf gekozen (tabblad Dag/Kalender/Lijst, of door de dagen bladeren): onthouden.
+  const chosen = ['dag', 'kalender', 'lijst'].includes(req.query.weergave) ? req.query.weergave : req.query.dag && !req.query.weergave ? 'dag' : null;
+  if (chosen && chosen !== req.user.prefs.wo_view && !req.get('X-Live-Refresh')) req.user.prefs = auth.savePrefs(req.user.id, { wo_view: chosen });
   const today = orders.todayISO();
   const dag = orders.parseDate(req.query.dag) || today;
   const base = { q, status, weergave, dag, today, counts: orders.statusCounts(), aiConfigured: importer.isConfigured(), STATUSES: orders.STATUSES, searchParts: [] };

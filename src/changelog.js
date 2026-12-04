@@ -5,6 +5,12 @@
  */
 module.exports = [
   {
+    version: '1.72.1', date: '2026-12-04', title: 'Werkopdrachten onthoudt uw weergave',
+    items: [
+      'Werkopdrachten opent nu in de weergave die u het laatst koos: Dag, Kalender of Lijst. Werkt u liever met de lijst, dan springt hij dus niet meer steeds terug naar de dag. Dit geldt per gebruiker, ook op een ander apparaat. Zoeken of een statustab (zoals Klaar voor facturatie) verandert uw keuze niet.',
+    ],
+  },
+  {
     version: '1.72.0', date: '2026-11-28', title: 'Banden importeren met foto\'s van de labels',
     items: [
       'Bandenhotel → Foto-import: maak foto\'s van de stapels banden (of kies ze uit de fotomap), tot 40 tegelijk. Claude leest de labels: naam, kenteken en auto. Een foto mag meerdere labels hebben; hetzelfde label op twee foto\'s telt één keer. Vooraf ziet u wat het ongeveer kost.',
