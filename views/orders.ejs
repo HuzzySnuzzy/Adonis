@@ -35,7 +35,7 @@
   <% if (W === 'dag') { %>
     <div class="day-nav">
       <a class="btn day-arrow" href="<%= dayUrl(nav.prev) %>" data-day-prev aria-label="Vorige dag" title="Vorige dag (←)">‹</a>
-      <% if (nav.achterstand) { %><a class="day-pill day-pill-warn" href="/werkopdrachten?weergave=achterstand&dag=<%= dag %>" title="<%= nav.achterstand %> werkopdracht<%= nav.achterstand === 1 ? '' : 'en' %> van eerder nog niet klaar"><%= nav.achterstand %> open</a><% } else { %><span></span><% } %>
+      <% if (nav.achterstand && dag > today) { %><a class="day-pill day-pill-warn" href="/werkopdrachten?weergave=achterstand&dag=<%= dag %>" title="<%= nav.achterstand %> werkopdracht<%= nav.achterstand === 1 ? '' : 'en' %> van eerder nog niet klaar"><%= nav.achterstand %> open</a><% } else { %><span></span><% } %>
       <div class="day-title">
         <label class="day-date" title="Andere datum kiezen">
           <h2><span class="day-long"><%= cap(dagLabel) %></span><span class="day-short"><%= cap(locals.dagShort || dagLabel) %></span></h2>
@@ -48,7 +48,7 @@
     </div>
 
     <% if (!orders.length) { %>
-      <div class="empty day-empty"><p>Geen werkopdrachten op deze dag.</p>
+      <div class="empty day-empty"><p>Geen nieuwe werkopdrachten op deze dag<%= eerder.length ? ' (wel nog ' + eerder.length + ' van eerder, zie hieronder)' : '' %>.</p>
         <a class="btn btn-primary" href="/werkopdracht/nieuw?datum=<%= dag %>">+ Werkopdracht op <%= dag === today ? 'vandaag' : 'deze dag' %></a></div>
     <% } else { %>
       <section class="day-sec" aria-label="Open">
@@ -69,6 +69,13 @@
       </section>
       <% } %>
       <p class="day-add"><a class="btn" href="/werkopdracht/nieuw?datum=<%= dag %>">+ Werkopdracht op <%= dag === today ? 'vandaag' : 'deze dag' %></a></p>
+    <% } %>
+    <% if (eerder.length) { %>
+      <section class="day-sec day-carry" aria-label="Van eerdere dagen">
+        <h3 class="day-h"><%= dag === today ? 'Van eerdere dagen, nog niet klaar' : 'Van eerdere dagen, op deze dag nog niet klaar' %> <span class="count"><%= eerder.length %></span></h3>
+        <p class="muted small day-carry-help">Staat er nog (geen Datum gereed). Ze blijven elke dag hier staan tot u ze klaar meldt of Datum gereed invult.</p>
+        <%- include('/partials/orderlist', { orders: eerder, showPlate: true, groupByDate: true }) %>
+      </section>
     <% } %>
 
   <% } else if (W === 'achterstand' || W === 'toekomst') { %>

@@ -345,6 +345,17 @@ function setStatus(orderId, status, user) {
   const prev = (db.prepare('SELECT status FROM orders WHERE id = ?').get(orderId) || {}).status;
   db.prepare("UPDATE orders SET status = ?, status_at = datetime('now'), status_by = ?, updated_at = datetime('now') WHERE id = ?")
     .run(status, user.id, orderId);
+  // Klaar gemeld (of gefactureerd): Datum gereed wordt vandaag, tenzij die al is ingevuld.
+  if ((status === 'klaar' || status === 'gefactureerd') && !['klaar', 'gefactureerd'].includes(prev)) {
+    const row = db.prepare('SELECT nummer, data FROM orders WHERE id = ?').get(orderId);
+    let d = null;
+    try { d = JSON.parse(row.data); } catch { /* laat staan */ }
+    if (d && typeof d === 'object' && !String(d.datum_gereed || '').trim()) {
+      d.datum_gereed = todayISO();
+      db.prepare('UPDATE orders SET data = ?, search_text = ?, rev = rev + 1 WHERE id = ?')
+        .run(JSON.stringify(d), [row.nummer, fmtNr(row.nummer), ...flattenText(d)].join(' \n '), orderId);
+    }
+  }
   logAction(orderId, user, prev === 'wacht' && status === 'open' ? 'onderdelen binnen (weer open)'
     : prev === 'gefactureerd' && status === 'klaar' ? 'heropend'
     : prev === 'klaar' && status === 'open' ? 'teruggezet naar Open (terug naar monteur)'

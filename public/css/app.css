@@ -2924,3 +2924,5 @@ table.list tr.no-plate > td:first-child { box-shadow: inset 3px 0 0 #d93025; }
 .tp-warn { background: var(--warn-bg); color: var(--warn-text); }
 .tp-actions { position: sticky; bottom: 0; background: var(--bg); padding: .6rem 0; z-index: 2; }
 @media (max-width: 560px) { .tp-row { grid-template-columns: 96px minmax(0, 1fr); } .tp-fields { grid-template-columns: 1fr; } }
+.day-carry { margin-top: 1.4rem; padding-top: .6rem; border-top: 1px dashed var(--border); }
+.day-carry-help { margin: -.2rem 0 .5rem; }

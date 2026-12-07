@@ -736,7 +736,13 @@ app.get('/werkopdrachten', (req, res) => {
     // Op tijd van de afspraak (zonder tijd achteraan), dan op nummer.
     const rows = db.prepare(`${SEL} WHERE o.datum_invoer = ?
       ORDER BY COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd'), o.nummer ASC`).all(dag).map(withSummary);
-    return res.render('orders', { ...base, title: 'Werkopdrachten', nav, orders: rows,
+    // Van eerdere dagen en op deze dag nog niet klaar (de auto staat er nog): onder de rest, op startdatum.
+    // Nog niet klaar = geen Datum gereed en Open/Wacht, of Datum gereed ná deze dag. Alleen t/m vandaag.
+    const GEREED = "COALESCE(json_extract(o.data, '$.datum_gereed'), '')";
+    const eerder = dag <= today ? db.prepare(`${SEL} WHERE o.datum_invoer < ? AND (
+        (o.status IN ('open', 'wacht') AND ${GEREED} = '') OR (${GEREED} <> '' AND ${GEREED} > ?))
+      ORDER BY o.datum_invoer ASC, COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd'), o.nummer ASC LIMIT 300`).all(dag, dag).map(withSummary) : [];
+    return res.render('orders', { ...base, title: 'Werkopdrachten', nav, orders: rows, eerder,
       open: rows.filter((o) => o.status === 'open'), wacht: rows.filter((o) => o.status === 'wacht'),
       done: rows.filter((o) => o.status === 'klaar' || o.status === 'gefactureerd'), dagLabel: longDayLabel(dag),
       dagShort: new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(dag + 'T00:00:00Z')).replace(/\./g, '') });

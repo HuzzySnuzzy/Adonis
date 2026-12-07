@@ -5,6 +5,14 @@
  */
 module.exports = [
   {
+    version: '1.73.0', date: '2026-12-07', title: 'Auto\'s die er nog staan, blijven op de dag',
+    items: [
+      'Een werkopdracht die nog niet klaar is (geen Datum gereed, status Open of Wacht op onderdelen) staat nu elke dag in de dagweergave, vanaf de begindatum tot hij klaar is: onderaan bij "Van eerdere dagen, nog niet klaar", op begindatum. Zo ziet u elke ochtend ook de auto\'s van gisteren of vorige week die er nog staan. Kijkt u naar een dag in het verleden, dan ziet u wat er die dag nog stond.',
+      'Klaar melden (Klaar voor facturatie of Gefactureerd) vult Datum gereed nu vanzelf in met de datum van vandaag, tenzij die al was ingevuld. Daarmee verdwijnt de werkopdracht ook uit "nog niet klaar".',
+      'Het oranje getal "open" naast de pijltjes staat er alleen nog bij dagen in de toekomst; voor vandaag en eerder staan die werkopdrachten nu gewoon in de lijst.',
+    ],
+  },
+  {
     version: '1.72.2', date: '2026-12-04', title: 'Menu\'s bovenaan werken ook na het scrollen',
     items: [
       'Op de telefoon (en in een smal venster op de computer) openden de menu\'s in de bovenbalk (Nieuw, meldingen, uw account, Meer, Beheer) na het naar beneden scrollen buiten beeld, waardoor het leek alsof er niets gebeurde. Ze openen nu altijd netjes onder de balk.',
