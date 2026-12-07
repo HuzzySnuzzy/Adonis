@@ -299,9 +299,26 @@ const CUSTOMER_STATUS = { '': 'Actief', weg: 'Inactief', genegeerd: 'Geen herinn
   if (!cols.includes('anon_at')) db.exec('ALTER TABLE customers ADD COLUMN anon_at TEXT'); // geanonimiseerd (Systeem → Privacy)
   // Kleur van de auto zelf aangepast (bijv. overgespoten of gewrapt): gaat voor de kleur volgens de RDW.
   if (!cols.includes('kleur_eigen')) db.exec("ALTER TABLE customers ADD COLUMN kleur_eigen TEXT NOT NULL DEFAULT ''");
+  // Werkopdracht: "Bekeken" door een monteur (met tijd), en wanneer hij voor het laatst is geopend.
+  const oc = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
+  if (!oc.includes('bekeken_at')) db.exec('ALTER TABLE orders ADD COLUMN bekeken_at TEXT');
+  if (!oc.includes('bekeken_by')) db.exec("ALTER TABLE orders ADD COLUMN bekeken_by TEXT NOT NULL DEFAULT ''");
+  if (!oc.includes('geopend_at')) db.exec('ALTER TABLE orders ADD COLUMN geopend_at TEXT');
   if (!cols.includes('kleur_eigen_by')) db.exec("ALTER TABLE customers ADD COLUMN kleur_eigen_by TEXT NOT NULL DEFAULT ''");
   if (!cols.includes('kleur_eigen_at')) db.exec('ALTER TABLE customers ADD COLUMN kleur_eigen_at TEXT');
 }
+/** "Bekeken" aan- of uitzetten (wie en wanneer). */
+function setSeen(orderId, user, on) {
+  db.prepare("UPDATE orders SET bekeken_at = CASE WHEN ? THEN datetime('now') ELSE NULL END, bekeken_by = ? WHERE id = ?")
+    .run(on ? 1 : 0, on && user ? user.name : '', orderId);
+  logAction(orderId, user, on ? 'bekeken' : 'bekeken teruggezet');
+}
+/** Geopend: voor de volgorde "laatst bezig" (hooguit één keer per minuut bijwerken). */
+function touchOpened(orderId) {
+  db.prepare("UPDATE orders SET geopend_at = datetime('now') WHERE id = ? AND (geopend_at IS NULL OR geopend_at < datetime('now', '-1 minute'))").run(orderId);
+}
+/** SQL: laatste activiteit (gewijzigd, bekeken of geopend). */
+const ACTIVITY_SQL = "MAX(o.updated_at, COALESCE(o.bekeken_at, ''), COALESCE(o.geopend_at, ''))";
 /* Autokleuren waaruit een monteur kan kiezen (zelfde namen als de RDW). */
 const CAR_COLOURS = ['Zwart', 'Grijs', 'Zilver', 'Wit', 'Blauw', 'Rood', 'Groen', 'Geel', 'Oranje', 'Bruin', 'Beige', 'Crème', 'Paars', 'Roze', 'Brons', 'Goud'];
 /** Kleur aanpassen ('' = weer volgens de RDW). */
@@ -581,7 +598,7 @@ function diffFields(before, after) {
 }
 
 module.exports = {
-  workRows, WORK_COLS, fmtNr, CUSTOMER_STATUS, setCustomerStatus, CAR_COLOURS, setCarColour,
+  workRows, WORK_COLS, fmtNr, CUSTOMER_STATUS, setCustomerStatus, CAR_COLOURS, setCarColour, setSeen, touchOpened, ACTIVITY_SQL,
   formFields, applyPatch, diffFields,
   PART_ROWS, WORK_LINES, FLUIDS, TIRES, CUSTOMER_FIELDS, PAGE_TYPES, MAX_PAGES, emptyPage, UREN_ROWS, ADVIES_ROWS, migrateBack,
   emptyOrderData, normalizeOrderData, parseOrderData, flattenText, parseTime,

@@ -5,6 +5,13 @@
  */
 module.exports = [
   {
+    version: '1.74.0', date: '2026-12-07', title: 'Bekeken, en laatst bezig bovenaan',
+    items: [
+      'Op een werkopdracht staat bovenaan de knop "Markeren als bekeken": klik erop als u de auto hebt bekeken of eraan bent begonnen. Er komt bij wie en wanneer (bijv. "Bekeken door Jan · 08:14"); nog een keer klikken zet het terug. In de lijsten staat bij elke werkopdracht een oogje met de tijd, of in het oranje "nog niet bekeken" bij werk dat nog open is. Zo ziet u meteen aan welke auto\'s nog niemand is begonnen.',
+      'De dag staat nu standaard op "Laatst bezig": wat het laatst is gewijzigd, bekeken of geopend staat bovenaan (ook bij "Van eerdere dagen, nog niet klaar"). Liever op tijd van de afspraak? Kies boven de lijst "Tijd"; ADONIS onthoudt uw keuze.',
+    ],
+  },
+  {
     version: '1.73.1', date: '2026-12-07', title: 'Geen oude achterstand bij "nog niet klaar"',
     items: [
       'Werkopdrachten van vóór 7 december 2026 zonder Datum gereed komen niet meer bij "Van eerdere dagen, nog niet klaar" te staan; zo staat de oude achterstand er niet elke dag. Werkopdrachten vanaf 7 december blijven wel op de dag staan tot ze klaar zijn. Oude werkopdrachten mét een Datum gereed tellen gewoon mee voor de dagen ertussen.',

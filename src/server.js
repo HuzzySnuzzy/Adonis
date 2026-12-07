@@ -255,6 +255,18 @@ app.locals.dayLabel = (iso) => {
   return cap(full);
 };
 app.locals.fmtDateTime = fmtDateTime;
+// "Bekeken": vandaag alleen de tijd, gisteren "gisteren 14:05", anders de datum.
+app.locals.fmtSeen = (sqlDate) => {
+  if (!sqlDate) return '';
+  const tz = process.env.APP_TIMEZONE || 'Europe/Amsterdam';
+  const d = new Date(sqlDate.replace(' ', 'T') + 'Z');
+  const day = (x) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(x);
+  const time = new Intl.DateTimeFormat('nl-NL', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(d);
+  const today = day(new Date()); const yest = day(new Date(Date.now() - 864e5));
+  if (day(d) === today) return time;
+  if (day(d) === yest) return 'gisteren ' + time;
+  return new Intl.DateTimeFormat('nl-NL', { timeZone: tz, day: 'numeric', month: 'short' }).format(d);
+};
 app.locals.FLUIDS = orders.FLUIDS;
 app.locals.TIRES = orders.TIRES;
 app.locals.WORK_LINES = orders.WORK_LINES;
@@ -734,16 +746,20 @@ app.get('/werkopdrachten', (req, res) => {
   if (weergave === 'dag') {
     // Open bovenaan, daarna wat klaar is (klaar voor facturatie en gefactureerd).
     // Op tijd van de afspraak (zonder tijd achteraan), dan op nummer.
-    const rows = db.prepare(`${SEL} WHERE o.datum_invoer = ?
-      ORDER BY COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd'), o.nummer ASC`).all(dag).map(withSummary);
+    // Volgorde (per gebruiker te kiezen): laatst bezig bovenaan (gewijzigd, bekeken of geopend), of op tijd van de afspraak.
+    if (['recent', 'tijd'].includes(req.query.volgorde) && req.query.volgorde !== req.user.prefs.wo_sort) req.user.prefs = auth.savePrefs(req.user.id, { wo_sort: req.query.volgorde });
+    const sortRecent = (['recent', 'tijd'].includes(req.query.volgorde) ? req.query.volgorde : req.user.prefs.wo_sort || 'recent') === 'recent';
+    const ORDER_DAY = sortRecent ? `${orders.ACTIVITY_SQL} DESC, o.nummer DESC`
+      : "COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd'), o.nummer ASC";
+    const rows = db.prepare(`${SEL} WHERE o.datum_invoer = ? ORDER BY ${ORDER_DAY}`).all(dag).map(withSummary);
     // Van eerdere dagen en op deze dag nog niet klaar (de auto staat er nog): onder de rest, op startdatum.
     // Nog niet klaar = geen Datum gereed en Open/Wacht, of Datum gereed ná deze dag. Alleen t/m vandaag.
     const GEREED = "COALESCE(json_extract(o.data, '$.datum_gereed'), '')";
     // Oude werkopdrachten (van vóór 7 december 2026, toen dit kwam) zonder Datum gereed niet: anders staat de hele oude achterstand er elke dag.
     const eerder = dag <= today ? db.prepare(`${SEL} WHERE o.datum_invoer < ? AND (
         (o.status IN ('open', 'wacht') AND ${GEREED} = '' AND o.datum_invoer >= '${CARRY_FROM}') OR (${GEREED} <> '' AND ${GEREED} > ?))
-      ORDER BY o.datum_invoer ASC, COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd'), o.nummer ASC LIMIT 300`).all(dag, dag).map(withSummary) : [];
-    return res.render('orders', { ...base, title: 'Werkopdrachten', nav, orders: rows, eerder,
+      ORDER BY ${sortRecent ? `${orders.ACTIVITY_SQL} DESC, o.nummer DESC` : "o.datum_invoer ASC, COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd'), o.nummer ASC"} LIMIT 300`).all(dag, dag).map(withSummary) : [];
+    return res.render('orders', { ...base, title: 'Werkopdrachten', nav, orders: rows, eerder, sortRecent,
       open: rows.filter((o) => o.status === 'open'), wacht: rows.filter((o) => o.status === 'wacht'),
       done: rows.filter((o) => o.status === 'klaar' || o.status === 'gefactureerd'), dagLabel: longDayLabel(dag),
       dagShort: new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(dag + 'T00:00:00Z')).replace(/\./g, '') });
@@ -954,7 +970,18 @@ function loadOrder(id) {
 app.get('/werkopdracht/:id', (req, res) => {
   const order = loadOrder(req.params.id);
   if (!order) return res.status(404).render('error', { title: 'Niet gevonden', message: 'Deze werkopdracht bestaat niet.' });
+  orders.touchOpened(order.id);
   renderOrder(res, { order, data: orders.parseOrderData(order.data), nummer: order.nummer });
+});
+// Bekeken (een monteur heeft de auto bekeken / is begonnen) aan of uit.
+app.post('/werkopdracht/:id/bekeken', (req, res) => {
+  const order = loadOrder(req.params.id);
+  if (!order) return res.redirect('/werkopdrachten');
+  const on = req.body.aan !== '0';
+  orders.setSeen(order.id, req.user, on);
+  announce(req, 'updated', { id: order.id, nummer: order.nummer, status: order.status });
+  if ((req.get('accept') || '').includes('application/json')) return res.json({ ok: true });
+  res.redirect(`/werkopdracht/${order.id}`);
 });
 
 app.post('/werkopdracht/:id', (req, res) => {

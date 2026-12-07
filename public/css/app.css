@@ -2926,3 +2926,16 @@ table.list tr.no-plate > td:first-child { box-shadow: inset 3px 0 0 #d93025; }
 @media (max-width: 560px) { .tp-row { grid-template-columns: 96px minmax(0, 1fr); } .tp-fields { grid-template-columns: 1fr; } }
 .day-carry { margin-top: 1.4rem; padding-top: .6rem; border-top: 1px dashed var(--border); }
 .day-carry-help { margin: -.2rem 0 .5rem; }
+
+/* ---------- Bekeken (een monteur heeft de auto bekeken) ---------- */
+.seen-chip { display: inline-flex; align-items: center; gap: .2rem; margin-left: .35rem; font-size: .74rem; color: var(--muted); white-space: nowrap; vertical-align: middle; }
+.seen-chip .eye-icon { width: 12px; height: 12px; }
+.seen-chip.seen-not { color: color-mix(in srgb, #e08a00 80%, var(--text)); font-weight: 600; }
+.seen-form { display: inline-block; margin-left: .2rem; }
+.seen-toggle { display: inline-flex; align-items: center; gap: .3rem; border: 1px dashed var(--border); background: var(--surface); color: var(--text); border-radius: 999px;
+  padding: .15rem .6rem; font-size: .8rem; cursor: pointer; }
+.seen-toggle:hover { border-color: var(--primary); }
+.seen-toggle.is-on { border-style: solid; background: var(--ok-bg); color: var(--ok-text); border-color: transparent; }
+.day-sort { display: flex; justify-content: flex-end; align-items: center; gap: .4rem; margin: -.2rem 0 -.2rem; color: var(--muted); }
+.day-sort a { text-decoration: none; padding: .1rem .5rem; border-radius: 999px; color: var(--muted); }
+.day-sort a.active { background: var(--surface-2); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--border); }

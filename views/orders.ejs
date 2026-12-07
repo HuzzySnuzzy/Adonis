@@ -51,6 +51,9 @@
       <div class="empty day-empty"><p>Geen nieuwe werkopdrachten op deze dag<%= eerder.length ? ' (wel nog ' + eerder.length + ' van eerder, zie hieronder)' : '' %>.</p>
         <a class="btn btn-primary" href="/werkopdracht/nieuw?datum=<%= dag %>">+ Werkopdracht op <%= dag === today ? 'vandaag' : 'deze dag' %></a></div>
     <% } else { %>
+      <nav class="day-sort small" aria-label="Volgorde">Volgorde:
+        <a href="?<%= dag === today ? 'weergave=dag' : 'dag=' + dag %>&volgorde=recent" class="<%= sortRecent ? 'active' : '' %>" title="Wat het laatst is gewijzigd, bekeken of geopend, bovenaan">Laatst bezig</a>
+        <a href="?<%= dag === today ? 'weergave=dag' : 'dag=' + dag %>&volgorde=tijd" class="<%= sortRecent ? '' : 'active' %>" title="Op tijd van de afspraak">Tijd</a></nav>
       <section class="day-sec" aria-label="Open">
         <h3 class="day-h">Open <span class="count"><%= open.length %></span></h3>
         <% if (open.length) { %><%- include('/partials/orderlist', { orders: open, showPlate: true, groupByDate: false }) %>
@@ -73,8 +76,8 @@
     <% if (eerder.length) { %>
       <section class="day-sec day-carry" aria-label="Van eerdere dagen">
         <h3 class="day-h"><%= dag === today ? 'Van eerdere dagen, nog niet klaar' : 'Van eerdere dagen, op deze dag nog niet klaar' %> <span class="count"><%= eerder.length %></span></h3>
-        <p class="muted small day-carry-help">Staat er nog (geen Datum gereed). Ze blijven elke dag hier staan tot u ze klaar meldt of Datum gereed invult.</p>
-        <%- include('/partials/orderlist', { orders: eerder, showPlate: true, groupByDate: true }) %>
+        <p class="muted small day-carry-help">Staat er nog (geen Datum gereed). Ze blijven elke dag hier staan tot u ze klaar meldt of Datum gereed invult.<%= sortRecent ? ' Laatst bezig bovenaan.' : ' Op begindatum.' %></p>
+        <%- include('/partials/orderlist', { orders: eerder, showPlate: true, groupByDate: !sortRecent }) %>
       </section>
     <% } %>
 
