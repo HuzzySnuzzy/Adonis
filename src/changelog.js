@@ -5,6 +5,12 @@
  */
 module.exports = [
   {
+    version: '1.73.1', date: '2026-12-07', title: 'Geen oude achterstand bij "nog niet klaar"',
+    items: [
+      'Werkopdrachten van vóór 7 december 2026 zonder Datum gereed komen niet meer bij "Van eerdere dagen, nog niet klaar" te staan; zo staat de oude achterstand er niet elke dag. Werkopdrachten vanaf 7 december blijven wel op de dag staan tot ze klaar zijn. Oude werkopdrachten mét een Datum gereed tellen gewoon mee voor de dagen ertussen.',
+    ],
+  },
+  {
     version: '1.73.0', date: '2026-12-07', title: 'Auto\'s die er nog staan, blijven op de dag',
     items: [
       'Een werkopdracht die nog niet klaar is (geen Datum gereed, status Open of Wacht op onderdelen) staat nu elke dag in de dagweergave, vanaf de begindatum tot hij klaar is: onderaan bij "Van eerdere dagen, nog niet klaar", op begindatum. Zo ziet u elke ochtend ook de auto\'s van gisteren of vorige week die er nog staan. Kijkt u naar een dag in het verleden, dan ziet u wat er die dag nog stond.',

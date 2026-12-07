@@ -739,8 +739,9 @@ app.get('/werkopdrachten', (req, res) => {
     // Van eerdere dagen en op deze dag nog niet klaar (de auto staat er nog): onder de rest, op startdatum.
     // Nog niet klaar = geen Datum gereed en Open/Wacht, of Datum gereed ná deze dag. Alleen t/m vandaag.
     const GEREED = "COALESCE(json_extract(o.data, '$.datum_gereed'), '')";
+    // Oude werkopdrachten (van vóór 7 december 2026, toen dit kwam) zonder Datum gereed niet: anders staat de hele oude achterstand er elke dag.
     const eerder = dag <= today ? db.prepare(`${SEL} WHERE o.datum_invoer < ? AND (
-        (o.status IN ('open', 'wacht') AND ${GEREED} = '') OR (${GEREED} <> '' AND ${GEREED} > ?))
+        (o.status IN ('open', 'wacht') AND ${GEREED} = '' AND o.datum_invoer >= '${CARRY_FROM}') OR (${GEREED} <> '' AND ${GEREED} > ?))
       ORDER BY o.datum_invoer ASC, COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd'), o.nummer ASC LIMIT 300`).all(dag, dag).map(withSummary) : [];
     return res.render('orders', { ...base, title: 'Werkopdrachten', nav, orders: rows, eerder,
       open: rows.filter((o) => o.status === 'open'), wacht: rows.filter((o) => o.status === 'wacht'),
@@ -801,6 +802,7 @@ app.get('/werkopdrachten', (req, res) => {
     ...base, title: status === 'klaar' ? 'Facturatie' : 'Werkopdrachten', searchParts: sq ? sq.parts : [], nav, orders: rows.map(withSummary),
   });
 });
+const CARRY_FROM = '2026-12-07'; // werkopdrachten zonder Datum gereed die vanaf deze dag begonnen, blijven op de dag staan
 function addDays(iso, n) { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
 function longDayLabel(iso) { return new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')); }
 
