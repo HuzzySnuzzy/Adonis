@@ -49,8 +49,12 @@
     <section class="card tp-common">
       <p><b><%= rows.length %> set<%= rows.length === 1 ? '' : 's' %> gevonden</b> op <%= I.images.length %> foto<%= I.images.length === 1 ? '' : "'s" %><%= I.eur ? ` (kosten ± € ${I.eur.toFixed(2).replace('.', ',')})` : '' %>.
         Controleer naam, kenteken en auto; vink uit wat niet moet worden toegevoegd.</p>
-      <label class="field">Locatie <span class="muted small">(voor alle sets, optioneel)</span>
-        <input name="locatie" list="tpLoc" placeholder="bijv. stelling A" autocomplete="off"></label>
+      <label class="field">Locatie <span class="muted small">(waar de banden nu liggen: voor nieuwe sets, en waar verplaatste sets heen gaan)</span>
+        <input name="locatie" list="tpLoc" placeholder="bijv. stelling A" autocomplete="off" data-tp-loc></label>
+      <% const nDup = rows.filter((r) => r.opgeslagen).length; if (nDup) { %>
+      <p class="muted small tp-move-help"><b><%= nDup %> set<%= nDup === 1 ? ' staat' : 's staan' %> al in het bandenhotel.</b> Banden verhuisd? Vul hierboven de nieuwe locatie in:
+        die sets worden dan naar die locatie verplaatst (per set te kiezen). Zonder locatie worden ze overgeslagen.</p>
+      <% } %>
       <datalist id="tpLoc"><% for (const l of locaties) { %><option value="<%= l %>"><% } %></datalist>
     </section>
     <div class="tp-rows">
@@ -59,7 +63,15 @@
         <a class="tp-photo" href="/bandenhotel/foto-import/<%= I.id %>/foto/<%= r.foto %>" data-photo-open title="Foto <%= r.foto %> groot bekijken">
           <img src="/bandenhotel/foto-import/<%= I.id %>/foto/<%= r.foto %>?klein=1" alt="Foto <%= r.foto %>" loading="lazy"><span>foto <%= r.foto %></span></a>
         <div class="tp-fields">
+          <% if (dup) { %>
+          <label class="field tp-mee tp-actie">Deze set
+            <select name="r[<%= i %>][actie]" data-tp-actie>
+              <option value="overslaan" selected>Overslaan (laten staan<%= r.opgeslagen.locatie ? ' in ' + r.opgeslagen.locatie : '' %>)</option>
+              <option value="verplaats">Verplaatsen naar de nieuwe locatie</option>
+            </select></label>
+          <% } else { %>
           <label class="check tp-mee"><input type="checkbox" name="r[<%= i %>][mee]" value="on" <%= mee ? 'checked' : '' %>> Toevoegen</label>
+          <% } %>
           <input type="hidden" name="r[<%= i %>][foto]" value="<%= r.foto %>">
           <label class="field">Kenteken<input name="r[<%= i %>][kenteken]" value="<%= r.kenteken %>" class="mono upper" autocapitalize="characters" autocomplete="off" data-tp-plate></label>
           <label class="field">Naam<input name="r[<%= i %>][naam]" value="<%= r.naam %>" autocomplete="off" data-tp-naam></label>
@@ -69,7 +81,7 @@
           <p class="tp-status small" data-tp-status>
             <% if (r.klant) { %><span class="tp-tag tp-known">Bekende klant</span> <a href="/klant/<%= r.klant.id %>" target="_blank" rel="noopener"><%= r.klant.naam || r.klant.kenteken %></a><%= r.klant.via === 'naam' ? ' (gevonden op naam: ' + r.klant.kenteken + ')' : '' %>
             <% } else if (r.kenteken || r.naam) { %><span class="tp-tag tp-new">Nieuwe klant</span> wordt toegevoegd aan Klanten<% } %>
-            <% if (dup) { %><br><span class="tp-tag tp-warn">Staat al in het bandenhotel</span><%= r.opgeslagen.label ? ' label ' + r.opgeslagen.label : '' %><%= r.opgeslagen.locatie ? ' · ' + r.opgeslagen.locatie : '' %> – daarom niet aangevinkt<% } %>
+            <% if (dup) { %><br><span class="tp-tag tp-warn">Staat al in het bandenhotel</span><%= r.opgeslagen.label ? ' label ' + r.opgeslagen.label : '' %><%= r.opgeslagen.locatie ? ' · nu in ' + r.opgeslagen.locatie : '' %><% } %>
             <% if (!r.zeker) { %><br><span class="tp-tag tp-warn">Twijfel</span> <%= r.opmerking || 'Niet goed leesbaar; controleer het label.' %> – daarom niet aangevinkt<% } else if (r.opmerking) { %><br><span class="muted"><%= r.opmerking %></span><% } %>
           </p>
         </div>

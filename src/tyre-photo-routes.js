@@ -43,12 +43,19 @@ module.exports = function register(app, { flash }) {
   });
   app.post('/bandenhotel/foto-import/:id', (req, res) => {
     const id = Number(req.params.id);
-    const rows = Object.values((req.body && req.body.r) || {}).filter((r) => r && r.mee === 'on');
-    if (!rows.length) { flash(req, 'err', 'Vink eerst aan welke sets u wilt toevoegen.'); return res.redirect(`/bandenhotel/foto-import/${id}`); }
+    const rows = Object.values((req.body && req.body.r) || {}).filter((r) => r && (r.mee === 'on' || r.actie === 'verplaats'));
+    if (!rows.length) { flash(req, 'err', 'Vink eerst aan welke sets u wilt toevoegen of verplaatsen.'); return res.redirect(`/bandenhotel/foto-import/${id}`); }
+    const locatie = String(req.body.locatie || '').trim();
+    if (!locatie && rows.some((r) => r.actie === 'verplaats')) { flash(req, 'err', 'Vul de nieuwe locatie in om sets te verplaatsen.'); return res.redirect(`/bandenhotel/foto-import/${id}`); }
     try {
       const r = tyrePhotos.apply(id, rows, { locatie: req.body.locatie, userId: req.user.id });
       events.broadcast({ type: 'data', area: 'banden', by: req.user.name, byId: req.user.id });
-      flash(req, 'ok', `${r.ids.length} set${r.ids.length === 1 ? '' : 's'} toegevoegd aan het bandenhotel${r.nieuw ? `; ${r.nieuw} nieuwe klant${r.nieuw === 1 ? '' : 'en'} toegevoegd aan Klanten` : ''}.`);
+      const parts = [];
+      if (r.toegevoegd) parts.push(`${r.toegevoegd} set${r.toegevoegd === 1 ? '' : 's'} toegevoegd`);
+      if (r.verplaatst) parts.push(`${r.verplaatst} set${r.verplaatst === 1 ? '' : 's'} verplaatst naar ${locatie}`);
+      if (r.alDaar) parts.push(`${r.alDaar} stond${r.alDaar === 1 ? '' : 'en'} al in ${locatie}`);
+      if (r.nieuw) parts.push(`${r.nieuw} nieuwe klant${r.nieuw === 1 ? '' : 'en'} toegevoegd aan Klanten`);
+      flash(req, 'ok', (parts.join('; ') || 'Niets veranderd') + '.');
       res.redirect(`/bandenhotel?bijgewerkt=${r.ids.join(',')}`);
     } catch (err) {
       if (!(err instanceof tyrePhotos.TyrePhotoError)) throw err;

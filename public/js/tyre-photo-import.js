@@ -97,8 +97,24 @@
     });
     // Aantal aangevinkt op de knop.
     const btn = review.querySelector('.tp-actions .btn-primary');
-    const upd = () => { const n = review.querySelectorAll('input[name$="[mee]"]:checked').length; btn.textContent = n ? `${n} set${n === 1 ? '' : 's'} toevoegen aan het bandenhotel` : 'Niets aangevinkt'; btn.disabled = !n; };
-    review.addEventListener('change', (e) => { if (e.target.name && e.target.name.endsWith('[mee]')) upd(); });
+    const loc = review.querySelector('[data-tp-loc]');
+    const acts = [...review.querySelectorAll('[data-tp-actie]')];
+    const upd = () => {
+      const add = review.querySelectorAll('input[name$="[mee]"]:checked').length;
+      const move = acts.filter((s) => s.value === 'verplaats').length;
+      const parts = [add && `${add} toevoegen`, move && `${move} verplaatsen`].filter(Boolean);
+      btn.textContent = parts.length ? parts.join(' · ') : 'Niets gekozen';
+      btn.disabled = !parts.length || (move > 0 && !loc.value.trim());
+      btn.title = move > 0 && !loc.value.trim() ? 'Vul eerst de nieuwe locatie in' : '';
+    };
+    // Locatie ingevuld: sets die er al staan, gaan standaard mee naar die locatie (tenzij u zelf iets anders koos).
+    acts.forEach((s) => s.addEventListener('change', () => { s.dataset.touched = '1'; }));
+    loc.addEventListener('input', () => {
+      const has = !!loc.value.trim();
+      acts.forEach((s) => { if (!s.dataset.touched) s.value = has ? 'verplaats' : 'overslaan'; });
+      upd();
+    });
+    review.addEventListener('change', () => upd());
     upd();
   }
 })();

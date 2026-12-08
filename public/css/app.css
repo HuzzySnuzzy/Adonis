@@ -2939,3 +2939,7 @@ table.list tr.no-plate > td:first-child { box-shadow: inset 3px 0 0 #d93025; }
 .day-sort { display: flex; justify-content: flex-end; align-items: center; gap: .4rem; margin: -.2rem 0 -.2rem; color: var(--muted); }
 .day-sort a { text-decoration: none; padding: .1rem .5rem; border-radius: 999px; color: var(--muted); }
 .day-sort a.active { background: var(--surface-2); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--border); }
+.tp-move-help { margin: .6rem 0 0; }
+.tp-actie select { width: 100%; max-width: 22rem; min-width: 0; }
+.tp-fields > * { min-width: 0; }
+.tp-fields input, .tp-fields select { width: 100%; min-width: 0; }

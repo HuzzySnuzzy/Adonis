@@ -209,25 +209,41 @@ function apply(id, rows, { locatie = '', userId } = {}) {
   if (!imp || imp.status === 'verwerkt') throw new TyrePhotoError('Deze import is al verwerkt of bestaat niet meer.');
   const images = JSON.parse(imp.images);
   const photos = require('./photos');
-  const ids = []; let nieuw = 0;
+  const ids = []; let nieuw = 0; let verplaatst = 0; let toegevoegd = 0; let alDaar = 0;
+  const loc = clean(locatie, 100);
   for (const r of rows) {
     const kenteken = clean(r.kenteken, 12); const naam = clean(r.naam, 120);
     if (!kenteken && !naam) continue;
     const m = match({ kenteken, naam });
+    // Staat er al: verplaatsen naar de nieuwe locatie (banden verhuisd en opnieuw gefotografeerd).
+    if (r.actie === 'verplaats') {
+      if (!m.opgeslagen || !loc) continue;
+      const t = db.prepare('SELECT * FROM tyre_storage WHERE id = ?').get(m.opgeslagen.id);
+      if (!t) continue;
+      if (t.locatie !== loc) {
+        const next = { ...t, locatie: loc };
+        db.prepare("UPDATE tyre_storage SET locatie = ?, search_text = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?")
+          .run(loc, inv.tyreSearchText(next), userId, t.id);
+        verplaatst++;
+      } else alDaar++;
+      ids.push(t.id);
+      continue;
+    }
+    if (r.mee !== 'on') continue;
     const data = inv.normalizeTyre({
       soort: 'klant', kenteken: kenteken || (m.klant ? m.klant.kenteken : ''), klant_naam: naam || (m.klant ? m.klant.naam : ''),
       auto: clean(r.auto, 120) || (m.klant ? m.klant.auto : ''), seizoen: r.seizoen || '', aantal: Number(r.aantal) || 4,
-      locatie: clean(locatie, 100), status: 'opgeslagen', datum_in: orders.todayISO(), opmerkingen: 'Ingevoerd met foto-import',
+      locatie: loc, status: 'opgeslagen', datum_in: orders.todayISO(), opmerkingen: 'Ingevoerd met foto-import',
     });
     const tid = inv.saveTyre({ data, userId });
     if (inv.ensureCustomer(data) === 'nieuw') nieuw++;
     const img = images[(Number(r.foto) || 1) - 1];
     if (img) { try { photos.add({ type: 'tyre', id: tid, full: img.full, thumb: img.thumb, name: img.name, userId }); } catch { /* foto is bijzaak */ } }
-    ids.push(tid);
+    ids.push(tid); toegevoegd++;
   }
   db.prepare("UPDATE tyre_photo_imports SET status = 'verwerkt', images = '[]' WHERE id = ?").run(id); // foto's niet langer bewaren
   cache.delete(id);
-  return { ids, nieuw };
+  return { ids, nieuw, verplaatst, toegevoegd, alDaar };
 }
 
 module.exports = { TyrePhotoError, MAX_PHOTOS, estimate, create, run, get, status, remove, apply, match, image };

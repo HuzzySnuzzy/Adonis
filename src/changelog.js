@@ -5,6 +5,13 @@
  */
 module.exports = [
   {
+    version: '1.75.0', date: '2026-12-08', title: 'Foto-import: banden in één keer verplaatsen',
+    items: [
+      'Banden verhuisd? Maak foto\'s van de stapels op de nieuwe plek en gebruik Bandenhotel → Foto-import. Sets die al in het bandenhotel staan, kunt u nu in één keer verplaatsen: vul bovenaan de nieuwe locatie in (bijv. "Container Rood Voor") en alle sets die er al staan, gaan standaard mee naar die locatie. Per set kunt u ook kiezen voor Overslaan. Nieuwe sets worden zoals altijd toegevoegd, met die locatie.',
+      'Na afloop ziet u wat er is gebeurd, bijv. "3 sets toegevoegd; 12 sets verplaatst naar Container Rood Voor; 2 stonden al in Container Rood Voor".',
+    ],
+  },
+  {
     version: '1.74.0', date: '2026-12-07', title: 'Bekeken, en laatst bezig bovenaan',
     items: [
       'Op een werkopdracht staat bovenaan de knop "Markeren als bekeken": klik erop als u de auto hebt bekeken of eraan bent begonnen. Er komt bij wie en wanneer (bijv. "Bekeken door Jan · 08:14"); nog een keer klikken zet het terug. In de lijsten staat bij elke werkopdracht een oogje met de tijd, of in het oranje "nog niet bekeken" bij werk dat nog open is. Zo ziet u meteen aan welke auto\'s nog niemand is begonnen.',
