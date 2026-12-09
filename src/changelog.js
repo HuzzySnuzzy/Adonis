@@ -5,6 +5,12 @@
  */
 module.exports = [
   {
+    version: '1.75.1', date: '2026-12-09', title: 'Aandachtspunten standaard dicht',
+    items: [
+      'De vakken APK-aandachtspunten en Aandachtspunten beginnen nu altijd dicht, op de werkopdracht en bij de klant. Ze onthouden niet meer dat u ze eerder hebt opengeklapt, zodat de werkopdracht zelf direct in beeld is. Klik op de titel om ze open te klappen.',
+    ],
+  },
+  {
     version: '1.75.0', date: '2026-12-08', title: 'Foto-import: banden in één keer verplaatsen',
     items: [
       'Banden verhuisd? Maak foto\'s van de stapels op de nieuwe plek en gebruik Bandenhotel → Foto-import. Sets die al in het bandenhotel staan, kunt u nu in één keer verplaatsen: vul bovenaan de nieuwe locatie in (bijv. "Container Rood Voor") en alle sets die er al staan, gaan standaard mee naar die locatie. Per set kunt u ook kiezen voor Overslaan. Nieuwe sets worden zoals altijd toegevoegd, met die locatie.',

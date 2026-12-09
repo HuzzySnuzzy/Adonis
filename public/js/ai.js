@@ -132,8 +132,12 @@
     }
   });
 
-  /* ----- inklapbare vakken: open/dicht onthouden; via een #-link altijd open ----- */
+  /* ----- inklapbare vakken: open/dicht onthouden; via een #-link altijd open.
+     Aandachtspunten (data-anchor-open) beginnen altijd dicht, behalve via een #-link. ----- */
   function restoreBoxes() {
+    document.querySelectorAll('details[data-anchor-open]').forEach((d) => {
+      if (location.hash === '#' + d.id) d.open = true;
+    });
     document.querySelectorAll('details[data-remember]').forEach((d) => {
       let v = null;
       try { v = localStorage.getItem('adonis-open-' + d.dataset.remember); } catch { /* geen opslag */ }

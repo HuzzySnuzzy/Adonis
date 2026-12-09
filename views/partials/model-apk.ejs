@@ -3,7 +3,7 @@
    const L = { laag: 'Snel', normaal: 'Normaal', hoog: 'Grondig' };
    const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } }; %>
 <% if (M && (D || (aiOn && !compactView))) { const items = D ? D.items : []; const high = items.filter((p) => p.ernst === 'hoog').length; %>
-<details class="card bl-box apk-box-model<%= compactView ? ' no-print' : '' %>" id="apk-model" data-remember="bl-model">
+<details class="card bl-box apk-box-model<%= compactView ? ' no-print' : '' %>" id="apk-model" data-anchor-open>
   <summary class="bl-summary">
     <span class="bl-sum-title">APK-aandachtspunten <span class="muted">· <%= M.label %></span></span>
     <% if (items.length) { %><span class="nav-count<%= high ? ' is-high' : '' %>"><%= items.length %></span><% } %>

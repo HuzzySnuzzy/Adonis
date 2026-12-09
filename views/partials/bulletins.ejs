@@ -3,7 +3,7 @@
    const compactView = locals.compact;
    const high = bl.open.filter((b) => b.ernst === 'hoog').length; %>
 <% if (bl.open.length || bl.analysis || (aiOn && !compactView)) { %>
-<details class="card bl-box<%= high ? ' has-high' : '' %><%= compactView ? ' no-print' : '' %>" id="aandachtspunten" data-remember="bl-klant">
+<details class="card bl-box<%= high ? ' has-high' : '' %><%= compactView ? ' no-print' : '' %>" id="aandachtspunten" data-anchor-open>
   <summary class="bl-summary">
     <span class="bl-sum-title">Aandachtspunten</span>
     <% if (bl.open.length) { %><span class="nav-count<%= high ? ' is-high' : '' %>" title="<%= high ? high + ' belangrijk' : '' %>"><%= bl.open.length %></span><% } %>
