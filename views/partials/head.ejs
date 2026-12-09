@@ -12,6 +12,7 @@
   <meta name="color-scheme" content="<%= prefs.theme === 'system' ? 'light dark' : ['neon', 'ice', 'oled'].includes(prefs.theme) ? 'dark' : ['vcds', 'adonis', 'aero', 'w98'].includes(prefs.theme) ? 'light' : prefs.theme %>">
   <meta name="theme-color" content="<%= prefs.theme === 'neon' ? '#07090c' : prefs.theme === 'ice' ? '#03060c' : prefs.theme === 'oled' ? '#000000' : prefs.theme === 'vcds' ? '#0a246a' : prefs.theme === 'adonis' ? '#11214f' : prefs.theme === 'aero' ? '#3f9be6' : prefs.theme === 'w98' ? '#000080' : '#14171c' %>">
   <title><%= title %> · <%= B.name %></title>
+  <meta name="adonis-shop" content="<%= B.name %>">
   <% if (B.logo) { %><link rel="icon" href="<%= B.logo %>"><link rel="apple-touch-icon" href="<%= B.logo %>">
   <% } else { %><link rel="icon" type="image/svg+xml" href="/static/img/adonis-icon.svg">
   <link rel="apple-touch-icon" href="/static/img/adonis-icon.svg"><% } %>

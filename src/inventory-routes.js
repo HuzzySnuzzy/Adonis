@@ -42,7 +42,7 @@ module.exports = function register(app, { flash, wrap }) {
 
   function renderTyre(res, { tyre, data, error, status }) {
     res.status(status || 200).render('tyre', {
-      title: tyre ? `Bandenhotel – ${tyre.kenteken || tyre.klant_naam || 'set ' + tyre.id}` : 'Banden inslaan',
+      title: tyre ? [tyre.kenteken, tyre.klant_naam, 'Banden'].filter(Boolean).join(' · ') + (tyre.kenteken || tyre.klant_naam ? '' : ' ' + tyre.id) : 'Banden inslaan',
       tyre, d: data, error, VELGEN: inv.VELGEN, SEASONS: inv.SEASONS, STATUSES: inv.TYRE_STATUSES, SOORTEN: inv.TYRE_SOORTEN,
       locaties: inv.distinct('tyre_storage', 'locatie'),
       extra: inv.parseExtra(data.extra),

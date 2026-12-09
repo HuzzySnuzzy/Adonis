@@ -5,6 +5,14 @@
  */
 module.exports = [
   {
+    version: '1.75.2', date: '2026-12-09', title: 'Duidelijkere tabtitels',
+    items: [
+      'De titel van het tabblad laat nu zien waar het over gaat: kenteken en naam vooraan, bijv. "41-NLX-2 · R. Bohm · Werkopdracht 6896". Zo vindt u tussen veel open tabbladen (of in het tabbladoverzicht op de telefoon) snel de goede auto terug.',
+      'Ook bij klanten ("41-NLX-2 · R. Bohm"), bandensets ("41-NLX-2 · R. Bohm · Banden") en Werkopdrachten (de dag of de maand, bijv. "Werkopdrachten · vandaag").',
+      'Op de werkopdracht past de titel zich meteen aan als u het kenteken of de naam invult of verandert. Zonder kenteken staat er "Geen kenteken".',
+    ],
+  },
+  {
     version: '1.75.1', date: '2026-12-09', title: 'Aandachtspunten standaard dicht',
     items: [
       'De vakken APK-aandachtspunten en Aandachtspunten beginnen nu altijd dicht, op de werkopdracht en bij de klant. Ze onthouden niet meer dat u ze eerder hebt opengeklapt, zodat de werkopdracht zelf direct in beeld is. Klik op de titel om ze open te klappen.',

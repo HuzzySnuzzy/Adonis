@@ -616,7 +616,7 @@ app.get('/klant/:id', wrap(async (req, res) => {
   // Alleen Nederlandse kentekens staan bij de RDW (niet bijv. een Duits kenteken).
   const rdwData = plates.rdwApplicable(customer.kenteken) ? await rdw.forCustomer(customer) : { foreign: true, country: plates.plateInfo(customer.kenteken).country };
   res.render('customer', {
-    title: customer.kenteken, customer, q, searchParts: sq ? sq.parts : [], orders: rows.map(withSummary), rdwData,
+    title: [customer.kenteken, customer.naam].filter(Boolean).join(' · '), customer, q, searchParts: sq ? sq.parts : [], orders: rows.map(withSummary), rdwData,
     bulletinData: bulletins.forCustomer(customer.id), aiConfigured: importer.isConfigured(),
     plateLinks: require('./portal').plateLinks(customer.kenteken),
     modelApk: require('./model-bulletins').get(customer), tyres: inv.tyresForPlate(customer.plate_key), fotos: require('./photos').firstPhotos('tyre'),
@@ -677,7 +677,7 @@ app.post('/klant/:id/bewerken', wrap(async (req, res) => {
     const rows = db.prepare('SELECT * FROM orders WHERE customer_id = ? ORDER BY datum_invoer DESC, nummer DESC').all(customer.id);
     const rdwData = plates.rdwApplicable(customer.kenteken) ? await rdw.forCustomer(customer) : { foreign: true, country: plates.plateInfo(customer.kenteken).country };
     res.status(400).render('customer', {
-      title: customer.kenteken, customer, q: '', orders: rows.map(withSummary), rdwData, tyres: inv.tyresForPlate(customer.plate_key),
+      title: [customer.kenteken, customer.naam].filter(Boolean).join(' · '), customer, q: '', orders: rows.map(withSummary), rdwData, tyres: inv.tyresForPlate(customer.plate_key),
       fotos: require('./photos').firstPhotos('tyre'), editing: true, editError: err.message, editValues: req.body.c || {}, clashId: err.clashId || null,
       ...carPhoto(req, customer, rdwData),
       swapTarget: inv.swapTarget(),
@@ -759,7 +759,8 @@ app.get('/werkopdrachten', (req, res) => {
     const eerder = dag <= today ? db.prepare(`${SEL} WHERE o.datum_invoer < ? AND (
         (o.status IN ('open', 'wacht') AND ${GEREED} = '' AND o.datum_invoer >= '${CARRY_FROM}') OR (${GEREED} <> '' AND ${GEREED} > ?))
       ORDER BY ${sortRecent ? `${orders.ACTIVITY_SQL} DESC, o.nummer DESC` : "o.datum_invoer ASC, COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd'), o.nummer ASC"} LIMIT 300`).all(dag, dag).map(withSummary) : [];
-    return res.render('orders', { ...base, title: 'Werkopdrachten', nav, orders: rows, eerder, sortRecent,
+    const dagTitel = dag === today ? 'vandaag' : new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(dag + 'T00:00:00Z')).replace(/\./g, '');
+    return res.render('orders', { ...base, title: `Werkopdrachten · ${dagTitel}`, nav, orders: rows, eerder, sortRecent,
       open: rows.filter((o) => o.status === 'open'), wacht: rows.filter((o) => o.status === 'wacht'),
       done: rows.filter((o) => o.status === 'klaar' || o.status === 'gefactureerd'), dagLabel: longDayLabel(dag),
       dagShort: new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(dag + 'T00:00:00Z')).replace(/\./g, '') });
@@ -793,7 +794,7 @@ app.get('/werkopdrachten', (req, res) => {
     while (weeks.length > 4 && !weeks[weeks.length - 1].some((x) => x.d.startsWith(maand))) weeks.pop();
     const [y, m] = maand.split('-').map(Number);
     const shift = (n) => { const t = new Date(Date.UTC(y, m - 1 + n, 1)); return t.toISOString().slice(0, 7); };
-    return res.render('orders', { ...base, title: 'Werkopdrachten', nav, orders: [], weeks, maand, prevMaand: shift(-1), nextMaand: shift(1),
+    return res.render('orders', { ...base, title: 'Werkopdrachten · ' + new Intl.DateTimeFormat('nl-NL', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(maand + '-01T00:00:00Z')), nav, orders: [], weeks, maand, prevMaand: shift(-1), nextMaand: shift(1),
       maandLabel: new Intl.DateTimeFormat('nl-NL', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 1))) });
   }
   // Lijst (zoeken, status, of alles)
@@ -855,7 +856,8 @@ function withSummary(row) {
 function renderOrder(res, { order, data, nummer, error, status, draft, datumInvoer }) {
   const user = res.locals.user;
   res.status(status || 200).render('order', {
-    title: draft ? 'Import controleren' : order ? `Werkopdracht ${orders.fmtNr(order.nummer)}` : 'Nieuwe werkopdracht',
+    title: draft ? 'Import controleren' : [order ? (data.kenteken || 'Geen kenteken') : data.kenteken, data.naam,
+      order ? `Werkopdracht ${orders.fmtNr(order.nummer)}` : 'Nieuwe werkopdracht'].map((x) => String(x || '').trim()).filter(Boolean).join(' · '),
     order, data, nummer, error, draft: draft || null,
     STATUSES: orders.STATUSES, PAGE_TYPES: orders.PAGE_TYPES, MAX_PAGES: orders.MAX_PAGES, emptyPage: orders.emptyPage,
     photoList: order ? require('./photos').list('order', order.id) : [],

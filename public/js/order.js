@@ -331,3 +331,21 @@ document.addEventListener('change', (e) => {
   const h = Number(m[1]); const min = Number(m[2]);
   if (h < 24 && min < 60) { const v = `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`; if (v !== el.value) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } }
 }, true);
+
+/* ----- tabtitel: kenteken · naam · Werkopdracht 1234 · bedrijf, bijgewerkt tijdens het typen ----- */
+(() => {
+  const plate = document.querySelector('[name="d[kenteken]"]');
+  const naam = document.querySelector('[name="d[naam]"]');
+  const head = document.querySelector('.order-toolbar:not(.import-toolbar) .tb-title strong');
+  if (!plate || !head) return;
+  const shopMeta = document.querySelector('meta[name="adonis-shop"]');
+  const shop = shopMeta ? shopMeta.content : '';
+  const update = () => {
+    const label = (head.firstChild && head.firstChild.textContent || '').trim() || 'Werkopdracht';
+    const nieuw = /^Nieuwe werkopdracht/.test(label);
+    const kt = plate.value.trim().toUpperCase();
+    document.title = [kt || (nieuw ? '' : 'Geen kenteken'), naam ? naam.value.trim() : '', label, shop].filter(Boolean).join(' · ');
+  };
+  [plate, naam].forEach((el) => el && ['input', 'change'].forEach((t) => el.addEventListener(t, update)));
+  document.addEventListener('adonis:order-synced', update);
+})();
