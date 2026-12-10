@@ -133,6 +133,9 @@ function vehicle(kenteken, { exceptOrderId = null, tyres = true } = {}) {
     const rows = db.prepare('SELECT id, nummer, datum_invoer, data FROM orders WHERE customer_id = ? AND id <> ? ORDER BY datum_invoer DESC, id DESC LIMIT 50')
       .all(c.id, exceptOrderId || 0);
     res.orders = rows.length;
+    // Staat er al een werkopdracht open voor deze auto? (dubbel aangemaakt)
+    res.open = db.prepare("SELECT id, nummer, datum_invoer AS datum, status FROM orders WHERE customer_id = ? AND id <> ? AND status IN ('open', 'wacht') ORDER BY datum_invoer DESC, id DESC LIMIT 5")
+      .all(c.id, exceptOrderId || 0);
     if (rows.length) {
       const last = rows[0];
       res.last = { id: last.id, nummer: last.nummer, datum: last.datum_invoer };

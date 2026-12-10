@@ -49,11 +49,13 @@
 
     <% if (!orders.length) { %>
       <div class="empty day-empty"><p>Geen nieuwe werkopdrachten op deze dag<%= eerder.length ? ' (wel nog ' + eerder.length + ' van eerder, zie hieronder)' : '' %>.</p>
-        <a class="btn btn-primary" href="/werkopdracht/nieuw?datum=<%= dag %>">+ Werkopdracht op <%= dag === today ? 'vandaag' : 'deze dag' %></a></div>
+        <a class="btn btn-primary" href="/werkopdracht/nieuw?datum=<%= dag %>">+ Werkopdracht op <%= dag === today ? 'vandaag' : 'deze dag' %></a>
+        <% if (eerder.length) { %><a class="btn" href="/werkopdrachten/dagblad?dag=<%= dag %>">Dagblad afdrukken</a><% } %></div>
     <% } else { %>
       <nav class="day-sort small" aria-label="Volgorde">Volgorde:
         <a href="?<%= dag === today ? 'weergave=dag' : 'dag=' + dag %>&volgorde=recent" class="<%= sortRecent ? 'active' : '' %>" title="Wat het laatst is gewijzigd, bekeken of geopend, bovenaan">Laatst bezig</a>
-        <a href="?<%= dag === today ? 'weergave=dag' : 'dag=' + dag %>&volgorde=tijd" class="<%= sortRecent ? '' : 'active' %>" title="Op tijd van de afspraak">Tijd</a></nav>
+        <a href="?<%= dag === today ? 'weergave=dag' : 'dag=' + dag %>&volgorde=tijd" class="<%= sortRecent ? '' : 'active' %>" title="Op tijd van de afspraak">Tijd</a>
+        <a class="day-print" href="/werkopdrachten/dagblad?dag=<%= dag %>" title="Het werk van deze dag op A4, om op te hangen in de werkplaats">Dagblad afdrukken</a></nav>
       <section class="day-sec" aria-label="Open">
         <h3 class="day-h">Open <span class="count"><%= open.length %></span></h3>
         <% if (open.length) { %><%- include('/partials/orderlist', { orders: open, showPlate: true, groupByDate: false }) %>

@@ -58,6 +58,7 @@ function newActions(on) {
     on.werkopdrachten && { key: 'werk', href: '/werkopdracht/nieuw', long: 'Nieuwe werkopdracht', title: 'Werkopdracht', sub: 'Een nieuwe klus invullen', icon: 'list' },
     on.bandenhotel && { key: 'banden', href: '/bandenhotel/nieuw', long: 'Banden inslaan', title: 'Banden', sub: 'Een set banden in het bandenhotel zetten', icon: 'tyre' },
     on.voorraad && { key: 'onderdeel', href: '/voorraad/nieuw', long: 'Nieuw onderdeel', title: 'Onderdeel', sub: 'Iets aan de voorraad toevoegen', icon: 'box' },
+    { key: 'klant', href: '/klant/nieuw', long: 'Nieuwe klant', title: 'Klant', sub: 'Een klant toevoegen zonder werkopdracht', icon: 'person' },
   ].filter(Boolean);
 }
 function newAction(on) {

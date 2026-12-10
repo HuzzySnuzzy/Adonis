@@ -2943,3 +2943,46 @@ table.list tr.no-plate > td:first-child { box-shadow: inset 3px 0 0 #d93025; }
 .tp-actie select { width: 100%; max-width: 22rem; min-width: 0; }
 .tp-fields > * { min-width: 0; }
 .tp-fields input, .tp-fields select { width: 100%; min-width: 0; }
+
+/* ---------- dagblad en historie van de auto (afdrukken / PDF) ---------- */
+.day-sort .day-print { margin-left: .6rem; color: var(--accent); }
+.print-doc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .6rem; }
+.print-doc-bar .btn-primary { margin-left: auto; }
+.print-doc-bar .check-inline { display: inline-flex; align-items: center; gap: .35rem; }
+.print-doc-help { margin: 0 0 1rem; }
+.print-doc-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; border-bottom: 2px solid var(--text); padding-bottom: .6rem; margin-bottom: .8rem; }
+.print-doc-head h1 { margin: 0; font-size: 1.5rem; }
+.print-doc-shop { margin: 0 0 .1rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: .8rem; color: var(--muted); }
+.print-doc-car { text-align: right; }
+.print-doc-car p { margin: .2rem 0 0; }
+.hist-table, .sheet-table { width: 100%; border-collapse: collapse; }
+.hist-table th, .hist-table td, .sheet-table th, .sheet-table td { text-align: left; vertical-align: top; padding: .45rem .5rem; border-bottom: 1px solid var(--border); }
+.hist-table th, .sheet-table th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-bottom: 1.5px solid var(--text); }
+.hist-table tr, .sheet-table tr { break-inside: avoid; }
+.hist-date { white-space: nowrap; width: 7.5rem; }
+.hist-nr, .sh-time .small, .sh-plate .small { display: block; }
+.hist-km { white-space: nowrap; width: 6.5rem; }
+.hist-table td.num, .hist-table th.num { text-align: right; }
+.hist-work, .sh-work { margin: 0; padding-left: 1.1rem; }
+.hist-parts { margin: .25rem 0 0; }
+.hist-busy { margin: 0 0 .2rem; }
+.sh-check { width: 2rem; }
+.sh-box { display: inline-block; width: 1.05rem; height: 1.05rem; border: 1.5px solid var(--text); border-radius: 3px; }
+.sh-time { width: 4.2rem; white-space: nowrap; }
+.sh-plate { width: 7rem; white-space: nowrap; }
+.sh-mont { width: 7rem; }
+.sh-notes { width: 22%; }
+.sh-wait-tag { display: inline-block; color: #6b3fa0; font-size: .82rem; margin-bottom: .15rem; }
+@media (max-width: 760px) {
+  .sheet-table .sh-notes, .sheet-table .sh-check { display: none; }
+  .print-doc-car { text-align: left; }
+  .hist-km { width: auto; }
+}
+@media print {
+  .print-doc-page .page { max-width: none; padding: 0; }
+  .print-doc-page .ink-fab, .print-doc-page .note-fab { display: none !important; }
+  .print-doc { font-size: 10.5pt; }
+  .sheet-table td { padding-top: .6rem; padding-bottom: .6rem; }
+  .hist-table th, .sheet-table th { color: #000; }
+  @page { margin: 12mm; }
+}

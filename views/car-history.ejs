@@ -1,0 +1,52 @@
+<%- include('/partials/head', { bodyClass: 'print-doc-page' }) %>
+<%
+  const B = locals.brand || { name: 'ADONIS' };
+  const fmt = (iso) => (iso ? iso.split('-').reverse().join('-') : '');
+  const km = (n) => Number(n).toLocaleString('nl-NL');
+  const plain = customer.kenteken;
+%>
+<main class="page print-doc">
+  <div class="print-doc-bar no-print">
+    <a class="btn btn-ghost" href="/klant/<%= customer.id %>">‹ Terug naar de klant</a>
+    <label class="check-inline"><input type="checkbox" data-hist-parts <%= metOnderdelen ? 'checked' : '' %>> Met onderdelen</label>
+    <button class="btn btn-primary" type="button" data-print>Afdrukken / PDF</button>
+  </div>
+  <p class="print-doc-help muted small no-print">Kies bij Afdrukken voor <b>Opslaan als PDF</b> om de historie te mailen of mee te geven. Prijzen staan er niet op.</p>
+
+  <header class="print-doc-head">
+    <div>
+      <p class="print-doc-shop"><%= B.name %></p>
+      <h1>Onderhoudshistorie</h1>
+    </div>
+    <div class="print-doc-car">
+      <%- include('/partials/plate', { kenteken: customer.kenteken }) %>
+      <p><b><%= car.merk || customer.merk_type || '' %></b><%= bouwjaar ? ' · ' + bouwjaar : '' %></p>
+      <% if (customer.naam) { %><p class="muted"><%= customer.naam %></p><% } %>
+    </div>
+  </header>
+
+  <% if (!rows.length) { %>
+    <p class="muted">Er zijn nog geen werkzaamheden vastgelegd voor <%= plain %>.</p>
+  <% } else { %>
+  <p class="muted small"><%= rows.length %> bezoek<%= rows.length === 1 ? '' : 'en' %>, van <%= fmt(rows[rows.length - 1].datum) %> t/m <%= fmt(rows[0].datum) %>. Afgedrukt op <%= fmt(new Date().toISOString().slice(0, 10)) %>.</p>
+  <table class="hist-table">
+    <thead><tr><th class="hist-date">Datum</th><th class="num hist-km">Km-stand</th><th>Uitgevoerd</th></tr></thead>
+    <tbody>
+    <% for (const r of rows) { %>
+      <tr>
+        <td class="hist-date"><%= fmt(r.datum) %><span class="muted small hist-nr">nr <%= String(r.nummer).padStart(4, '0') %></span></td>
+        <td class="num hist-km"><%= r.km ? km(r.km) : '' %></td>
+        <td>
+          <% if (r.status === 'open' || r.status === 'wacht') { %><p class="muted small hist-busy">Nog in behandeling</p><% } %>
+          <% if (r.apk) { %><p><b><%= r.apk %></b></p><% } %>
+          <% if (r.werk.length) { %><ul class="hist-work"><% for (const w of r.werk) { %><li><%= w %></li><% } %></ul><% } %>
+          <% if (r.onderdelen.length) { %><p class="hist-parts small"><span class="muted">Onderdelen:</span> <%= r.onderdelen.map((p) => (p.aantal && p.aantal !== '1' ? p.aantal + '× ' : '') + p.omschrijving).join(' · ') %></p><% } %>
+        </td>
+      </tr>
+    <% } %>
+    </tbody>
+  </table>
+  <% } %>
+</main>
+<script src="/static/js/print-doc.js"></script>
+<%- include('/partials/foot') %>

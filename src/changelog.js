@@ -5,6 +5,16 @@
  */
 module.exports = [
   {
+    version: '1.76.0', date: '2026-12-10', title: 'Nieuwe klant, dagblad, historie en waarschuwingen',
+    items: [
+      'Nieuwe klant: met + Nieuwe klant (bij Klanten) of + Nieuw → Klant voegt u een klant toe zonder meteen een werkopdracht te maken. Alleen het kenteken is verplicht; de RDW-gegevens worden vanzelf opgehaald.',
+      'Dagblad: in de dagweergave van Werkopdrachten drukt Dagblad afdrukken het werk van die dag af op één liggend A4: tijd, kenteken, auto en klant, werkzaamheden, monteur, een vakje om af te vinken en ruimte voor aantekeningen. Auto\'s van eerdere dagen die nog niet klaar zijn, staan er ook op.',
+      'Historie van de auto: op de klantpagina geeft Historie afdrukken / PDF een net overzicht van alles wat er aan de auto is gedaan: datum, km-stand, werkzaamheden en onderdelen, zonder prijzen. Kies bij Afdrukken voor Opslaan als PDF om het te mailen, bijv. als de klant de auto verkoopt.',
+      'Dubbele werkopdracht: staat er al een open werkopdracht (of een die wacht op onderdelen) voor dezelfde auto, dan ziet u dat bovenaan de werkopdracht, met een link ernaar.',
+      'Km-stand: is de km-stand lager dan vorige keer, of ruim 100.000 km hoger (een cijfer te veel?), dan wordt het km-vak zelf rood, naast de waarschuwing bovenaan.',
+    ],
+  },
+  {
     version: '1.75.2', date: '2026-12-09', title: 'Duidelijkere tabtitels',
     items: [
       'De titel van het tabblad laat nu zien waar het over gaat: kenteken en naam vooraan, bijv. "41-NLX-2 · R. Bohm · Werkopdracht 6896". Zo vindt u tussen veel open tabbladen (of in het tabbladoverzicht op de telefoon) snel de goede auto terug.',

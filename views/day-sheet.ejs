@@ -1,0 +1,41 @@
+<%- include('/partials/head', { bodyClass: 'print-doc-page', extraCss: 'dagblad.css' }) %>
+<%
+  const B = locals.brand || { name: 'ADONIS' };
+  const fmt = (iso) => (iso ? iso.split('-').reverse().join('-') : '');
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+%>
+<main class="page wide print-doc">
+  <div class="print-doc-bar no-print">
+    <a class="btn btn-ghost" href="/werkopdrachten?<%= dag === today ? 'weergave=dag' : 'dag=' + dag %>">‹ Terug naar de dag</a>
+    <button class="btn btn-primary" type="button" data-print>Afdrukken</button>
+  </div>
+  <header class="print-doc-head">
+    <div>
+      <p class="print-doc-shop"><%= B.name %></p>
+      <h1>Dagblad <%= cap(dagLabel) %></h1>
+    </div>
+    <p class="muted small"><%= rows.length %> te doen<%= klaar ? ` · ${klaar} al klaar` : '' %> · afgedrukt <%= new Date().toLocaleString('nl-NL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) %></p>
+  </header>
+  <% if (!rows.length) { %>
+    <p class="muted">Er staat niets open voor deze dag.</p>
+  <% } else { %>
+  <table class="sheet-table">
+    <thead><tr><th class="sh-check" aria-label="Klaar"></th><th class="sh-time">Tijd</th><th class="sh-plate">Kenteken</th><th>Auto / klant</th><th>Werkzaamheden</th><th class="sh-mont">Monteur</th><th class="sh-notes">Aantekeningen</th></tr></thead>
+    <tbody>
+    <% for (const o of rows) { %>
+      <tr class="<%= o.status === 'wacht' ? 'sh-wait' : '' %>">
+        <td class="sh-check"><span class="sh-box"></span></td>
+        <td class="sh-time"><b><%= o.d.tijd || '' %></b><% if (o.datum_invoer !== dag) { %><span class="small muted">sinds <%= fmt(o.datum_invoer).slice(0, 5) %></span><% } %></td>
+        <td class="sh-plate"><b><%= o.d.kenteken || 'Geen kenteken' %></b><span class="small muted">nr <%= String(o.nummer).padStart(4, '0') %></span></td>
+        <td><%= o.car.merk || '' %><% if (o.d.naam) { %><br><span class="muted small"><%= o.d.naam %><%= o.d.tel_prive || o.d.tel_zaak ? ' · ' + (o.d.tel_prive || o.d.tel_zaak) : '' %></span><% } %></td>
+        <td><% if (o.status === 'wacht') { %><b class="sh-wait-tag">Wacht op onderdelen</b><% } %>
+          <% if (o.werk.length) { %><ul class="sh-work"><% for (const w of o.werk) { %><li><%= w %></li><% } %></ul><% } else { %><span class="muted">—</span><% } %></td>
+        <td class="sh-mont"><%= o.d.monteur || '' %></td>
+        <td class="sh-notes"></td>
+      </tr>
+    <% } %>
+    </tbody>
+  </table>
+  <% } %>
+</main>
+<%- include('/partials/foot') %>

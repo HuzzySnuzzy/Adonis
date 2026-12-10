@@ -577,6 +577,61 @@ app.post('/apk/:id/gebeld', (req, res) => {
 
 /* Eén klant met alle werkopdrachten */
 // Klantstatus: actief / inactief / geen herinneringen (geen APK-herinneringen en wissellijst meer).
+/* ---------- nieuwe klant (zonder werkopdracht) ---------- */
+app.get('/klant/nieuw', (req, res) => {
+  res.render('customer-new', { title: 'Nieuwe klant', error: null, clashId: null, v: { kenteken: String(req.query.kenteken || '').slice(0, 20) } });
+});
+app.post('/klant/nieuw', (req, res) => {
+  const v = req.body.c || {};
+  const fail = (msg, clashId = null) => res.status(400).render('customer-new', { title: 'Nieuwe klant', error: msg, clashId, v });
+  const kenteken = plates.formatPlate(String(v.kenteken || '').trim());
+  const key = plateKey(kenteken);
+  if (!key) return fail('Vul een kenteken in.');
+  const clash = db.prepare('SELECT id, plate_key, kenteken FROM customers WHERE plate_key = ?').get(key);
+  if (clash) return fail(`Er bestaat al een klant met kenteken ${clash.kenteken}.`, clash.id);
+  db.prepare('INSERT INTO customers (plate_key, kenteken) VALUES (?, ?)').run(key, kenteken);
+  const c = db.prepare('SELECT id FROM customers WHERE plate_key = ?').get(key);
+  try { orders.updateCustomer(c.id, { ...v, kenteken }, plates.formatPlate); } catch (err) { db.prepare('DELETE FROM customers WHERE id = ?').run(c.id); return fail(err.message); }
+  if (plates.rdwApplicable(kenteken)) rdw.refreshInBackground(kenteken);
+  events.broadcast({ type: 'data', area: 'klanten', id: c.id, by: req.user.name, byId: req.user.id, cat: 'klanten',
+    msg: `Nieuwe klant: ${kenteken}${v.naam ? ' (' + String(v.naam).trim() + ')' : ''}`, href: `/klant/${c.id}` });
+  flash(req, 'ok', `Klant ${kenteken} toegevoegd.`);
+  res.redirect(`/klant/${c.id}`);
+});
+
+/* ---------- historie van de auto: alles wat er is gedaan, om af te drukken of als PDF op te slaan ---------- */
+app.get('/klant/:id/historie', (req, res) => {
+  const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(req.params.id);
+  if (!customer || !customer.plate_key) return res.status(404).render('error', { title: 'Niet gevonden', message: 'Deze klant bestaat niet.' });
+  const metOnderdelen = req.query.onderdelen !== '0';
+  const lines = (s) => String(s || '').split('\n').map((l) => l.replace(/^[-–•\s]+/, '').trim()).filter(Boolean);
+  const parts = (list) => (Array.isArray(list) ? list : Object.values(list || {}))
+    .filter((p) => p && String(p.omschrijving || '').trim())
+    .map((p) => ({ omschrijving: String(p.omschrijving).trim(), aantal: String(p.aantal || '').trim() }));
+  const rows = db.prepare('SELECT * FROM orders WHERE customer_id = ? ORDER BY datum_invoer DESC, nummer DESC').all(customer.id).map((o) => {
+    const d = orders.parseOrderData(o.data);
+    const pages = Array.isArray(d.paginas) ? d.paginas : Object.values(d.paginas || {});
+    const voor = pages.filter((p) => p && p.soort === 'voor');
+    const kmIn = parseInt(String(d.km_in || '').replace(/\D/g, ''), 10);
+    const k = d.achter && d.achter.keuring || {};
+    return {
+      id: o.id, nummer: o.nummer, status: o.status,
+      datum: d.datum_gereed || o.datum_invoer,
+      km: Number.isFinite(kmIn) && kmIn > 0 ? kmIn : null,
+      werk: [...lines(d.werk_omschrijving), ...voor.flatMap((p) => lines(p.werk_omschrijving))],
+      onderdelen: metOnderdelen ? [...parts(d.onderdelen), ...voor.flatMap((p) => parts(p.onderdelen))] : [],
+      apk: k.apk ? (k.goed ? 'APK goedgekeurd' : k.af ? 'APK afgekeurd' : 'APK') : '',
+    };
+  }).filter((r) => r.werk.length || r.onderdelen.length || r.km || r.apk);
+  let rdwInfo = null;
+  try { rdwInfo = customer.rdw_json ? JSON.parse(customer.rdw_json) : null; } catch { /* geen RDW */ }
+  res.render('car-history', {
+    title: [customer.kenteken, 'Historie'].join(' · '), customer, rows, metOnderdelen,
+    car: carOf({ customer_id: customer.id }, { merk_type: customer.merk_type }),
+    bouwjaar: rdwInfo && /^\d{4}/.test(rdwInfo.eersteToelating || '') ? rdwInfo.eersteToelating.slice(0, 4) : '',
+  });
+});
+
 app.post('/klant/:id/status', (req, res) => {
   const c = db.prepare('SELECT id, kenteken FROM customers WHERE id = ?').get(req.params.id);
   if (!c) return res.redirect('/');
@@ -821,6 +876,21 @@ app.get('/werkopdrachten', (req, res) => {
 });
 const CARRY_FROM = '2026-12-07'; // werkopdrachten zonder Datum gereed die vanaf deze dag begonnen, blijven op de dag staan
 function addDays(iso, n) { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+/* ---------- dagblad: het werk van één dag op A4, om op te hangen in de werkplaats ---------- */
+app.get('/werkopdrachten/dagblad', (req, res) => {
+  const today = orders.todayISO();
+  const dag = orders.parseDate(req.query.dag) || today;
+  const GEREED = "COALESCE(json_extract(o.data, '$.datum_gereed'), '')";
+  const TIJD = "COALESCE(json_extract(o.data, '$.tijd'), '')";
+  // Wat er die dag nog gedaan moet worden: Open en Wacht op onderdelen van die dag, plus (t/m vandaag) wat van eerder nog niet klaar is.
+  const rows = db.prepare(`SELECT o.* FROM orders o WHERE o.status IN ('open', 'wacht') AND (o.datum_invoer = ?
+      OR (o.datum_invoer < ? AND ? <= ? AND ${GEREED} = '' AND o.datum_invoer >= '${CARRY_FROM}'))
+    ORDER BY o.datum_invoer = ? DESC, ${TIJD} = '', ${TIJD}, o.datum_invoer, o.nummer`).all(dag, dag, dag, today, dag).map(withSummary)
+    .map((o) => ({ ...o, werk: String(o.d.werk_omschrijving || '').split('\n').map((l) => l.replace(/^[-–•\s]+/, '').trim()).filter(Boolean) }));
+  const klaar = db.prepare("SELECT COUNT(*) AS n FROM orders WHERE datum_invoer = ? AND status IN ('klaar', 'gefactureerd')").get(dag).n;
+  res.render('day-sheet', { title: `Dagblad · ${longDayLabel(dag)}`, dag, today, dagLabel: longDayLabel(dag), rows, klaar });
+});
+
 function longDayLabel(iso) { return new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')); }
 
 // Auto in lijsten: merk/type van de werkopdracht (anders van de klant of de RDW) en de kleur volgens de RDW.

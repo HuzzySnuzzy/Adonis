@@ -7,7 +7,10 @@
       <button class="btn" type="submit">Zoeken</button>
       <% if (q) { %><a class="btn btn-ghost" href="/">Wissen</a><% } %>
     </form>
-    <% if (feat.ai) { %><div class="head-buttons"><a class="btn" href="/lijsten/optimaliseren?lijst=klanten" title="Namen, adressen, telefoonnummers en merk/type laten nakijken door Claude"><%- include('/partials/ai-icon') %> Opschonen met AI</a></div><% } %>
+    <div class="head-buttons">
+      <a class="btn btn-primary" href="/klant/nieuw<%= q ? '?kenteken=' + encodeURIComponent(q) : '' %>">+ Nieuwe klant</a>
+      <% if (feat.ai) { %><a class="btn" href="/lijsten/optimaliseren?lijst=klanten" title="Namen, adressen, telefoonnummers en merk/type laten nakijken door Claude"><%- include('/partials/ai-icon') %> Opschonen met AI</a><% } %>
+    </div>
   </div>
 
   <% const ST_HELP = { '': 'Actief: krijgt herinneringen voor APK en bandenwissel', weg: 'Inactief: geen klant meer; gegevens en historie blijven bewaard', genegeerd: 'Geen herinneringen: blijft klant, maar niet op de APK-lijst of wissellijst' };

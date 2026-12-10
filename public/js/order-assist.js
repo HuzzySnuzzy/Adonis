@@ -97,9 +97,23 @@
   /* ---------- waarschuwingen ---------- */
   function warnings() {
     const out = [];
+    // Al een werkopdracht open voor deze auto? Dan is deze misschien dubbel aangemaakt.
+    if (info && info.open && info.open.length) {
+      const links = info.open.map((o) => `<a href="/werkopdracht/${o.id}">nr ${String(o.nummer).padStart(4, '0')}</a> (${fmtDate(o.datum)}${o.status === 'wacht' ? ', wacht op onderdelen' : ''})`).join(', ');
+      out.push(`Er staat al ${info.open.length === 1 ? 'een open werkopdracht' : info.open.length + ' open werkopdrachten'} voor deze auto: ${links}. Dubbel aangemaakt?`);
+    }
     const kmIn = kmOf(($('km_in') || {}).value); const kmUit = kmOf(($('km_uit') || {}).value);
-    if (info && info.km && kmIn && kmIn < info.km.km) out.push(`Km-stand (in) ${fmtKm(kmIn)} is lager dan vorige keer (${fmtKm(info.km.km)} op ${fmtDate(info.km.datum)}). Typfout?`);
-    if (kmIn && kmUit && kmUit < kmIn) out.push(`Km-stand (uit) is lager dan km-stand (in).`);
+    let kmBad = ''; let kmUitBad = '';
+    if (info && info.km && kmIn && kmIn < info.km.km) {
+      kmBad = `Lager dan vorige keer (${fmtKm(info.km.km)} km op ${fmtDate(info.km.datum)})`;
+      out.push(`Km-stand (in) ${fmtKm(kmIn)} is lager dan vorige keer (${fmtKm(info.km.km)} op ${fmtDate(info.km.datum)}). Typfout?`);
+    } else if (info && info.km && kmIn && kmIn - info.km.km > 100000 && (Date.now() - new Date(info.km.datum)) / 864e5 < 3 * 365) {
+      // Meer dan 100.000 km in minder dan drie jaar: waarschijnlijk een cijfer te veel.
+      kmBad = `${fmtKm(kmIn - info.km.km)} km meer dan vorige keer (${fmtKm(info.km.km)} km op ${fmtDate(info.km.datum)})`;
+      out.push(`Km-stand (in) ${fmtKm(kmIn)} is ${fmtKm(kmIn - info.km.km)} km hoger dan vorige keer (${fmtKm(info.km.km)} op ${fmtDate(info.km.datum)}). Een cijfer te veel?`);
+    }
+    if (kmIn && kmUit && kmUit < kmIn) { kmUitBad = 'Lager dan de km-stand (in)'; out.push(`Km-stand (uit) is lager dan km-stand (in).`); }
+    markKm($('km_in'), kmBad); markKm($('km_uit'), kmUitBad);
     const apk = ($('apk_datum') || {}).value;
     if (apk && apk < new Date().toISOString().slice(0, 10)) out.push(`APK is verlopen (${fmtDate(apk)}).`);
     else if (apk && (new Date(apk) - Date.now()) / 864e5 <= 60) out.push(`APK verloopt binnenkort (${fmtDate(apk)}): even melden aan de klant?`);
@@ -108,6 +122,12 @@
     if (thin.length) out.push(`Profiel onder het wettelijk minimum (1,6 mm): ${thin.map(([n, v]) => `${n} ${String(v).replace('.', ',')} mm`).join(', ')}.`);
     if (info && info.service && kmIn && kmIn - info.service.km >= 15000) out.push(`Laatste servicebeurt was bij ${fmtKm(info.service.km)} km: nu ${fmtKm(kmIn - info.service.km)} km geleden.`);
     return out;
+  }
+  // Het km-vak zelf rood maken, zodat het ook opvalt waar u typt (niet alleen in de balk bovenaan).
+  function markKm(input, why) {
+    if (!input) return;
+    input.classList.toggle('km-suspect', !!why);
+    if (why) input.title = 'Klopt deze km-stand? ' + why + '.'; else if (input.title.startsWith('Klopt deze km-stand?')) input.removeAttribute('title');
   }
   let warnTimer = null;
   form.addEventListener('input', (e) => {

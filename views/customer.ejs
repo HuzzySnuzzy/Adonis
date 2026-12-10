@@ -189,6 +189,7 @@
   <% if (feat.werkopdrachten) { %>
   <div class="page-head">
     <h2>Werkopdrachten</h2>
+    <% if (orders.length && !q) { %><a class="btn btn-small no-print" href="/klant/<%= customer.id %>/historie" title="Alles wat er aan deze auto is gedaan, om af te drukken of als PDF mee te geven">Historie afdrukken / PDF</a><% } %>
     <form class="search" method="get" role="search" autocomplete="off">
       <input type="search" name="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" value="<%= q %>" placeholder="Zoek in werkopdrachten (bv. accu, U1F1B, distributie)…">
       <button class="btn" type="submit">Zoeken</button>

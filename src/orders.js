@@ -431,7 +431,9 @@ function refreshCustomer(customerId) {
         "SELECT 1 FROM tyre_storage t JOIN customers c ON c.plate_key = t.plate_key WHERE c.id = ? AND t.soort = 'klant' LIMIT 1"
       ).get(customerId));
     } catch { /* tabel bestaat (nog) niet */ }
-    if (!hasTyres) db.prepare('DELETE FROM customers WHERE id = ?').run(customerId);
+    // Met de hand aangemaakte of bijgewerkte klanten (bewerkt_at) blijven ook zonder werkopdrachten bestaan.
+    const manual = db.prepare('SELECT bewerkt_at FROM customers WHERE id = ?').get(customerId);
+    if (!hasTyres && !(manual && manual.bewerkt_at)) db.prepare('DELETE FROM customers WHERE id = ?').run(customerId);
     return;
   }
   const values = {};

@@ -38,6 +38,10 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   bewerkbaar, apart blok op de dag, telt niet mee in "open van eerder". Kenteken is niet verplicht: zonder kenteken hangt de
   werkopdracht aan een verborgen klant (`plate_key = ''`) en staat hij rood in de lijsten tot het kenteken is ingevuld.
   Rode/blauwe pen per vak (`d.inkt_rood`: namen van de rood geschreven vakken; `public/js/pen.js`).
+  **Dagblad** (`/werkopdrachten/dagblad?dag=`): open en wachtend werk van de dag op A4 liggend. **Historie van de auto**
+  (`/klant/:id/historie`): alle werkopdrachten zonder prijzen, om af te drukken of als PDF op te slaan. Klanten kunnen ook los
+  worden aangemaakt (`/klant/nieuw`); zo'n klant (`bewerkt_at`) blijft bestaan zonder werkopdrachten. De werkopdracht waarschuwt
+  bij een tweede open werkopdracht voor dezelfde auto en bij een verdachte km-stand (lager dan vorige keer, of >100.000 km meer).
 - **Werkopdracht maken en wijzigen** in een formulier dat eruitziet als het papieren formulier:
   - links: onderdelen (22 regels), vloeistoffen en diversen
   - rechts: kop (monteur, datum, kenteken, km-stand, …), werkzaamheden met code/tijd, factuurnummer en uren
