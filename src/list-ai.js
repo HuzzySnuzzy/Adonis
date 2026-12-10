@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS list_ai_runs_lijst ON list_ai_runs(lijst, id);
 const FIELD_LABEL = {
   naam: 'Naam', adres: 'Adres', plaats: 'Plaats', tel_prive: 'Tel. privé', tel_zaak: 'Tel. zaak', merk_type: 'Merk/type',
   klant_naam: 'Naam', telefoon: 'Telefoon', auto: 'Auto', seizoen: 'Seizoen', maat: 'Maat', merk: 'Merk', velg: 'Velg',
-  type: 'Type / soort', snelheid: 'Last-/snelheidsindex', omschrijving: 'Omschrijving',
+  type: 'Type / soort', snelheid: 'Last-/snelheidsindex', omschrijving: 'Omschrijving', tekst: 'Werkzaamheid',
 };
 const LISTS = {
   klanten: { label: 'Klanten', kind: 'customer', back: '/', area: 'klanten',
@@ -40,7 +40,39 @@ const LISTS = {
     fields: ['merk', 'type', 'maat', 'snelheid', 'seizoen', 'omschrijving'], context: ['nummer'] },
   onderdelen: { label: 'Voorraad: onderdelen', kind: 'stock', soort: 'onderdeel', back: '/voorraad?soort=onderdeel', area: 'voorraad',
     fields: ['merk', 'type', 'omschrijving'], context: ['nummer', 'oe_nummer'] },
+  // Werkzaamheden: elke verschillende regel uit "Omschrijving werkzaamheden" van alle werkopdrachten (één keer, met hoe vaak).
+  werkzaamheden: { label: 'Werkzaamheden (alle werkopdrachten)', kind: 'werk', back: '/werkopdrachten?weergave=lijst', area: 'werkopdrachten',
+    fields: ['tekst'], context: ['aantal'] },
 };
+
+/* ---------- werkzaamheden: de regels van alle werkopdrachten ---------- */
+const LINE_PREFIX = /^[-–•*\s]*/;
+const cleanLine = (l) => String(l || '').replace(LINE_PREFIX, '').replace(/\s+/g, ' ').trim();
+/** Alle tekstvakken met werkzaamheden in de (ruwe) gegevens van een werkopdracht: voorkant en vervolgbladen voorkant. */
+function workHolders(raw) {
+  const out = [raw];
+  const pages = Array.isArray(raw.paginas) ? raw.paginas : Object.values(raw.paginas || {});
+  for (const p of pages) if (p && typeof p === 'object' && typeof p.werk_omschrijving === 'string') out.push(p);
+  return out;
+}
+function workLines() {
+  const count = new Map();
+  for (const o of db.prepare('SELECT data FROM orders').all()) {
+    let raw; try { raw = JSON.parse(o.data); } catch { continue; }
+    const seen = new Set();
+    for (const h of workHolders(raw)) {
+      for (const l of String(h.werk_omschrijving || '').split('\n')) {
+        const t = cleanLine(l);
+        if (t.length < 2 || seen.has(t)) continue;
+        seen.add(t); count.set(t, (count.get(t) || 0) + 1);
+      }
+    }
+  }
+  // Alfabetisch (zonder hoofdletters), zodat varianten van dezelfde klus in hetzelfde deel bij Claude komen.
+  return [...count].map(([tekst, aantal]) => ({ tekst, aantal }))
+    .sort((a, b) => a.tekst.toLowerCase().localeCompare(b.tekst.toLowerCase(), 'nl'))
+    .map((r, i) => ({ id: i + 1, ...r }));
+}
 const CHUNK = 120; // regels per aanroep
 const MAX_ROWS = 2400;
 
@@ -50,6 +82,7 @@ const TABLE = { tyre: 'tyre_storage', stock: 'stock_items', customer: 'customers
 const HREF = { tyre: '/bandenhotel/', stock: '/voorraad/', customer: '/klant/' };
 function rowsOf(key) {
   const L = LISTS[key];
+  if (L.kind === 'werk') return workLines();
   if (L.kind === 'customer') return db.prepare("SELECT * FROM customers WHERE plate_key <> '' ORDER BY id").all();
   if (L.kind === 'tyre') {
     return db.prepare("SELECT * FROM tyre_storage WHERE soort = ? AND status <> 'uitgegeven' ORDER BY id").all(L.soort);
@@ -64,6 +97,24 @@ function compact(L, r) {
 
 const SYSTEM = `Je bent een zorgvuldige data-assistent voor een Nederlandse autogarage. Je maakt lijsten netjes en consequent,
 zonder iets te verzinnen. Je antwoordt alleen met JSON volgens het schema.`;
+function promptWork(rows, common) {
+  return `Hieronder de verschillende regels uit "Omschrijving werkzaamheden" van de werkopdrachten van een Nederlandse autogarage
+(één object per regel, met id en hoe vaak de regel voorkomt: aantal).
+
+Stel verbeteringen voor zodat de werkzaamheden overal goed gespeld en hetzelfde benoemd zijn. Alleen veld: tekst.
+- Spel- en typefouten en grammatica verbeteren (remblokke → remblokken, vervangd → vervangen, distrubutieriem → distributieriem).
+- Dezelfde klus steeds hetzelfde noemen. Kies de schrijfwijze die het vaakst voorkomt (hoog aantal), of die uit de lijst
+  met veelgebruikte regels hieronder. Bijv. "remblokken v.v. vervangen", "Remblokken voor vervangen" en "voor remblokken nieuw" → één vorm.
+- Begin met een hoofdletter, geen punt aan het eind.
+- Gangbare afkortingen en vaktermen laten staan of gelijktrekken (APK, ABS, V-snaar, distributieriem, LV/RV/LA/RA, km).
+- Getallen, maten, onderdeelnummers, foutcodes (P0420), olie (5W30), liters, km-standen, prijzen en kentekens precies laten zoals ze zijn.
+- Nooit twee verschillende klussen samenvoegen, niets toevoegen wat er niet staat en niets weglaten. Een opmerking blijft een opmerking.
+- Twijfel = niet voorstellen. Is een regel al goed, stel dan niets voor.
+- Geef per wijziging een korte reden in het Nederlands (bijv. "spelfout", "zelfde naam als elders").
+Dubbele regels hoeft u niet te melden (dubbel: lege lijst).
+${common.length ? `\nVeelgebruikte regels (voorkeur voor de schrijfwijze):\n${common.map((r) => `- ${r.tekst} (${r.aantal}×)`).join('\n')}\n` : ''}
+${JSON.stringify(rows)}`;
+}
 function prompt(L, rows) {
   return `Lijst: ${L.label}. Hieronder de regels als JSON (één object per regel, met id).
 
@@ -104,11 +155,11 @@ function parseJson(text) {
     throw new Error('geen JSON');
   }
 }
-async function ask(L, rows, effortKey) {
+async function ask(L, rows, effortKey, common = []) {
   const effort = ai.LEVELS[ai.level(effortKey)].effort;
   const schema = schemaFor(L);
   const client = importer.getClient();
-  const input = prompt(L, rows);
+  const input = L.kind === 'werk' ? promptWork(rows, common) : prompt(L, rows);
   const request = (structured) => client.beta.messages.create({
     model: ai.MODEL, max_tokens: 16000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', system: SYSTEM,
     output_config: structured ? { effort, format: { type: 'json_schema', schema } } : { effort },
@@ -130,6 +181,7 @@ async function ask(L, rows, effortKey) {
 
 /** Wat zou de regel worden met deze waarde? (zelfde controle als bij het opslaan van het formulier) */
 function normalized(L, row, field, value) {
+  if (L.kind === 'werk') return cleanLine(value).slice(0, 200);
   if (L.kind === 'customer') return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 200); // zoals bij Gegevens wijzigen
   const merged = { ...row, [field]: value };
   if (L.kind === 'tyre') return inv.normalizeTyre({ ...merged, profiel_voor: row.profiel_voor, profiel_achter: row.profiel_achter })[field];
@@ -141,7 +193,7 @@ function estimateFor(key) {
   const L = LISTS[key];
   const rows = rowsOf(key).slice(0, MAX_ROWS);
   const calls = Math.max(1, Math.ceil(rows.length / CHUNK));
-  const perCall = ai.tokensForText(JSON.stringify(rows.slice(0, CHUNK).map((r) => compact(L, r)))) + 900;
+  const perCall = ai.tokensForText(JSON.stringify(rows.slice(0, CHUNK).map((r) => compact(L, r)))) + (L.kind === 'werk' ? 2200 : 900);
   return { n: rows.length, levels: ai.estimate({ input: perCall, answer: [600, 5000], calls }) };
 }
 
@@ -157,6 +209,8 @@ function start(key, { effort = 'normaal', userId = null, onDone = () => {} } = {
   const rows = rowsOf(key).slice(0, MAX_ROWS);
   if (!rows.length) throw new ListAiError('Deze lijst is leeg.');
   const lvl = ai.level(effort);
+  // Werkzaamheden: de 60 meest gebruikte regels gaan bij elk deel mee, zodat alle delen dezelfde namen kiezen.
+  const common = L.kind === 'werk' ? [...rows].sort((a, b) => b.aantal - a.aantal).filter((r) => r.aantal > 1).slice(0, 60) : [];
   const job = { running: true, done: 0, total: rows.length, eur: 0, error: null, runId: null };
   jobs.set(key, job);
   (async () => {
@@ -165,7 +219,7 @@ function start(key, { effort = 'normaal', userId = null, onDone = () => {} } = {
     try {
       for (let i = 0; i < rows.length; i += CHUNK) {
         const part = rows.slice(i, i + CHUNK);
-        const r = await importer.metered(userId, () => ask(L, part.map((x) => compact(L, x)), lvl), { kind: 'lijst', effort: lvl, limited: false });
+        const r = await importer.metered(userId, () => ask(L, part.map((x) => compact(L, x)), lvl, common), { kind: 'lijst', effort: lvl, limited: false });
         job.eur += r.usage.eur || 0;
         const ids = new Set(part.map((x) => x.id));
         for (const c of Array.isArray(r.result.wijzigingen) ? r.result.wijzigingen : []) {
@@ -205,8 +259,9 @@ function latest(key) {
   if (!run) return null;
   let res = {};
   try { res = JSON.parse(run.result); } catch { /* leeg */ }
-  const getRow = db.prepare(`SELECT * FROM ${TABLE[L.kind]} WHERE id = ?`);
   const applied = new Set(res.applied || []);
+  if (L.kind === 'werk') return latestWork(run, res, applied);
+  const getRow = db.prepare(`SELECT * FROM ${TABLE[L.kind]} WHERE id = ?`);
   const rows = new Map();
   const changes = (res.changes || []).map((c) => {
     if (!rows.has(c.id)) rows.set(c.id, getRow.get(c.id) || null);
@@ -229,6 +284,56 @@ function latest(key) {
     open: changes.filter((c) => !c.applied && !c.gone).length };
 }
 
+/** Werkzaamheden: per regel één voorstel; doorgevoerd = de oude regel staat nergens meer. */
+function latestWork(run, res, applied) {
+  const cur = new Map(workLines().map((r) => [r.tekst, r.aantal]));
+  const groups = (res.changes || []).map((c) => {
+    const k = `${c.id}:${c.veld}`;
+    const n = cur.get(c.oud) || 0;
+    const done = applied.has(k) || !n;
+    return { id: c.id, title: done ? 'Doorgevoerd' : `Staat op ${n} werkopdracht${n === 1 ? '' : 'en'}`,
+      href: `/werkopdrachten?weergave=lijst&q=${encodeURIComponent(c.oud)}`,
+      changes: [{ ...c, key: k, nu: done ? c.nieuw : c.oud, gone: false, applied: done, stale: false }] };
+  });
+  return { run: { id: run.id, created_at: run.created_at, by_name: run.by_name, effort: run.effort, eur: run.eur, n_rows: run.n_rows }, groups, dubbel: [],
+    open: groups.filter((g) => !g.changes[0].applied).length };
+}
+/** Werkzaamheden doorvoeren: in alle werkopdrachten de oude regel vervangen door de nieuwe (het streepje ervoor blijft). */
+function applyWork(run, res, want, userId) {
+  const orders = require('./orders');
+  const map = new Map();
+  for (const c of res.changes || []) if (want.has(`${c.id}:${c.veld}`) && c.nieuw) map.set(c.oud, c.nieuw);
+  const user = userId ? db.prepare('SELECT id, name FROM users WHERE id = ?').get(userId) : null;
+  const done = [];
+  db.exec('BEGIN');
+  try {
+    for (const o of db.prepare('SELECT id, nummer, data FROM orders').all()) {
+      let raw; try { raw = JSON.parse(o.data); } catch { continue; }
+      let changed = 0;
+      for (const h of workHolders(raw)) {
+        if (typeof h.werk_omschrijving !== 'string' || !h.werk_omschrijving) continue;
+        const next = h.werk_omschrijving.split('\n').map((l) => {
+          const nieuw = map.get(cleanLine(l));
+          if (!nieuw) return l;
+          changed++;
+          return l.match(LINE_PREFIX)[0] + nieuw;
+        }).join('\n');
+        h.werk_omschrijving = next;
+      }
+      if (!changed) continue;
+      const search = [o.nummer, orders.fmtNr(o.nummer), ...orders.flattenText(orders.parseOrderData(JSON.stringify(raw)))].join(' \n ');
+      db.prepare('UPDATE orders SET data = ?, search_text = ?, rev = rev + 1 WHERE id = ?').run(JSON.stringify(raw), search, o.id);
+      orders.logAction(o.id, user, `werkzaamheden opgeschoond met AI (${changed} regel${changed === 1 ? '' : 's'})`);
+      done.push(o.id);
+    }
+    const applied = new Set(res.applied || []);
+    for (const k of want) applied.add(k);
+    db.prepare('UPDATE list_ai_runs SET result = ? WHERE id = ?').run(JSON.stringify({ ...res, applied: [...applied] }), run.id);
+    db.exec('COMMIT');
+  } catch (err) { db.exec('ROLLBACK'); throw err; }
+  return done;
+}
+
 /** Aangevinkte wijzigingen ("id:veld") doorvoeren. Geeft de gewijzigde id's terug. */
 function apply(key, runId, keys, userId) {
   const L = LISTS[key];
@@ -236,6 +341,7 @@ function apply(key, runId, keys, userId) {
   if (!run) throw new ListAiError('Dit voorstel bestaat niet meer. Laat de lijst opnieuw controleren.');
   const res = JSON.parse(run.result || '{}');
   const want = new Set(keys);
+  if (L.kind === 'werk') return applyWork(run, res, want, userId);
   const byRow = new Map();
   for (const c of res.changes || []) if (want.has(`${c.id}:${c.veld}`)) { if (!byRow.has(c.id)) byRow.set(c.id, []); byRow.get(c.id).push(c); }
   const done = [];

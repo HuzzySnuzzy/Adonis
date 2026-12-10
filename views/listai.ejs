@@ -8,8 +8,11 @@
   <div class="page-head">
     <div>
       <h1>Lijst opschonen met AI</h1>
-      <p class="muted small">Claude controleert de lijst op schrijfwijze, merken, maten, seizoen en dubbele regels, en doet voorstellen.
-        Er verandert niets vanzelf: u vinkt aan wat u wilt doorvoeren.</p>
+      <% if (L.kind === 'werk') { %><p class="muted small">Claude kijkt elke verschillende regel uit de werkzaamheden van alle werkopdrachten na: spelling, grammatica
+        en steeds dezelfde naam voor dezelfde klus. Er verandert niets vanzelf: u vinkt aan wat u wilt doorvoeren; dan wordt de regel
+        in alle werkopdrachten waar hij op staat aangepast (ook afgeronde). In de geschiedenis van de werkopdracht staat dat het is opgeschoond.</p>
+      <% } else { %><p class="muted small">Claude controleert de lijst op schrijfwijze, merken, maten, seizoen en dubbele regels, en doet voorstellen.
+        Er verandert niets vanzelf: u vinkt aan wat u wilt doorvoeren.</p><% } %>
     </div>
     <a class="btn btn-ghost" href="<%= L.back %>">Terug naar de lijst</a>
   </div>

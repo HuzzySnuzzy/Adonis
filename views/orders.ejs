@@ -21,6 +21,7 @@
       <button class="btn" type="button" data-ai-task="alle" data-ai-action="/aandachtspunten/alles" data-ai-bulk
         data-ai-title="Aandachtspunten voor alle klanten"><%- include('/partials/ai-icon') %> Aandachtspunten voor alle klanten</button>
       <% } %>
+      <% if (feat.ai && W === 'lijst') { %><a class="btn" href="/lijsten/optimaliseren?lijst=werkzaamheden" title="Spelling en benaming van de werkzaamheden in alle werkopdrachten laten nakijken door Claude"><%- include('/partials/ai-icon') %> Werkzaamheden opschonen</a><% } %>
     </div>
   </div>
   <div class="ai-job" data-ai-job hidden></div>

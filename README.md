@@ -55,6 +55,9 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
 - **Lijsten opschonen met AI** (`/lijsten/optimaliseren`): klanten, bandenhotel, overige opslag, voorraad onderdelen in
   stukken van 120 regels naar Claude; voorstellen per veld (via dezelfde normalisatie als het formulier) en mogelijke
   dubbele regels, bewaard in `list_ai_runs`; doorvoeren alleen wat is aangevinkt. Starten vereist AI-toegang.
+  Lijst `werkzaamheden`: de verschillende regels uit `werk_omschrijving` (voorkant en vervolgbladen) van alle werkopdrachten,
+  alfabetisch, met de 60 meest gebruikte als voorkeur bij elk deel; doorvoeren vervangt de regel in alle werkopdrachten
+  (streepje blijft, `rev + 1`, regel in de geschiedenis).
 - **Automatisch invullen** (Systeem, eigenaar): RDW, klantgegevens, suggesties, hints, monteur, uurtarief en voorrekenen
   per stuk aan/uit; eigen werkzaamheden/onderdelen bovenaan in de suggesties; vaste waarden voor nieuwe werkopdrachten.
 - **Links** (Instellingen, ADONIS-app): externe links in ADONIS (ingebouwde browser) of in de eigen browser; Shift/scrollwiel = andersom.

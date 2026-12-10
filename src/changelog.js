@@ -5,6 +5,14 @@
  */
 module.exports = [
   {
+    version: '1.77.0', date: '2026-12-10', title: 'Werkzaamheden opschonen met AI',
+    items: [
+      'Werkopdrachten → Lijst → Werkzaamheden opschonen: Claude kijkt alle verschillende regels uit "Omschrijving werkzaamheden" van alle werkopdrachten na. Spel- en typefouten worden verbeterd en dezelfde klus krijgt overal dezelfde naam (bijv. "remblokke v.v. vervangd" en "Remblokken voor vervangen" → "Remblokken voor vervangen"). Daarbij kiest Claude de schrijfwijze die u het vaakst gebruikt.',
+      'U ziet vooraf wat het ongeveer kost. Er verandert niets vanzelf: per regel ziet u oud → nieuw en op hoeveel werkopdrachten hij staat; u vinkt aan wat u wilt doorvoeren. Dan wordt de regel in alle werkopdrachten aangepast; het streepje ervoor blijft staan, en in de geschiedenis van de werkopdracht staat dat hij is opgeschoond.',
+      'Getallen, maten, onderdeelnummers, foutcodes, olie (5W30) en prijzen blijven precies zoals ze zijn. Ook de suggesties tijdens het typen worden er beter van, want die komen uit eerdere werkopdrachten.',
+    ],
+  },
+  {
     version: '1.76.0', date: '2026-12-10', title: 'Nieuwe klant, dagblad, historie en waarschuwingen',
     items: [
       'Nieuwe klant: met + Nieuwe klant (bij Klanten) of + Nieuw → Klant voegt u een klant toe zonder meteen een werkopdracht te maken. Alleen het kenteken is verplicht; de RDW-gegevens worden vanzelf opgehaald.',

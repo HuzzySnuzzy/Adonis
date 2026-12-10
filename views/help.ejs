@@ -154,6 +154,8 @@
 
   <section class="card help-sec" id="aandachtspunten">
     <h2>Aandachtspunten van Claude</h2>
+    <% if (feat.ai && feat.werkopdrachten) { %><p class="help-tip"><b>Werkzaamheden opschonen:</b> bij Werkopdrachten → Lijst laat <%- B('Werkzaamheden opschonen') %> Claude de spelling en de namen van de werkzaamheden in alle werkopdrachten nakijken.
+      U ziet per regel oud → nieuw en vinkt zelf aan wat er wordt aangepast.</p><% } %>
     <ol class="help-steps">
       <li>Open een klant en klik bij <b>Aandachtspunten</b> op <%- B(include('/partials/ai-icon') + ' Analyseren met Claude') %>.</li>
       <li>Kies hoeveel moeite Claude mag doen. U ziet vooraf ongeveer wat het kost. <b>Normaal</b> is meestal goed.</li>

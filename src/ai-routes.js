@@ -82,7 +82,10 @@ module.exports = function register(app, { flash, wrap }) {
       const e = listAi.estimateFor(req.query.lijst);
       if (!e.n) return res.status(400).json({ error: 'Deze lijst is leeg.' });
       levels = e.levels;
-      detail = `${e.n} regel${e.n === 1 ? '' : 's'} van "${L.label}" laten controleren: schrijfwijze, merken, maten, seizoen en mogelijke dubbele regels. `
+      detail = L.kind === 'werk'
+        ? `${e.n} verschillende regel${e.n === 1 ? '' : 's'} uit de werkzaamheden van alle werkopdrachten laten nakijken: spelling, grammatica en steeds dezelfde naam voor dezelfde klus. `
+          + 'Er verandert niets vanzelf: u kiest daarna zelf welke voorstellen u doorvoert.'
+        : `${e.n} regel${e.n === 1 ? '' : 's'} van "${L.label}" laten controleren: schrijfwijze, merken, maten, seizoen en mogelijke dubbele regels. `
         + 'Er verandert niets vanzelf: u kiest daarna zelf welke voorstellen u doorvoert.';
     } else if (taak === 'alle') {
       const todo = bulletins.staleCustomers();
@@ -192,7 +195,7 @@ module.exports = function register(app, { flash, wrap }) {
   const listAllowed = (req, key) => {
     const L = listAi.LISTS[key]; const F = res0(req);
     if (key === 'voorraadbanden' && !db.prepare("SELECT 1 FROM stock_items WHERE soort = 'band' LIMIT 1").get()) return false; // banden staan nu in Overige opslag
-    return L && F.ai && (L.kind === 'customer' ? true : L.kind === 'tyre' ? F.bandenhotel : F.voorraad);
+    return L && F.ai && (L.kind === 'customer' ? true : L.kind === 'werk' ? F.werkopdrachten : L.kind === 'tyre' ? F.bandenhotel : F.voorraad);
   };
   const res0 = (req) => req.res.locals.feat || {};
   app.get('/lijsten/optimaliseren', (req, res) => {
@@ -229,7 +232,7 @@ module.exports = function register(app, { flash, wrap }) {
       const ids = listAi.apply(key, Number(req.body.run), keys, req.user.id);
       const L = listAi.LISTS[key];
       events.broadcast({ type: 'data', area: L.area, by: req.user.name, byId: req.user.id });
-      flash(req, 'ok', `${keys.length} verbetering${keys.length === 1 ? '' : 'en'} doorgevoerd in ${ids.length} regel${ids.length === 1 ? '' : 's'}.`);
+      flash(req, 'ok', `${keys.length} verbetering${keys.length === 1 ? '' : 'en'} doorgevoerd in ${ids.length} ${L.kind === 'werk' ? 'werkopdracht' + (ids.length === 1 ? '' : 'en') : 'regel' + (ids.length === 1 ? '' : 's')}.`);
       const sep = L.back.includes('?') ? '&' : '?';
       res.redirect(`${L.back}${sep}bijgewerkt=${ids.slice(0, 300).join(',')}`);
     } catch (err) {
