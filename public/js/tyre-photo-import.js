@@ -14,7 +14,7 @@
     const show = () => {
       count.textContent = list.length ? `${list.length} foto${list.length === 1 ? '' : "'s"} gekozen (maximaal ${max}).` : `Nog geen foto's (maximaal ${max}).`;
       start.disabled = !list.length;
-      start.lastChild.textContent = ` Labels laten lezen${list.length ? ` (${list.length} foto${list.length === 1 ? '' : "'s"})` : ''}`;
+      start.lastChild.textContent = ` ${pick.dataset.soort === 'opslag' ? 'Banden' : 'Labels'} laten lezen${list.length ? ` (${list.length} foto${list.length === 1 ? '' : "'s"})` : ''}`;
     };
     async function add(file) {
       const P = window.adonisPhotoCanvas;
@@ -42,7 +42,7 @@
     });
     start.addEventListener('click', async () => {
       if (!list.length) return;
-      const effort = await window.adonisAi.choose({ taak: 'bandenfotos', params: { n: list.length }, title: "Labels laten lezen" });
+      const effort = await window.adonisAi.choose({ taak: 'bandenfotos', params: { n: list.length }, title: pick.dataset.soort === 'opslag' ? 'Banden laten lezen' : 'Labels laten lezen' });
       if (!effort) return;
       start.disabled = true; say('');
       count.textContent = 'Foto\'s versturen…';
@@ -50,7 +50,7 @@
         const r = await fetch('/bandenhotel/foto-import', {
           method: 'POST', credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': pick.dataset.csrf },
-          body: JSON.stringify({ images: list, effort }),
+          body: JSON.stringify({ images: list, effort, soort: pick.dataset.soort || 'klant' }),
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || 'Versturen lukte niet.');
@@ -79,19 +79,28 @@
   /* ---------- 3. controleren: kenteken aangepast? Opnieuw opzoeken. ---------- */
   const review = document.querySelector('[data-tp-review]');
   if (review) {
+    const opslag = review.dataset.soort === 'opslag';
     review.addEventListener('change', async (e) => {
-      const plate = e.target.closest('[data-tp-plate], [data-tp-naam]');
-      if (!plate) return;
-      const row = plate.closest('[data-tp-row]');
-      const k = row.querySelector('[data-tp-plate]').value; const n = row.querySelector('[data-tp-naam]').value;
+      const field = e.target.closest('[data-tp-key]');
+      if (!field) return;
+      const row = field.closest('[data-tp-row]');
+      const q = new URLSearchParams(opslag ? { soort: 'opslag' } : {});
+      row.querySelectorAll('[data-tp-key]').forEach((el) => q.set(el.dataset.tpKey, el.value));
       const st = row.querySelector('[data-tp-status]');
       try {
-        const m = await (await fetch('/bandenhotel/foto-import/kenteken?' + new URLSearchParams({ kenteken: k, naam: n }), { credentials: 'same-origin' })).json();
+        const m = await (await fetch('/bandenhotel/foto-import/kenteken?' + q, { credentials: 'same-origin' })).json();
         st.textContent = '';
         const tag = (cls, t) => { const s = document.createElement('span'); s.className = 'tp-tag ' + cls; s.textContent = t; return s; };
-        if (m.klant) { st.append(tag('tp-known', 'Bekende klant'), ' ' + (m.klant.naam || m.klant.kenteken)); }
-        else if (k || n) st.append(tag('tp-new', 'Nieuwe klant'), ' wordt toegevoegd aan Klanten');
-        if (m.opgeslagen) { st.append(document.createElement('br'), tag('tp-warn', 'Staat al in het bandenhotel'), m.opgeslagen.locatie ? ' · ' + m.opgeslagen.locatie : ''); }
+        if (opslag) {
+          const o = m.opgeslagen;
+          if (o) st.append(tag('tp-warn', 'Staat al in de opslag'), ' ' + [o.label ? '#' + o.label : '', o.maat, o.merk].filter(Boolean).join(' · ') + (o.locatie ? ' · nu in ' + o.locatie : ''));
+          else st.append(tag('tp-new', 'Nieuwe set'), m.vergelijkbaar ? ` · al ${m.vergelijkbaar} set${m.vergelijkbaar === 1 ? '' : 's'} met deze maat in de opslag` : '');
+        } else {
+          const k = q.get('kenteken'); const n = q.get('naam');
+          if (m.klant) { st.append(tag('tp-known', 'Bekende klant'), ' ' + (m.klant.naam || m.klant.kenteken)); }
+          else if (k || n) st.append(tag('tp-new', 'Nieuwe klant'), ' wordt toegevoegd aan Klanten');
+          if (m.opgeslagen) { st.append(document.createElement('br'), tag('tp-warn', 'Staat al in het bandenhotel'), m.opgeslagen.locatie ? ' · ' + m.opgeslagen.locatie : ''); }
+        }
         row.classList.toggle('is-dup', !!m.opgeslagen);
       } catch { /* niet erg */ }
     });
@@ -100,7 +109,7 @@
     const loc = review.querySelector('[data-tp-loc]');
     const acts = [...review.querySelectorAll('[data-tp-actie]')];
     const upd = () => {
-      const add = review.querySelectorAll('input[name$="[mee]"]:checked').length;
+      const add = review.querySelectorAll('input[name$="[mee]"]:checked').length + acts.filter((s) => s.value === 'nieuw').length;
       const move = acts.filter((s) => s.value === 'verplaats').length;
       const parts = [add && `${add} toevoegen`, move && `${move} verplaatsen`].filter(Boolean);
       btn.textContent = parts.length ? parts.join(' · ') : 'Niets gekozen';
@@ -111,7 +120,7 @@
     acts.forEach((s) => s.addEventListener('change', () => { s.dataset.touched = '1'; }));
     loc.addEventListener('input', () => {
       const has = !!loc.value.trim();
-      acts.forEach((s) => { if (!s.dataset.touched) s.value = has ? 'verplaats' : 'overslaan'; });
+      acts.forEach((s) => { if (!s.dataset.touched && s.value !== 'nieuw') s.value = has ? 'verplaats' : 'overslaan'; });
       upd();
     });
     review.addEventListener('change', () => upd());

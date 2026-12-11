@@ -5,6 +5,14 @@
  */
 module.exports = [
   {
+    version: '1.78.0', date: '2026-12-11', title: 'Foto-import voor de overige opslag',
+    items: [
+      'Bandenhotel → Overige opslag heeft nu ook Foto-import. Daar staan geen klantlabels op, dus Claude leest de band zelf: maat (bijv. 155/65R14 75T), merk en model, seizoen, aantal, DOT, velg en een eventueel labelnummer.',
+      'Staat de set al in de opslag? ADONIS herkent hem aan het labelnummer, of aan maat en merk als er precies één zo\'n set is (dan staat er "controleer het" bij). Net als bij de klantbanden kunt u bovenaan een nieuwe locatie invullen: sets die er al staan, worden dan in één keer verplaatst. Nieuwe sets worden toegevoegd met de foto erbij.',
+      'Bij een set die er al lijkt te staan kunt u nu ook kiezen voor Toch toevoegen als nieuwe set (ook bij de klantbanden).',
+    ],
+  },
+  {
     version: '1.77.0', date: '2026-12-10', title: 'Werkzaamheden opschonen met AI',
     items: [
       'Werkopdrachten → Lijst → Werkzaamheden opschonen: Claude kijkt alle verschillende regels uit "Omschrijving werkzaamheden" van alle werkopdrachten na. Spel- en typefouten worden verbeterd en dezelfde klus krijgt overal dezelfde naam (bijv. "remblokke v.v. vervangd" en "Remblokken voor vervangen" → "Remblokken voor vervangen"). Daarbij kiest Claude de schrijfwijze die u het vaakst gebruikt.',

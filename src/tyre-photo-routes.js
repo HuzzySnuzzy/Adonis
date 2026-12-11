@@ -10,15 +10,18 @@ module.exports = function register(app, { flash }) {
   const res0 = (req) => req.res.locals.feat || {};
   /* ================= Banden importeren met foto's van de labels ================= */
   const tpOn = (req) => { const F = res0(req); return F.ai && F.bandenhotel; };
+  const soortOf = (v) => (v === 'opslag' ? 'opslag' : 'klant');
+  const back = (soort) => (soort === 'opslag' ? '/bandenhotel?soort=opslag' : '/bandenhotel');
+  const view = (soort, item) => ({ title: soort === 'opslag' ? "Overige opslag importeren met foto's" : "Banden importeren met foto's", item, soort, back: back(soort),
+    max: tyrePhotos.MAX_PHOTOS, locaties: require('./inventory').distinct('tyre_storage', 'locatie', `AND soort = '${soort}'`) });
   app.get('/bandenhotel/foto-import', (req, res) => {
     if (!tpOn(req)) return res.redirect('/bandenhotel');
-    res.render('tyre-photo-import', { title: "Banden importeren met foto's", item: null, aiConfigured: importer.isConfigured(), canAi: req.user.can_ai, max: tyrePhotos.MAX_PHOTOS,
-      locaties: require('./inventory').distinct('tyre_storage', 'locatie', "AND soort = 'klant'") });
+    res.render('tyre-photo-import', { ...view(soortOf(req.query.soort), null), aiConfigured: importer.isConfigured(), canAi: req.user.can_ai });
   });
   app.post('/bandenhotel/foto-import', auth.requireAi, express.json({ limit: '60mb' }), (req, res) => {
     if (!tpOn(req)) return res.status(404).json({ error: 'Niet beschikbaar.' });
     let id;
-    try { id = tyrePhotos.create({ images: (req.body || {}).images, effort: (req.body || {}).effort, userId: req.user.id }); } catch (err) {
+    try { id = tyrePhotos.create({ images: (req.body || {}).images, effort: (req.body || {}).effort, userId: req.user.id, soort: soortOf((req.body || {}).soort) }); } catch (err) {
       if (!(err instanceof tyrePhotos.TyrePhotoError)) throw err;
       return res.status(400).json({ error: err.message });
     }
@@ -27,8 +30,9 @@ module.exports = function register(app, { flash }) {
   });
   app.get('/bandenhotel/foto-import/:id/status', (req, res) => res.set('Cache-Control', 'no-store').json(tyrePhotos.status(Number(req.params.id)) || { status: 'weg' }));
   app.get('/bandenhotel/foto-import/kenteken', (req, res) => {
-    const m = tyrePhotos.match({ kenteken: String(req.query.kenteken || ''), naam: String(req.query.naam || '') });
-    res.json(m);
+    const q = (k) => String(req.query[k] || '');
+    res.json(req.query.soort === 'opslag' ? tyrePhotos.matchOpslag({ label: q('label'), maat: q('maat'), merk: q('merk') })
+      : tyrePhotos.match({ kenteken: q('kenteken'), naam: q('naam') }));
   });
   app.get('/bandenhotel/foto-import/:id/foto/:n', (req, res) => {
     const buf = tyrePhotos.image(Number(req.params.id), Number(req.params.n), req.query.klein === '1');
@@ -38,12 +42,11 @@ module.exports = function register(app, { flash }) {
   app.get('/bandenhotel/foto-import/:id', (req, res) => {
     const item = tyrePhotos.get(Number(req.params.id));
     if (!item || item.status === 'verwerkt') return res.redirect('/bandenhotel/foto-import');
-    res.render('tyre-photo-import', { title: "Banden importeren met foto's", item, aiConfigured: importer.isConfigured(), canAi: req.user.can_ai, max: tyrePhotos.MAX_PHOTOS,
-      locaties: require('./inventory').distinct('tyre_storage', 'locatie', "AND soort = 'klant'") });
+    res.render('tyre-photo-import', { ...view(soortOf(item.soort), item), aiConfigured: importer.isConfigured(), canAi: req.user.can_ai });
   });
   app.post('/bandenhotel/foto-import/:id', (req, res) => {
     const id = Number(req.params.id);
-    const rows = Object.values((req.body && req.body.r) || {}).filter((r) => r && (r.mee === 'on' || r.actie === 'verplaats'));
+    const rows = Object.values((req.body && req.body.r) || {}).filter((r) => r && (r.mee === 'on' || r.actie === 'verplaats' || r.actie === 'nieuw'));
     if (!rows.length) { flash(req, 'err', 'Vink eerst aan welke sets u wilt toevoegen of verplaatsen.'); return res.redirect(`/bandenhotel/foto-import/${id}`); }
     const locatie = String(req.body.locatie || '').trim();
     if (!locatie && rows.some((r) => r.actie === 'verplaats')) { flash(req, 'err', 'Vul de nieuwe locatie in om sets te verplaatsen.'); return res.redirect(`/bandenhotel/foto-import/${id}`); }
@@ -56,15 +59,17 @@ module.exports = function register(app, { flash }) {
       if (r.alDaar) parts.push(`${r.alDaar} stond${r.alDaar === 1 ? '' : 'en'} al in ${locatie}`);
       if (r.nieuw) parts.push(`${r.nieuw} nieuwe klant${r.nieuw === 1 ? '' : 'en'} toegevoegd aan Klanten`);
       flash(req, 'ok', (parts.join('; ') || 'Niets veranderd') + '.');
-      res.redirect(`/bandenhotel?bijgewerkt=${r.ids.join(',')}`);
+      res.redirect(`/bandenhotel?${r.soort === 'opslag' ? 'soort=opslag&' : ''}bijgewerkt=${r.ids.join(',')}`);
     } catch (err) {
       if (!(err instanceof tyrePhotos.TyrePhotoError)) throw err;
       flash(req, 'err', err.message); res.redirect('/bandenhotel/foto-import');
     }
   });
   app.post('/bandenhotel/foto-import/:id/annuleren', (req, res) => {
+    const item = tyrePhotos.status(Number(req.params.id));
+    const soort = item ? item.soort : 'klant';
     tyrePhotos.remove(Number(req.params.id));
-    res.redirect('/bandenhotel');
+    res.redirect(back(soort));
   });
 
 };
