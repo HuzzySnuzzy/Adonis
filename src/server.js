@@ -1088,6 +1088,31 @@ app.post('/werkopdracht/:id/documenten/:docId/verwijderen', (req, res) => {
   res.redirect(`/werkopdracht/${order.id}#documenten`);
 });
 
+/* Voorbeeld bij het aanwijzen van een rij in de lijst (computer): het werk, de onderdelen en de aantekeningen. */
+app.get('/werkopdracht/:id/voorbeeld', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const order = loadOrder(req.params.id);
+  if (!order) return res.status(404).json({ error: 'niet gevonden' });
+  const d = orders.parseOrderData(order.data);
+  const pages = [d, ...(Array.isArray(d.paginas) ? d.paginas : [])];
+  const werk = pages.flatMap((p) => String(p.werk_omschrijving || '').split('\n')).map((l) => l.replace(/^[-–•*\s]+/, '').trim()).filter(Boolean);
+  const delen = pages.flatMap((p) => p.onderdelen || []).filter((p) => (p.omschrijving || p.nr || '').trim())
+    .map((p) => ({ nr: p.nr || '', omschrijving: p.omschrijving || '', aantal: p.aantal || '' }));
+  const notities = ((d.achter && d.achter.advies) || []).map((a) => (a.tekst || '').trim()).filter(Boolean);
+  const nDocs = db.prepare("SELECT COUNT(*) AS n FROM documents WHERE owner_type = 'order' AND owner_id = ?").get(order.id);
+  res.json({
+    nummer: orders.fmtNr(order.nummer), status: order.status, statusLabel: orders.STATUSES[order.status] || order.status,
+    kenteken: d.kenteken || '', naam: d.naam || '', auto: carOf(order, d).merk || d.merk_type || '', monteur: d.monteur || '',
+    km: d.km_in || d.km_uit || '', datum: order.datum_invoer || '', tijd: d.tijd || '',
+    werk: werk.slice(0, 10), werkMeer: Math.max(0, werk.length - 10),
+    delen: delen.slice(0, 6), delenMeer: Math.max(0, delen.length - 6),
+    notities: notities.slice(0, 4), notitiesMeer: Math.max(0, notities.length - 4),
+    documenten: (nDocs && nDocs.n) || 0,
+    bekeken: order.bekeken_at ? { door: order.bekeken_by || '', op: order.bekeken_at } : null,
+    apkAfgemeld: !!order.apk_afgemeld_at,
+  });
+});
+
 app.get('/werkopdracht/:id', (req, res) => {
   const order = loadOrder(req.params.id);
   if (!order) return res.status(404).render('error', { title: 'Niet gevonden', message: 'Deze werkopdracht bestaat niet.' });

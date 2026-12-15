@@ -251,7 +251,7 @@
       <% if (c.lastOk && (!c.last || !c.last.ok)) { %><dt>Laatste geslaagde</dt><dd><%= when(c.lastOk) %></dd><% } %>
     </dl>
     <div class="sys-actions">
-      <form method="post" action="/systeem/backup/nu" class="inline">
+      <form method="post" action="/systeem/backup/nu" class="inline" data-no-busy>
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button class="btn btn-primary" type="submit">Nu een backup maken</button>
       </form>

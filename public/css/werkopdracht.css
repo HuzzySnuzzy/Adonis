@@ -378,8 +378,8 @@ table.grid.kv .sign-row td.rowlabel { white-space: normal; line-height: 1.15; fo
 .co-tag { position: absolute; top: 1px; right: 2px; z-index: 6; pointer-events: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis;
   padding: 0 5px; border-radius: 3px; background: var(--co); color: #fff; white-space: nowrap;
   font: 600 10px/15px system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .02em; }
-.co-flash { animation: co-flash 1.4s ease-out; }
-@keyframes co-flash { from { background-color: color-mix(in srgb, var(--primary) 28%, transparent); } }
+.co-flash { animation: co-flash 2.6s ease-out; }
+@keyframes co-flash { 0%, 18% { background-color: color-mix(in srgb, #f5c400 34%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .co-flash, .live-state::before, .co-person.is-typing i { animation: none !important; } }
 @media print { .co-bar, .co-tag { display: none !important; } .co-editing { box-shadow: none !important; } }
 

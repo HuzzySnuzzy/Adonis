@@ -5,6 +5,17 @@
  */
 module.exports = [
   {
+    version: '1.83.0', date: '2026-12-15', title: 'Vloeiender werken',
+    items: [
+      'Verandert een collega iets aan een werkopdracht die u in de lijst of in de werkopdracht zelf ziet, dan licht dat even geel op.',
+      'Wisselt een werkopdracht van status, dan schuift de rij naar zijn nieuwe plek (bijv. van Open naar Klaar) en loopt de kleur rustig over in de nieuwe statuskleur. Het statuslabel op de werkopdracht springt even op.',
+      'Knoppen geven mee als u erop drukt, en tonen een draaiend rondje zolang ADONIS bezig is.',
+      'Naar de vorige of volgende dag bladeren gaat zonder de pagina te herladen: de dag schuift opzij. Op de telefoon kunt u ook naar links of rechts vegen.',
+      'Op de computer: blijf even met de muis op een werkopdracht in de lijst staan en u ziet eronder het werk, de onderdelen en de aantekeningen.',
+      'Staat "minder beweging" aan op uw apparaat, of gebruikt u het thema Windows 98 of VCDS, dan beweegt er niets.',
+    ],
+  },
+  {
     version: '1.82.1', date: '2026-12-15', title: 'Monteursnamen voorstellen',
     items: [
       'Klikt u op het vak Monteur van een werkopdracht, dan ziet u meteen de gebruikers van ADONIS. Typ een paar letters om te zoeken en kies met de pijltjes en Enter, of klik een naam aan.',
