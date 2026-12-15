@@ -6,6 +6,9 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
 ## Wat kan het?
 
 - **Sjablonen.** Voorgevulde werkopdrachten (bijv. Bandenwissel) invullen of zelf opslaan vanaf een werkopdracht.
+- **Klassiek of modern.** De ADONIS-beheerder kiest bij Systeem → Werkopdracht of werkopdrachten openen als het papieren
+  formulier of in een moderne schermweergave (blokken voor voertuig en klant, werk met afvinkrondjes, onderdelen, advies,
+  banden, keuring, uren; planning en kosten ernaast). Per werkopdracht even wisselen kan; afdrukken geeft altijd het papieren formulier.
 - **Achterkant zoals het papieren formulier.** Aantekeningen/APK-advies met keuzes en begroting, uren, banden, keuringen en leenauto.
 - **Zakelijke indeling.** Zijbalk met pictogrammen (smal te maken), statusbalk met verbinding en klok, sneltoetsen
   Alt+1–5, F2 (nieuw) en F3 (zoeken); de menubalk bovenaan blijft te kiezen bij Instellingen.

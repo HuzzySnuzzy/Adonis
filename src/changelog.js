@@ -5,6 +5,18 @@
  */
 module.exports = [
   {
+    version: '1.84.0', date: '2026-12-15', title: 'Moderne werkopdracht',
+    items: [
+      'Nieuw: een moderne weergave van de werkopdracht, gemaakt voor het scherm. Alles wat de werkplaats nodig heeft in overzichtelijke blokken: voertuig en klant (met een geel kenteken), werkzaamheden met afvinkrondjes en voortgang, onderdelen met regeltotalen, bevindingen en advies, banden en keuring, vloeistoffen, diversen, uren en leenauto. Rechts staan planning, afspraken met de klant en de kosten.',
+      'De ADONIS-beheerder kiest bij Systeem → Werkopdracht of werkopdrachten "Klassiek" (het papieren formulier) of "Modern" openen. Dat geldt voor iedereen.',
+      'Op elke werkopdracht kunt u met "Papieren weergave" / "Moderne weergave" even wisselen. Er gaat niets verloren: het zijn dezelfde gegevens.',
+      'Afdrukken vanuit de moderne weergave drukt het vertrouwde papieren formulier af.',
+      'Vervolgbladen ziet en bewerkt u in de klassieke weergave; in de moderne weergave blijven ze gewoon bewaard.',
+      'Samen bewerken, automatisch opslaan, suggesties, sjablonen, de rode en blauwe pen en de rekenhulp werken in beide weergaven.',
+      'Op de telefoon: knoppen van de werkbalk lopen niet meer buiten het scherm.',
+    ],
+  },
+  {
     version: '1.83.1', date: '2026-12-15', title: 'Bewegende statuskleuren',
     items: [
       'Het kleurverloop op de rijen en kaarten beweegt nu: bij het openen van een lijst schuift de kleur van links naar binnen, daarna golft hij heel langzaam heen en weer (elke rij net iets later, als een golf).',

@@ -18,7 +18,7 @@
   let orderId = form.dataset.liveEdit === 'nieuw' ? null : form.dataset.liveEdit;
   let rev = Number(form.dataset.rev) || 0;
   let editable = !form.querySelector('fieldset:disabled');
-  const SKIP = /^(_csrf|versie|zonder_factuurnr|next_status)$/;
+  const SKIP = /^(_csrf|versie|zonder_factuurnr|next_status|weergave)$/;
   window.adonisOrderLive = true;
 
   /* ---------- velden lezen en schrijven ---------- */

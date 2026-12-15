@@ -1,4 +1,4 @@
-<%- include('/partials/head', { extraCss: 'werkopdracht.css', bodyClass: 'order-page' }) %>
+<%- include('/partials/head', { extraCss: 'werkopdracht.css', bodyClass: 'order-page' + (locals.layout === 'modern' ? ' order-modern' : '') }) %>
 <%
   const d = data;
   const lined = (field, extra = '') =>
@@ -108,7 +108,8 @@
       <button type="button" class="pen pen-rood" data-pen="rood" role="radio" aria-checked="false" aria-label="Rode pen"><span aria-hidden="true"></span></button>
     </div>
     <% } %>
-    <a class="btn btn-ghost" href="#achterkant">Achterkant</a>
+    <% if (layout !== 'modern') { %><a class="btn btn-ghost" href="#achterkant">Achterkant</a><% } %>
+    <% if (order) { %><a class="btn btn-ghost wom-switch" href="?weergave=<%= layout === 'modern' ? 'klassiek' : 'modern' %>" title="<%= layout === 'modern' ? 'Deze werkopdracht in het klassieke (papieren) formulier bekijken, bijv. om dat af te drukken' : 'Deze werkopdracht in het moderne formulier bekijken' %>"><%= layout === 'modern' ? 'Papieren weergave' : 'Moderne weergave' %></a><% } %>
     <button class="btn" type="button" id="printBtn">Afdrukken</button>
     </div>
     <div class="tb-actions"><%- include('/partials/order-actions', { where: 'top' }) %></div>
@@ -170,6 +171,9 @@
   <% if (order) { %><input type="hidden" name="versie" value="<%= order.updated_at %>"><% } %>
 
   <fieldset class="order-fieldset"<%= editable ? '' : ' disabled' %>>
+  <% if (layout === 'modern') { %>
+  <%- include('/partials/order-modern', { d, dv }) %>
+  <% } else { %>
   <!-- ===================== VOORKANT ===================== -->
   <div class="sheet-scroll">
   <section class="sheet front" aria-label="Voorkant werkopdracht">
@@ -361,9 +365,10 @@
   </div>
   <% } %>
 
+  <% } %>
   </fieldset>
 </form>
-<% if (editable) { for (const t of Object.keys(PAGE_TYPES)) { %>
+<% if (editable && layout !== 'modern') { for (const t of Object.keys(PAGE_TYPES)) { %>
 <template data-page-tpl="<%= t %>"><%- include('/partials/order-page', { pg: emptyPage(t), i: '__I__', nummer, editable, v2: d.voorkant === '2' }) %></template>
 <% } } %>
 
@@ -412,4 +417,5 @@
 <script src="/static/js/pen.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/photos.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/documents.js?v=<%= assetVersion %>"></script>
+<% if (layout === 'modern') { %><script src="/static/js/order-modern.js?v=<%= assetVersion %>"></script><% } %>
 <%- include('/partials/foot') %>

@@ -1,0 +1,290 @@
+<%# Modern werkopdrachtformulier (voor het scherm). Dezelfde velden (namen) als het klassieke formulier, dus automatisch
+    opslaan, samen bewerken, suggesties, sjablonen, pennen en rekenhulp werken hetzelfde. Verwacht: d, dv, editable, order,
+    draft, nummer, datumInvoer. Extra bladen worden niet getoond (die blijven bewaard; zie de klassieke weergave). %>
+<%
+  const a = d.achter; const k = a.keuring; const l = a.leenauto;
+  const field = (label, html, extra = '') => `<label class="wom-field${extra ? ' ' + extra : ''}"><span class="wom-lbl">${label}</span>${html}</label>`;
+  const seg = (name, value, current, label, extra = '') =>
+    `<label class="wom-seg-opt${extra ? ' ' + extra : ''}"><input type="radio" name="${name}" value="${value}" ${current === value ? 'checked' : ''}><span>${label}</span></label>`;
+  const chip = (name, on, label) => `<label class="wom-chip"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span>${label}</span></label>`;
+  const filled = (o) => Object.values(o || {}).some((v) => (typeof v === 'boolean' ? v : String(v || '').trim()));
+  // Lege regels: een paar tonen, de rest verborgen achter "+ ..." (ze worden wel meegestuurd).
+  const showUpTo = (rows, spare) => { let last = -1; rows.forEach((r, i) => { if (filled(r)) last = i; }); return Math.min(rows.length, last + 1 + spare); };
+  const wr = workRows(d, 1);
+  const wrUsed = (() => { let last = -1; wr.forEach((r, i) => { if (filled(r)) last = i; }); return last + 1; })();
+  const wrCount = Math.max(wrUsed + 3, 6);
+  const partsShown = showUpTo(d.onderdelen, 3);
+  const adviesShown = showUpTo(a.advies, 2);
+  const urenShown = showUpTo(a.uren, 1);
+  const fluidFilled = FLUIDS.some((f) => filled(d.vloeistoffen[f.key]));
+  const dvFilled = filled(dv);
+  const leenFilled = filled(l);
+  const keuringFilled = filled(k);
+  const nPages = (d.paginas || []).length;
+%>
+<input type="hidden" name="weergave" value="modern">
+<div class="wom" data-wom>
+  <% if (nPages) { %>
+  <div class="wom-note no-print">Deze werkopdracht heeft <%= nPages %> extra blad<%= nPages === 1 ? '' : 'en' %> (vervolgblad). Die ziet en bewerkt u in de
+    <a href="?weergave=klassiek">klassieke weergave</a>; ze blijven gewoon bewaard.</div>
+  <% } %>
+  <div class="wom-main">
+
+    <!-- ===== Voertuig en klant ===== -->
+    <section class="wom-card wom-car" aria-labelledby="wom-h-car">
+      <div class="wom-card-head"><h2 id="wom-h-car">Voertuig en klant</h2></div>
+      <div class="wom-car-grid">
+        <div class="wom-plate-row">
+          <label class="wom-plate"><span class="wom-lbl">Kenteken</span>
+            <span class="wom-plate-box"><span class="wom-plate-nl" aria-hidden="true">NL</span><%- inp('kenteken', d.kenteken, 'class="ink upper wom-plate-in" autocapitalize="characters" placeholder="nog invullen" data-rdw-plate') %></span></label>
+          <button type="button" class="btn wom-rdw no-print" id="rdwBtn" title="Voertuiggegevens bij de RDW opzoeken">RDW</button>
+        </div>
+        <div class="wom-cols wom-cols-3">
+          <%- field('Merk / type', inp('merk_type', d.merk_type), 'wom-span-2') %>
+          <%- field('Chassisnummer', inp('chassisnummer', d.chassisnummer, 'class="ink upper"')) %>
+          <%- field('Km-stand in', inp('km_in', d.km_in, 'inputmode="numeric"')) %>
+          <%- field('Km-stand uit', inp('km_uit', d.km_uit, 'inputmode="numeric"')) %>
+          <%- field('Alarmcode', inp('alarmcode', d.alarmcode)) %>
+          <%- field('Datum deel I', inp('datum_deel1', d.datum_deel1, 'type="date"')) %>
+          <%- field('APK-datum', inp('apk_datum', d.apk_datum, 'type="date"')) %>
+        </div>
+        <div class="wom-divider" role="presentation"></div>
+        <div class="wom-cols wom-cols-3">
+          <%- field('Naam', inp('naam', d.naam), 'wom-span-2') %>
+          <%- field('Klantnr.', inp('klantnr', d.klantnr)) %>
+          <%- field('Adres', inp('adres', d.adres), 'wom-span-2') %>
+          <%- field('Plaats', inp('plaats', d.plaats)) %>
+          <%- field('Tel. privé', inp('tel_prive', d.tel_prive, 'type="tel"')) %>
+          <%- field('Tel. zaak', inp('tel_zaak', d.tel_zaak, 'type="tel"')) %>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Werkzaamheden ===== -->
+    <section class="wom-card" aria-labelledby="wom-h-werk" id="wom-werk">
+      <div class="wom-card-head"><h2 id="wom-h-werk">Werkzaamheden</h2>
+        <span class="wom-progress" data-wom-progress hidden><span class="wom-progress-bar"><i></i></span><span class="wom-progress-txt"></span></span></div>
+      <div class="wom-service"><%- field('Servicebeurt bij', inp('servicebeurt_km', d.servicebeurt_km, 'class="ink right" inputmode="numeric"') + '<span class="wom-unit">km</span>', 'wom-inline') %></div>
+      <div class="wom-work" data-work-rows data-wom-work>
+        <div class="wom-work-head" aria-hidden="true"><span></span><span>Omschrijving</span><span>Code</span><span>Tijd</span></div>
+        <% for (let n = 0; n < Math.max(wrCount, wr.length); n++) { const r = wr[n] || { check: '', omschrijving: '', code: '', tijd: '' }; const p = `werk_regels.${n}.`; %>
+        <div class="work-line wom-work-row"<%= n >= wrCount && !filled(r) ? ' hidden' : '' %>>
+          <%- inp(p + 'check', r.check, `class="ink w-tick wom-tick" placeholder=" " aria-label="Afgevinkt, regel ${n + 1}" title="Klik om af te vinken"`) %>
+          <%- inp(p + 'omschrijving', r.omschrijving, `class="ink wom-work-oms" placeholder="${n === 0 ? 'Bijv. Grote beurt volgens fabrieksvoorschrift' : ''}" aria-label="Werkzaamheden, regel ${n + 1}"`) %>
+          <%- inp(p + 'code', r.code, `class="ink center" aria-label="Code, regel ${n + 1}"`) %>
+          <%- inp(p + 'tijd', r.tijd, `class="ink center" aria-label="Tijd, regel ${n + 1}"`) %>
+        </div>
+        <% } %>
+      </div>
+      <% if (editable) { %><button type="button" class="wom-add no-print" data-wom-add-work>+ Werkzaamheid</button><% } %>
+    </section>
+
+    <!-- ===== Onderdelen ===== -->
+    <section class="wom-card" aria-labelledby="wom-h-parts">
+      <div class="wom-card-head"><h2 id="wom-h-parts">Onderdelen</h2>
+        <% if (editable && feat.voorraad) { %><button class="btn btn-small scan-mini no-print" type="button" data-scan-part title="Onderdeel scannen (barcode) en invullen uit de voorraad"><%- include('/partials/scan-icon') %> Scannen</button><% } %></div>
+      <div class="wom-table-wrap">
+      <table class="wom-table parts" data-wom-rows>
+        <thead><tr><th class="wom-c-nr">Onderdeelnummer</th><th>Omschrijving</th><th class="wom-c-qty">Aantal</th><th class="wom-c-price">Prijs p.st.</th><th class="wom-c-sum">Totaal</th></tr></thead>
+        <tbody>
+        <% d.onderdelen.forEach((p, i) => { %>
+          <tr data-line<%= i >= partsShown ? ' hidden' : '' %>>
+            <td data-label="Nummer"><%- inp(`onderdelen.${i}.nr`, p.nr) %></td>
+            <td data-label="Omschrijving"><%- inp(`onderdelen.${i}.omschrijving`, p.omschrijving) %></td>
+            <td data-label="Aantal"><%- inp(`onderdelen.${i}.aantal`, p.aantal, 'class="ink center" inputmode="decimal" data-qty') %></td>
+            <td data-label="Prijs"><%- inp(`onderdelen.${i}.prijs`, p.prijs, 'class="ink right" inputmode="decimal" data-price') %></td>
+            <td class="wom-sum" data-wom-sum></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+      </div>
+      <% if (editable) { %><button type="button" class="wom-add no-print" data-wom-add-row>+ Onderdeel</button><% } %>
+    </section>
+
+    <!-- ===== Bevindingen en advies ===== -->
+    <section class="wom-card" aria-labelledby="wom-h-adv">
+      <div class="wom-card-head"><h2 id="wom-h-adv">Bevindingen en advies</h2><span class="muted small">Wat de monteur tegenkwam, en wat de klant wil</span></div>
+      <div class="wom-adv" data-advies data-wom-rows>
+        <table class="wom-table wom-adv-table"><tbody>
+        <% a.advies.forEach((r, i) => { const pre = `d[achter][advies][${i}]`; %>
+          <tr data-line class="wom-adv-row"<%= i >= adviesShown ? ' hidden' : '' %>>
+            <td class="wom-adv-chk"><label class="wom-check" title="Afgevinkt"><input type="checkbox" name="<%= pre %>[check]" <%= r.check ? 'checked' : '' %> aria-label="Afgevinkt"><span></span></label></td>
+            <td class="wom-adv-txt"><%- inp(`achter.advies.${i}.tekst`, r.tekst, `class="ink" placeholder="${i === 0 ? 'Bijv. Remblokken voor op 3 mm' : ''}" aria-label="Bevinding ${i + 1}"`) %>
+              <div class="wom-adv-opts">
+                <span class="wom-seg" role="radiogroup" aria-label="Soort"><%- seg(pre + '[soort]', 'garantie', r.soort, 'Garantie') %><%- seg(pre + '[soort]', 'noodzaak', r.soort, 'Noodzaak', 'is-warn') %><%- seg(pre + '[soort]', 'geen', r.soort, 'Geen noodzaak') %></span>
+                <span class="wom-seg" role="radiogroup" aria-label="Besluit klant"><%- seg(pre + '[besluit]', 'uitvoeren', r.besluit, 'Uitvoeren', 'is-ok') %><%- seg(pre + '[besluit]', 'niet', r.besluit, 'Niet uitvoeren', 'is-no') %><%- seg(pre + '[besluit]', 'afspraak', r.besluit, 'Nieuwe afspraak') %></span>
+              </div></td>
+            <td class="wom-adv-cost"><span class="wom-lbl">Kosten</span><%- inp(`achter.advies.${i}.kosten`, r.kosten, 'class="ink right" inputmode="decimal" placeholder="€" data-advies-cost aria-label="Kosten incl. montage en btw"') %></td>
+          </tr>
+        <% }) %>
+        </tbody></table>
+      </div>
+      <div class="wom-adv-foot">
+        <% if (editable) { %><button type="button" class="wom-add no-print" data-wom-add-row>+ Bevinding</button><% } else { %><span></span><% } %>
+        <%- field('Begroot (uit te voeren) €', inp('achter.begroot', a.begroot, 'class="ink right" inputmode="decimal" data-advies-total'), 'wom-inline') %>
+      </div>
+    </section>
+
+    <div class="wom-pair">
+      <!-- ===== Banden ===== -->
+      <section class="wom-card" aria-labelledby="wom-h-tyres">
+        <div class="wom-card-head"><h2 id="wom-h-tyres">Banden</h2></div>
+        <div class="wom-cols wom-cols-3">
+          <%- field('Merk', inp('achter.band_merk', a.band_merk)) %>
+          <%- field('Type', inp('achter.band_type', a.band_type)) %>
+          <%- field('Maat', inp('achter.band_maat', a.band_maat)) %>
+        </div>
+        <table class="wom-tread"><caption class="wom-lbl">Profiel (mm)</caption><tbody>
+          <tr><td><span>LV</span><%- inp('achter.banden.lv.profiel', a.banden.lv.profiel, 'class="ink center" inputmode="decimal" data-tread aria-label="Profiel linksvoor"') %></td>
+              <td class="wom-tread-car" rowspan="2" aria-hidden="true"><span></span></td>
+              <td><span>RV</span><%- inp('achter.banden.rv.profiel', a.banden.rv.profiel, 'class="ink center" inputmode="decimal" data-tread aria-label="Profiel rechtsvoor"') %></td></tr>
+          <tr><td><span>LA</span><%- inp('achter.banden.la.profiel', a.banden.la.profiel, 'class="ink center" inputmode="decimal" data-tread aria-label="Profiel linksachter"') %></td>
+              <td><span>RA</span><%- inp('achter.banden.ra.profiel', a.banden.ra.profiel, 'class="ink center" inputmode="decimal" data-tread aria-label="Profiel rechtsachter"') %></td></tr>
+          <tr><td colspan="3" class="wom-tread-spare"><span>Reservewiel</span><%- inp('achter.banden.reserve.profiel', a.banden.reserve.profiel, 'class="ink center" inputmode="decimal" data-tread aria-label="Profiel reservewiel"') %></td></tr>
+        </tbody></table>
+      </section>
+
+      <!-- ===== Keuring ===== -->
+      <section class="wom-card" aria-labelledby="wom-h-keur">
+        <div class="wom-card-head"><h2 id="wom-h-keur">Keuring</h2></div>
+        <div class="wom-chips">
+          <%- chip('d[achter][keuring][apk]', k.apk, 'APK') %><%- chip('d[achter][keuring][goed]', k.goed, 'Goedkeuring') %><%- chip('d[achter][keuring][af]', k.af, 'Afkeuring') %>
+          <%- chip('d[achter][keuring][roet]', k.roet, 'Roetmeting') %><%- chip('d[achter][keuring][viergas]', k.viergas, 'Viergastest') %>
+        </div>
+        <details class="wom-more"<%= keuringFilled && (k.motorcode || k.olie_min || k.olie_test || k.stationair || k.afregel || k.k_waarde) ? ' open' : '' %>>
+          <summary>Voertuiggegevens voor de meting</summary>
+          <div class="wom-cols wom-cols-2">
+            <%- field('Plaats motorcode', inp('achter.keuring.motorcode', k.motorcode), 'wom-span-2') %>
+            <%- field('Olietemp. min.', inp('achter.keuring.olie_min', k.olie_min, 'class="ink center"')) %>
+            <%- field('Olietemp. test', inp('achter.keuring.olie_test', k.olie_test, 'class="ink center"')) %>
+            <%- field('Stationair van', inp('achter.keuring.stationair', k.stationair, 'class="ink center"')) %>
+            <%- field('Stationair tot', inp('achter.keuring.stationair_tot', k.stationair_tot, 'class="ink center"')) %>
+            <%- field('Afregeltoerental van', inp('achter.keuring.afregel', k.afregel, 'class="ink center"')) %>
+            <%- field('Afregeltoerental tot', inp('achter.keuring.afregel_tot', k.afregel_tot, 'class="ink center"')) %>
+            <%- field('Max. K-waarde', inp('achter.keuring.k_waarde', k.k_waarde), 'wom-span-2') %>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <!-- ===== Vloeistoffen ===== -->
+    <details class="wom-card wom-fold"<%= fluidFilled ? ' open' : '' %>>
+      <summary class="wom-card-head"><h2>Vloeistoffen</h2><span class="muted small" data-wom-fold-sum></span></summary>
+      <div class="wom-table-wrap">
+      <table class="wom-table wom-fluids">
+        <thead><tr><th>Vloeistof</th><th class="wom-c-qty">Liter</th><th>Specificatie</th><th class="wom-c-price">Prijs p.l.</th><th class="wom-c-sum">Totaal</th></tr></thead>
+        <tbody>
+        <% FLUIDS.forEach((f) => { const v = d.vloeistoffen[f.key]; %>
+          <tr data-line>
+            <td class="wom-fluid-name"><%= f.label || 'Overig' %></td>
+            <td data-label="Liter"><%- inp(`vloeistoffen.${f.key}.liter`, v.liter, 'class="ink center" inputmode="decimal" data-qty') %></td>
+            <td data-label="Specificatie"><% if (f.kind === 'visc') { %><span class="wom-visc"><%- inp(`vloeistoffen.${f.key}.info`, v.info, 'class="ink center" aria-label="Viscositeit (eerste getal)"') %><span>W</span><%- inp(`vloeistoffen.${f.key}.info2`, v.info2, 'class="ink center" aria-label="Viscositeit (tweede getal)"') %></span>
+              <% } else { %><%- inp(`vloeistoffen.${f.key}.info`, v.info, `aria-label="${f.label || 'Omschrijving'}"${f.suffix ? ` placeholder="${f.suffix}"` : ''}`) %><% } %></td>
+            <td data-label="Prijs"><%- inp(`vloeistoffen.${f.key}.prijs`, v.prijs, 'class="ink right" inputmode="decimal" data-price') %></td>
+            <td class="wom-sum" data-wom-sum></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+      </div>
+    </details>
+
+    <!-- ===== Diversen ===== -->
+    <details class="wom-card wom-fold"<%= dvFilled ? ' open' : '' %>>
+      <summary class="wom-card-head"><h2>Diversen</h2><span class="muted small" data-wom-fold-sum></span></summary>
+      <div class="wom-table-wrap">
+      <table class="wom-table wom-div">
+        <tbody>
+          <tr data-line><td>Servicewagen</td><td data-label="Km"><span class="wom-with-unit"><%- inp('diversen.servicewagen_km', dv.servicewagen_km, 'class="ink right" inputmode="numeric"') %><span class="wom-unit">km</span></span></td><td data-label="Prijs"><%- inp('diversen.servicewagen_prijs', dv.servicewagen_prijs, 'class="ink right" inputmode="decimal" data-price placeholder="€"') %></td></tr>
+          <tr data-line><td>Leenauto</td><td data-label="Km"><span class="wom-with-unit"><%- inp('diversen.leenauto_km', dv.leenauto_km, 'class="ink right" inputmode="numeric"') %><span class="wom-unit">km</span></span></td><td data-label="Prijs"><%- inp('diversen.leenauto_prijs', dv.leenauto_prijs, 'class="ink right" inputmode="decimal" data-price placeholder="€"') %></td></tr>
+          <tr data-line><td>Werk derden</td><td data-label="Wat"><%- inp('diversen.werk_derden', dv.werk_derden) %></td><td data-label="Prijs"><%- inp('diversen.werk_derden_prijs', dv.werk_derden_prijs, 'class="ink right" inputmode="decimal" data-price placeholder="€"') %></td></tr>
+          <tr data-line><td>APK</td><td><span class="wom-chips"><%- chip('d[diversen][apk]', dv.apk, 'APK') %><%- chip('d[diversen][afmeldkosten]', dv.afmeldkosten, 'Afmeldkosten') %></span></td><td data-label="Prijs"><%- inp('diversen.apk_prijs', dv.apk_prijs, 'class="ink right" inputmode="decimal" data-price placeholder="€"') %></td></tr>
+          <tr data-line><td>Testapparatuur</td><td data-label="Wat"><%- inp('diversen.testapparatuur', dv.testapparatuur) %></td><td data-label="Prijs"><%- inp('diversen.testapparatuur_prijs', dv.testapparatuur_prijs, 'class="ink right" inputmode="decimal" data-price placeholder="€"') %></td></tr>
+          <tr data-line><td>Uitlijnen / balanceren</td><td><span class="wom-chips"><%- chip('d[diversen][uitlijnen]', dv.uitlijnen, 'Uitlijnen') %><%- chip('d[diversen][balanceren]', dv.balanceren, 'Balanceren') %></span></td><td data-label="Prijs"><%- inp('diversen.uitlijnen_prijs', dv.uitlijnen_prijs, 'class="ink right" inputmode="decimal" data-price placeholder="€"') %></td></tr>
+          <tr data-line><td>Kleinmateriaal</td><td data-label="Wat"><%- inp('diversen.kleinmateriaal', dv.kleinmateriaal) %></td><td data-label="Prijs"><%- inp('diversen.kleinmateriaal_prijs', dv.kleinmateriaal_prijs, 'class="ink right" inputmode="decimal" data-price placeholder="€"') %></td></tr>
+          <tr data-line><td>Milieutoeslag</td><td data-label="Wat"><%- inp('diversen.milieutoeslag', dv.milieutoeslag) %></td><td data-label="Prijs"><%- inp('diversen.milieutoeslag_prijs', dv.milieutoeslag_prijs, 'class="ink right" inputmode="decimal" data-price placeholder="€"') %></td></tr>
+          <tr data-line><td><%- inp('diversen.extra', dv.extra, 'placeholder="Overig…" aria-label="Overig"') %></td><td></td><td data-label="Prijs"><%- inp('diversen.extra_prijs', dv.extra_prijs, 'class="ink right" inputmode="decimal" data-price placeholder="€"') %></td></tr>
+        </tbody>
+      </table>
+      </div>
+    </details>
+
+    <!-- ===== Uren ===== -->
+    <section class="wom-card" aria-labelledby="wom-h-uren">
+      <div class="wom-card-head"><h2 id="wom-h-uren">Uren</h2></div>
+      <div class="wom-table-wrap">
+      <table class="wom-table wom-uren" data-uren data-wom-rows>
+        <thead><tr><th>Datum</th><th>Monteur</th><th class="wom-c-time">Van</th><th class="wom-c-time">Tot</th><th class="wom-c-qty">Uren</th><th class="wom-c-price">Tarief</th><th class="wom-c-price">Bedrag</th></tr></thead>
+        <tbody>
+        <% a.uren.forEach((u, i) => { %>
+          <tr data-uur<%= i >= urenShown ? ' hidden' : '' %>>
+            <td data-label="Datum"><%- inp(`achter.uren.${i}.datum`, u.datum) %></td>
+            <td data-label="Monteur"><%- inp(`achter.uren.${i}.naam`, u.naam) %></td>
+            <td data-label="Van"><%- inp(`achter.uren.${i}.van`, u.van, 'class="ink center" inputmode="numeric" placeholder="08:00" data-van') %></td>
+            <td data-label="Tot"><%- inp(`achter.uren.${i}.tot`, u.tot, 'class="ink center" inputmode="numeric" placeholder="12:00" data-tot') %></td>
+            <td data-label="Uren"><%- inp(`achter.uren.${i}.uren`, u.uren, 'class="ink center" inputmode="decimal" data-uren-n') %></td>
+            <td data-label="Tarief"><%- inp(`achter.uren.${i}.tarief`, u.tarief, 'class="ink right" inputmode="decimal" data-uren-tarief') %></td>
+            <td data-label="Bedrag"><%- inp(`achter.uren.${i}.bedrag`, u.bedrag, 'class="ink right" inputmode="decimal" data-uren-bedrag') %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+      </div>
+      <% if (editable) { %><button type="button" class="wom-add no-print" data-wom-add-row>+ Uren</button><% } %>
+    </section>
+
+    <!-- ===== Leenauto ===== -->
+    <details class="wom-card wom-fold"<%= leenFilled ? ' open' : '' %>>
+      <summary class="wom-card-head"><h2>Leenauto</h2><span class="muted small"><%= l.kenteken || l.merk_type ? [l.merk_type, l.kenteken].filter(Boolean).join(' · ') : '' %></span></summary>
+      <div class="wom-cols wom-cols-4">
+        <%- field('Merk / type', inp('achter.leenauto.merk_type', l.merk_type), 'wom-span-2') %>
+        <%- field('Kenteken', inp('achter.leenauto.kenteken', l.kenteken, 'class="ink upper"')) %>
+        <div class="wom-field"><span class="wom-lbl">Getankt</span><span class="wom-seg" role="radiogroup" aria-label="Getankt"><%- seg('d[achter][leenauto][getankt]', 'ja', l.getankt, 'Ja') %><%- seg('d[achter][leenauto][getankt]', 'nee', l.getankt, 'Nee') %></span></div>
+        <%- field('Vertrek km', inp('achter.leenauto.vertrek_km', l.vertrek_km, 'class="ink center" inputmode="numeric"')) %>
+        <%- field('Vertrek datum', inp('achter.leenauto.vertrek_dd', l.vertrek_dd, 'class="ink center"')) %>
+        <%- field('Vertrek om', inp('achter.leenauto.vertrek_om', l.vertrek_om, 'class="ink center"')) %>
+        <span class="wom-field-gap"></span>
+        <%- field('Retour km', inp('achter.leenauto.retour_km', l.retour_km, 'class="ink center" inputmode="numeric"')) %>
+        <%- field('Retour datum', inp('achter.leenauto.retour_dd', l.retour_dd, 'class="ink center"')) %>
+        <%- field('Retour om', inp('achter.leenauto.retour_om', l.retour_om, 'class="ink center"')) %>
+        <span class="wom-field-gap"></span>
+        <%- field('Huurtarief € (ex. btw)', inp('achter.leenauto.tarief', l.tarief, 'class="ink right" inputmode="decimal"')) %>
+        <div class="wom-field"><span class="wom-lbl">Per</span><span class="wom-seg" role="radiogroup" aria-label="Huurtarief per"><%- seg('d[achter][leenauto][per]', 'halve', l.per, '½ dag') %><%- seg('d[achter][leenauto][per]', 'dag', l.per, 'Dag') %></span></div>
+      </div>
+    </details>
+  </div>
+
+  <!-- ===== Zijkant: planning, afspraken, kosten ===== -->
+  <aside class="wom-side">
+    <section class="wom-card wom-card-tight">
+      <div class="wom-card-head"><h2>Planning</h2></div>
+      <div class="wom-cols wom-cols-2">
+        <label class="wom-field"><span class="wom-lbl">Werkopdracht nr.</span><input class="ink red-nr-modern" name="nummer" value="<%= fmtNr(nummer) %>" inputmode="numeric" required placeholder="nr." aria-label="Werkopdrachtnummer" autocomplete="off"></label>
+        <label class="wom-field"><span class="wom-lbl">Tijd</span><%- inp('tijd', d.tijd, 'class="ink tijd-in" inputmode="numeric" maxlength="5" placeholder="08:30" title="Tijd van de afspraak (optioneel)" aria-label="Tijd van de afspraak"') %></label>
+        <label class="wom-field"><span class="wom-lbl">Datum</span><input class="ink" type="date" name="datum_invoer" value="<%= datumInvoer %>" required title="Datum van de werkopdracht"></label>
+        <%- field('Datum gereed', inp('datum_gereed', d.datum_gereed, 'type="date"')) %>
+        <%- field('Monteur', inp('monteur', d.monteur), 'wom-span-2') %>
+      </div>
+    </section>
+    <section class="wom-card wom-card-tight">
+      <div class="wom-card-head"><h2>Afspraken met de klant</h2></div>
+      <div class="wom-field"><span class="wom-lbl">Alle noodzakelijke reparaties uitvoeren</span>
+        <span class="wom-seg" role="radiogroup" aria-label="Alle noodzakelijke reparaties uitvoeren"><%- seg('d[alle_reparaties]', 'ja', d.alle_reparaties, 'Ja', 'is-ok') %><%- seg('d[alle_reparaties]', 'nee', d.alle_reparaties, 'Nee', 'is-no') %></span></div>
+      <%- field('Contact opnemen boven €', inp('contact_boven', d.contact_boven, 'class="ink right" inputmode="decimal"')) %>
+    </section>
+    <section class="wom-card wom-card-tight wom-costs">
+      <div class="wom-card-head"><h2>Kosten en factuur</h2></div>
+      <dl class="wom-sums" aria-live="polite">
+        <div><dt>Materiaal</dt><dd data-wom-total-mat>—</dd></div>
+        <div><dt>Advies (uitvoeren)</dt><dd data-wom-total-adv>—</dd></div>
+      </dl>
+      <div class="wom-cols wom-cols-3">
+        <%- field('Uren', inp('totaal_uren', d.totaal_uren, 'class="ink center" inputmode="decimal"')) %>
+        <%- field('Tarief', inp('tarief', d.tarief, 'class="ink right" inputmode="decimal"')) %>
+        <%- field('Bedrag', inp('bedrag', d.bedrag, 'class="ink right" inputmode="decimal"')) %>
+      </div>
+      <%- field('Factuurnummer', inp('faktuurnr', d.faktuurnr)) %>
+    </section>
+  </aside>
+</div>

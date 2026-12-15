@@ -123,7 +123,7 @@
     const live = !!form.dataset.liveEdit;
     const keyNow = () => 'adonis-concept:' + new URL(form.action, location.href).pathname;
     const KEY = keyNow();
-    const SKIP = /^(_csrf|versie|zonder_factuurnr|nummer)$/; // nummer niet: dat kan intussen door een ander zijn gebruikt
+    const SKIP = /^(_csrf|versie|zonder_factuurnr|nummer|weergave)$/; // nummer niet: dat kan intussen door een ander zijn gebruikt
     const MAX_AGE = 7 * 24 * 3600 * 1000;
     const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* vol of geblokkeerd */ } };
@@ -313,11 +313,25 @@
   });
 
   const printBtn = document.getElementById('printBtn');
-  if (printBtn) printBtn.addEventListener('click', () => {
-    fitAll();
-    // In de ADONIS-app: eigen afdrukvoorbeeld (A4 liggend, met grijze vakken); anders het afdrukscherm van de browser.
-    if (window.adonisApp && window.adonisApp.print) window.adonisApp.print(); else window.print();
+  // In de ADONIS-app: eigen afdrukvoorbeeld (A4 liggend, met grijze vakken); anders het afdrukscherm van de browser.
+  const doPrint = () => { fitAll(); return window.adonisApp && window.adonisApp.print ? window.adonisApp.print() : window.print(); };
+  if (printBtn) printBtn.addEventListener('click', async () => {
+    if (!document.body.classList.contains('order-modern')) { doPrint(); return; }
+    // Moderne weergave: de vertrouwde papieren werkopdracht afdrukken. Eerst opslaan, dan even naar de klassieke weergave.
+    if (window.adonisLiveSaveNow) window.adonisLiveSaveNow();
+    for (let i = 0; i < 60 && window.adonisLiveDirty && window.adonisLiveDirty(); i++) await new Promise((r) => setTimeout(r, 100));
+    const u = new URL(location.href); u.searchParams.set('weergave', 'klassiek'); u.searchParams.set('afdrukken', 'modern');
+    window.adonisLeaving = true; location.assign(u);
   });
+  // Hierheen gekomen om af te drukken: afdrukken en daarna terug naar de moderne weergave.
+  if (printBtn && new URLSearchParams(location.search).get('afdrukken') === 'modern') {
+    const back = new URL(location.href); back.searchParams.delete('afdrukken'); back.searchParams.set('weergave', 'modern');
+    const go = () => { window.adonisLeaving = true; location.replace(back); };
+    setTimeout(() => {
+      if (window.adonisApp && window.adonisApp.print) Promise.resolve(doPrint()).finally(go);
+      else { window.addEventListener('afterprint', () => setTimeout(go, 50), { once: true }); doPrint(); }
+    }, 350);
+  }
   window.addEventListener('beforeprint', fitAll);
   window.addEventListener('afterprint', fitAll);
 })();

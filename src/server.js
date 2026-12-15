@@ -924,12 +924,25 @@ function withSummary(row) {
 }
 
 /* ---------- werkopdracht formulier ---------- */
+/* Soort werkopdrachtformulier (Systeem → Werkopdracht, eigenaar): 'klassiek' (zoals het papieren formulier) of
+ * 'modern' (voor het scherm). ?weergave=klassiek|modern kiest het voor één keer (bijv. om het papieren formulier af te drukken). */
+const WO_LAYOUTS = { klassiek: 'Klassiek', modern: 'Modern' };
+function woLayoutSetting() { const v = require('./settings').get('werkopdracht-weergave', 'klassiek'); return WO_LAYOUTS[v] ? v : 'klassiek'; }
+function woLayout(req) { const q = String((req && req.query && req.query.weergave) || ''); return WO_LAYOUTS[q] ? q : woLayoutSetting(); }
 function renderOrder(res, { order, data, nummer, error, status, draft, datumInvoer }) {
   const user = res.locals.user;
+  const layout = draft ? 'klassiek' : woLayout(res.req);
+  if (layout === 'modern' && data && data.voorkant !== '2') {
+    // Het moderne formulier werkt regel voor regel; de gegevens blijven hetzelfde (alleen de weergave verschilt).
+    data.voorkant = '2';
+    if (order && !error && orders.canEdit(user, order)) {
+      try { db.prepare("UPDATE orders SET data = json_set(data, '$.voorkant', '2') WHERE id = ?").run(order.id); } catch { /* volgende keer */ }
+    }
+  }
   res.status(status || 200).render('order', {
     title: draft ? 'Import controleren' : [order ? (data.kenteken || 'Geen kenteken') : data.kenteken, data.naam,
       order ? `Werkopdracht ${orders.fmtNr(order.nummer)}` : 'Nieuwe werkopdracht'].map((x) => String(x || '').trim()).filter(Boolean).join(' · '),
-    order, data, nummer, error, draft: draft || null,
+    order, data, nummer, error, draft: draft || null, layout, layoutSetting: woLayoutSetting(),
     STATUSES: orders.STATUSES, PAGE_TYPES: orders.PAGE_TYPES, MAX_PAGES: orders.MAX_PAGES, emptyPage: orders.emptyPage,
     photoList: order ? require('./photos').list('order', order.id) : [],
     docList: order ? require('./documents').list('order', order.id).map(require('./documents').view) : [],
@@ -1149,6 +1162,8 @@ app.post('/werkopdracht/:id', (req, res) => {
     return res.redirect(`/werkopdracht/${order.id}`);
   }
   const data = orders.normalizeOrderData(req.body.d);
+  // Het moderne formulier toont de extra bladen niet: die blijven zoals ze waren.
+  if (req.body.weergave === 'modern' && !(req.body.d && req.body.d.paginas)) data.paginas = orders.parseOrderData(order.data).paginas;
   const nummer = parseNummer(req.body.nummer);
   const next = req.body.next_status;
   let error = validateOrder(data, nummer, order.id);
@@ -1597,7 +1612,7 @@ async function renderSystem(res, { error = null, status = 200, values = {} } = {
     title: 'Systeem', error, values, cf, tunnelState: tunnel.getState(),
     port: Number(process.env.APP_PORT) || null, supported: Boolean(tunnel.assetName()),
     permissionsHelp: cloudflare.PERMISSIONS_HELP,
-    AI_TASKS: require('./ai').TASKS, AI_LEVELS: require('./ai').LEVELS, aiEfforts: require('./ai').efforts(),
+    AI_TASKS: require('./ai').TASKS, AI_LEVELS: require('./ai').LEVELS, aiEfforts: require('./ai').efforts(), woLayout: woLayoutSetting(),
     aiUsage: (() => { const u = importer.usage(); return { monthCount: u.monthCount, monthEur: require('./ai').eur(u.monthUsd) }; })(),
     bk, FEATURES: features.FEATURES, feesten: festive.overview(), af: autofill.state(), AF_OPTIONS: autofill.OPTIONS, jxl: { ...require('./photos').jxlStats(), brand: branding.jxlTodo().length },
     privacy: { n: require('./privacy').candidates().length, cutoff: require('./privacy').cutoff(), last: require('./privacy').history()[0] || null },
@@ -1662,6 +1677,12 @@ app.get('/mijn-werk', (req, res) => {
 });
 
 /* ---------- automatisch invullen (alleen ADONIS-beheerder) ---------- */
+app.post('/systeem/werkopdracht', auth.requireOwner, (req, res) => {
+  const v = WO_LAYOUTS[req.body.weergave] ? req.body.weergave : 'klassiek';
+  require('./settings').set('werkopdracht-weergave', v);
+  flash(req, 'ok', `Werkopdrachten openen nu ${v === 'modern' ? 'in het moderne formulier' : 'in het klassieke (papieren) formulier'}.`);
+  res.redirect('/systeem#werkopdracht');
+});
 app.post('/systeem/claude', auth.requireOwner, (req, res) => {
   require('./ai').saveEfforts(req.body || {});
   flash(req, 'ok', 'Instellingen voor Claude opgeslagen.');

@@ -71,6 +71,28 @@
     </form>
   </section>
 
+  <section class="card wo-layout-card" id="werkopdracht">
+    <h2>Werkopdracht</h2>
+    <p class="muted small">Welk formulier ADONIS gebruikt voor werkopdrachten, voor iedereen. De gegevens zijn bij allebei hetzelfde:
+      u kunt altijd terugwisselen, en vanuit een werkopdracht kunt u hem ook even in de andere weergave openen (bijv. om het papieren formulier af te drukken).</p>
+    <form method="post" action="/systeem/werkopdracht" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="wo-layout-pick" role="radiogroup" aria-label="Soort werkopdracht">
+        <label class="wo-layout-opt">
+          <input type="radio" name="weergave" value="klassiek" <%= woLayout === 'klassiek' ? 'checked' : '' %>>
+          <span class="wo-layout-prev wo-prev-paper" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b></span>
+          <span class="wo-layout-txt"><b>Klassiek</b><span class="muted small">Zoals het papieren formulier: voor- en achterkant, vervolgbladen, rode en blauwe pen. Drukt af op A4 liggend.</span></span>
+        </label>
+        <label class="wo-layout-opt">
+          <input type="radio" name="weergave" value="modern" <%= woLayout === 'modern' ? 'checked' : '' %>>
+          <span class="wo-layout-prev wo-prev-modern" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></span>
+          <span class="wo-layout-txt"><b>Modern</b><span class="muted small">Gemaakt voor het scherm (computer, tablet en telefoon): overzichtelijke blokken, afvinklijst met voortgang, regeltotalen, kosten en planning altijd in beeld.</span></span>
+        </label>
+      </div>
+      <div><button class="btn btn-primary" type="submit">Opslaan</button></div>
+    </form>
+  </section>
+
   <section class="card ai-effort-card" id="claude">
     <h2><%- include('/partials/ai-icon') %> Claude</h2>
     <p class="muted small">Hoeveel moeite Claude doet, per plek. Gebruikers kiezen dit niet: ze bevestigen alleen dat iets naar Claude gaat.
