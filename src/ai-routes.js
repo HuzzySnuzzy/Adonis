@@ -66,7 +66,7 @@ module.exports = function register(app, { flash, wrap }) {
       const e = require('./quick-notes').estimateFor(String(req.query.ids || '').split(','));
       if (!e.n) return res.status(400).json({ error: 'Deze notities zijn al verwerkt of verwijderd.' });
       levels = e.levels;
-      detail = `Claude haalt uit ${e.n} notitie${e.n === 1 ? '' : 's'}${e.photos ? ` (met ${e.photos} foto${e.photos === 1 ? '' : "'s"})` : ''} het kenteken, het werkopdrachtnummer, de km-stand en de bevindingen. `
+      detail = `Claude haalt uit ${e.n} notitie${e.n === 1 ? '' : 's'}${e.photos ? ` (met ${e.photos} foto${e.photos === 1 ? '' : "'s"})` : ''} het kenteken, de meldcode, de km-stand en de bevindingen. `
         + 'Daarna controleert u alles voordat het op de werkopdrachten komt.';
     } else if (taak === 'apkvraag') {
       levels = apkVraag.estimate();

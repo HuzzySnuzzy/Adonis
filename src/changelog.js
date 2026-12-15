@@ -5,6 +5,15 @@
  */
 module.exports = [
   {
+    version: '1.81.2', date: '2026-12-15', title: 'Snelle notities: meldcode',
+    items: [
+      'Het getal na het kenteken in een notitie (bijv. 26nzl6 3500 170895) is de meldcode: de laatste 4 tekens van het chassisnummer. Claude ziet het niet langer aan voor een werkopdrachtnummer.',
+      'Op het controlescherm staat de meldcode in een eigen vak. Kent ADONIS het chassisnummer van de auto, dan ziet u "Meldcode klopt", of een waarschuwing als hij niet past (dan is het kenteken misschien verkeerd gelezen).',
+      'Een werkopdrachtnummer wordt alleen nog overgenomen als de monteur het er echt bij zet (bijv. "wo 6923").',
+      'Op de telefoon lopen lange regels nu door over meerdere regels in plaats van af te breken.',
+    ],
+  },
+  {
     version: '1.81.1', date: '2026-12-15', title: 'Snelle notities: auto staat al open',
     items: [
       'Komt er een notitie binnen over een auto die al een open werkopdracht heeft (bijv. eerder deze week binnengekomen), dan komen de regels op die werkopdracht in plaats van een tweede. Op het controlescherm staat nu "Al open" met het nummer en de datum.',

@@ -52,7 +52,7 @@ module.exports = function register(app, { flash }) {
   });
   app.get('/werkopdrachten/notities/verwerken/:id/status', (req, res) => res.set('Cache-Control', 'no-store').json(qn.runStatus(Number(req.params.id)) || { status: 'weg' }));
   app.get('/werkopdrachten/notities/doel', (req, res) => {
-    res.json(qn.targets({ kenteken: String(req.query.kenteken || ''), werkopdracht: String(req.query.nummer || '') }));
+    res.json(qn.targets({ kenteken: String(req.query.kenteken || ''), werkopdracht: String(req.query.nummer || ''), meldcode: String(req.query.meldcode || '') }));
   });
   app.get('/werkopdrachten/notities/verwerken/:id', (req, res) => {
     const run = qn.getRun(Number(req.params.id));

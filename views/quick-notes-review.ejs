@@ -37,14 +37,15 @@
         <% } %>
         <div class="qn-fields">
           <label class="field">Kenteken<input name="a[<%= i %>][kenteken]" value="<%= it.kenteken %>" class="mono upper" autocapitalize="characters" autocomplete="off" data-qn-key="kenteken"></label>
-          <label class="field">Werkopdrachtnr.<input name="a[<%= i %>][nummer]" value="<%= it.werkopdracht %>" inputmode="numeric" autocomplete="off" data-qn-key="nummer"></label>
+          <label class="field" title="De laatste 4 tekens van het chassisnummer">Meldcode<input name="a[<%= i %>][meldcode]" value="<%= it.meldcode || '' %>" class="mono upper" maxlength="4" autocapitalize="characters" autocomplete="off" data-qn-key="meldcode"></label>
           <label class="field">Km-stand<input name="a[<%= i %>][km]" value="<%= it.km %>" inputmode="numeric" autocomplete="off"></label>
+          <label class="field" title="Alleen als de monteur een werkopdrachtnummer noemde">Werkopdrachtnr.<input name="a[<%= i %>][nummer]" value="<%= it.werkopdracht %>" inputmode="numeric" autocomplete="off" data-qn-key="nummer"></label>
           <label class="field qn-doel">Op werkopdracht
             <select name="a[<%= i %>][doel]" data-qn-doel>
               <% for (const o of it.opts) { %><option value="<%= o.value %>" <%= o.value === it.def ? 'selected' : '' %>><%= o.label %></option><% } %>
             </select></label>
           <p class="tp-status small" data-qn-status>
-            <% if (it.klant) { %><span class="tp-tag tp-known">Bekende klant</span> <a href="/klant/<%= it.klant.id %>" target="_blank" rel="noopener"><%= [it.klant.naam, it.klant.auto].filter(Boolean).join(' · ') || it.kenteken %></a><% } else if (it.kenteken) { %><span class="tp-tag tp-new">Nieuwe klant</span> nog niet in ADONIS<% } %>
+            <% if (it.klant) { %><span class="tp-tag tp-known">Bekende klant</span> <a href="/klant/<%= it.klant.id %>" target="_blank" rel="noopener"><%= [it.klant.naam, it.klant.auto].filter(Boolean).join(' · ') || it.kenteken %></a><% if (it.meld === 'ok') { %> <span class="tp-tag tp-known">Meldcode klopt</span><% } %><% } else if (it.kenteken) { %><span class="tp-tag tp-new">Nieuwe klant</span> nog niet in ADONIS<% } %>
             <% for (const t of it.info) { %><br><span class="tp-tag tp-known">Al open</span> <%= t %><% } %>
             <% for (const w of it.warns) { %><br><span class="tp-tag tp-warn">Let op</span> <%= w %><% } %>
             <% if (!it.zeker) { %><br><span class="tp-tag tp-warn">Twijfel</span> <%= it.opmerking || 'Controleer het kenteken en de getallen.' %><% } else if (it.opmerking) { %><br><span class="muted"><%= it.opmerking %></span><% } %>
@@ -54,7 +55,7 @@
           <% it.regels.forEach((r, j) => { %>
           <li class="qn-line">
             <input type="checkbox" name="a[<%= i %>][r][<%= j %>][mee]" value="on" checked aria-label="Regel meenemen">
-            <input name="a[<%= i %>][r][<%= j %>][tekst]" value="<%= r.tekst %>" autocomplete="off" aria-label="Regel">
+            <textarea name="a[<%= i %>][r][<%= j %>][tekst]" rows="1" maxlength="200" aria-label="Regel"><%= r.tekst %></textarea>
             <select name="a[<%= i %>][r][<%= j %>][soort]" aria-label="Waar op de werkopdracht">
               <option value="aantekening" <%= r.soort !== 'werk' ? 'selected' : '' %>>Aantekening</option>
               <option value="werk" <%= r.soort === 'werk' ? 'selected' : '' %>>Werkzaamheden</option>

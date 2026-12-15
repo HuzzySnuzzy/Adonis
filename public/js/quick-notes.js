@@ -106,13 +106,14 @@
       const item = field.closest('[data-qn-item]');
       const kenteken = item.querySelector('[data-qn-key="kenteken"]').value;
       const nummer = item.querySelector('[data-qn-key="nummer"]').value;
+      const meldcode = item.querySelector('[data-qn-key="meldcode"]').value;
       try {
-        const m = await (await fetch('/werkopdrachten/notities/doel?' + new URLSearchParams({ kenteken, nummer }), { credentials: 'same-origin' })).json();
+        const m = await (await fetch('/werkopdrachten/notities/doel?' + new URLSearchParams({ kenteken, nummer, meldcode }), { credentials: 'same-origin' })).json();
         const sel = item.querySelector('[data-qn-doel]');
         sel.innerHTML = m.opts.map((o) => `<option value="${esc(o.value)}"${o.value === m.def ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
         const st = item.querySelector('[data-qn-status]');
         let h = '';
-        if (m.klant) h += `<span class="tp-tag tp-known">Bekende klant</span> <a href="/klant/${m.klant.id}" target="_blank" rel="noopener">${esc([m.klant.naam, m.klant.auto].filter(Boolean).join(' · ') || kenteken)}</a>`;
+        if (m.klant) h += `<span class="tp-tag tp-known">Bekende klant</span> <a href="/klant/${m.klant.id}" target="_blank" rel="noopener">${esc([m.klant.naam, m.klant.auto].filter(Boolean).join(' · ') || kenteken)}</a>${m.meld === 'ok' ? ' <span class="tp-tag tp-known">Meldcode klopt</span>' : ''}`;
         else if (kenteken.trim()) h += '<span class="tp-tag tp-new">Nieuwe klant</span> nog niet in ADONIS';
         for (const t of m.info || []) h += `<br><span class="tp-tag tp-known">Al open</span> ${esc(t)}`;
         for (const w of m.warns) h += `<br><span class="tp-tag tp-warn">Let op</span> ${esc(w)}`;
@@ -128,10 +129,16 @@
       const i = ul.dataset.i; const j = Date.now() % 1e7;
       const li = document.createElement('li'); li.className = 'qn-line';
       li.innerHTML = `<input type="checkbox" name="a[${i}][r][n${j}][mee]" value="on" checked aria-label="Regel meenemen">`
-        + `<input name="a[${i}][r][n${j}][tekst]" autocomplete="off" aria-label="Regel">`
+        + `<textarea name="a[${i}][r][n${j}][tekst]" rows="1" maxlength="200" aria-label="Regel"></textarea>`
         + `<select name="a[${i}][r][n${j}][soort]" aria-label="Waar op de werkopdracht"><option value="aantekening">Aantekening</option><option value="werk">Werkzaamheden</option></select>`;
-      ul.append(li); li.querySelector('input:not([type])').focus();
+      ul.append(li); li.querySelector('textarea').focus();
     });
+    // Regels groeien mee met de tekst (lange regels op de telefoon); Enter = geen nieuwe regel.
+    const fit = (t) => { t.style.setProperty('height', 'auto'); t.style.setProperty('height', t.scrollHeight + 2 + 'px'); };
+    review.querySelectorAll('.qn-line textarea').forEach(fit);
+    window.addEventListener('resize', () => review.querySelectorAll('.qn-line textarea').forEach(fit));
+    review.addEventListener('input', (e) => { if (e.target.matches('.qn-line textarea')) fit(e.target); });
+    review.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.qn-line textarea')) e.preventDefault(); });
     // Uitgevinkte regels grijs.
     review.addEventListener('change', (e) => {
       const c = e.target.closest('.qn-line > input[type=checkbox]');

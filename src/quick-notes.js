@@ -54,6 +54,8 @@ function nicePlate(raw) {
   const c = db.prepare('SELECT kenteken FROM customers WHERE plate_key = ?').get(pk);
   return c ? c.kenteken : formatPlate(pk);
 }
+// Meldcode: de laatste 4 tekens van het chassisnummer (VIN).
+const meldcodeOf = (s) => { const m = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return m.length === 4 ? m : ''; };
 const okImage = (u) => typeof u === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u) && u.length < 7e6;
 
 /* ---------- notities ---------- */
@@ -117,13 +119,16 @@ function image(noteId, n, small) {
 const SYSTEM = `Je verwerkt korte notities van monteurs in een Nederlandse autogarage. Ze lijken op WhatsApp-berichten, bijv.:
 "26nzl6 3500 170895 (volgens smeerkaartje dus toe aan beurt qua tijd en afstand, kentekenlamp la kapot, knoek in het stuur"
 "57ljbp 6184 113239 loopt op 3 poten, achterbank ondeugdelijk bevestigd, band lv AC profiel 175/65r14"
-Opbouw: eerst het kenteken (vaak zonder streepjes, in kleine letters), dan meestal het werkopdrachtnummer (3 tot 5 cijfers) en de
-km-stand (5 of 6 cijfers, het grootste getal), en daarna de bevindingen. Eén notitie kan meerdere auto's bevatten (bijv. meerdere
+Opbouw: eerst het kenteken (vaak zonder streepjes, in kleine letters), dan meestal de meldcode (4 tekens: de laatste 4 van het
+chassisnummer/VIN, bijv. 3500 of 6184) en de km-stand (5 of 6 cijfers, het grootste getal), en daarna de bevindingen. Eén notitie kan meerdere auto's bevatten (bijv. meerdere
 geplakte WhatsApp-berichten); geef dan per auto een aparte regel in "autos". Negeer WhatsApp-kopjes zoals "[15-12 09:14] Jan:".
 Regels:
 - "notitie": het nummer van de notitie waar het uit komt.
 - "kenteken": zoals geschreven, alleen letters en cijfers (bijv. 26NZL6). Geen kenteken: leeg.
-- "werkopdracht": alleen de cijfers van het werkopdrachtnummer, anders leeg. "km": alleen cijfers van de km-stand, anders leeg.
+- "meldcode": de 4 tekens van de meldcode, zoals geschreven (meestal cijfers), anders leeg. Een los getal van 4 tekens direct na het
+  kenteken is de meldcode.
+- "werkopdracht": alleen als er uitdrukkelijk een werkopdrachtnummer staat (bijv. "wo 6923", "werkorder 6923", "#6923"), anders leeg.
+- "km": alleen cijfers van de km-stand, anders leeg.
   Is bij één los getal niet duidelijk wat het is: zet het bij wat het meest waarschijnlijk is, "zeker" op false en noem het in "opmerking".
 - "regels": elke bevinding of klus als aparte korte regel. Verbeter spelling en hoofdletters (eerste letter hoofdletter, geen punt
   aan het eind), schrijf afkortingen uit (la = linksachter, ra = rechtsachter, lv = linksvoor, rv = rechtsvoor, l = links,
@@ -144,9 +149,9 @@ const SCHEMA = {
       type: 'array',
       items: {
         type: 'object', additionalProperties: false,
-        required: ['notitie', 'kenteken', 'werkopdracht', 'km', 'regels', 'zeker', 'opmerking'],
+        required: ['notitie', 'kenteken', 'meldcode', 'werkopdracht', 'km', 'regels', 'zeker', 'opmerking'],
         properties: {
-          notitie: { type: 'integer' }, kenteken: { type: 'string' }, werkopdracht: { type: 'string' }, km: { type: 'string' },
+          notitie: { type: 'integer' }, kenteken: { type: 'string' }, meldcode: { type: 'string' }, werkopdracht: { type: 'string' }, km: { type: 'string' },
           regels: {
             type: 'array',
             items: { type: 'object', additionalProperties: false, required: ['tekst', 'soort'],
@@ -214,7 +219,7 @@ function tidy(a, list) {
   const digits = (s, max) => { const d = String(s || '').replace(/\D/g, ''); return d.length && d.length <= max ? String(Number(d)) : ''; };
   const regels = (Array.isArray(a.regels) ? a.regels : []).map((r) => ({ tekst: clean(r && r.tekst, 200), soort: r && r.soort === 'werk' ? 'werk' : 'aantekening' }))
     .filter((r) => r.tekst).slice(0, 40);
-  return { note: note.id, kenteken: nicePlate(a.kenteken), werkopdracht: digits(a.werkopdracht, 9), km: digits(a.km, 7), regels,
+  return { note: note.id, kenteken: nicePlate(a.kenteken), meldcode: meldcodeOf(a.meldcode), werkopdracht: digits(a.werkopdracht, 9), km: digits(a.km, 7), regels,
     zeker: a.zeker !== false, opmerking: clean(a.opmerking, 200) };
 }
 
@@ -236,7 +241,7 @@ async function run(id) {
     eur = res.usage.eur || 0;
     const autos = res.autos.map((a) => tidy(a, list)).filter((a) => a.kenteken || a.werkopdracht || a.regels.length);
     // Een notitie waar Claude niets in vond, toch tonen (dan kunt u hem zelf koppelen).
-    for (const n of list) if (!autos.some((a) => a.note === n.id)) autos.push({ note: n.id, kenteken: '', werkopdracht: '', km: '', regels: [], zeker: false, opmerking: 'Claude vond hier geen kenteken of bevindingen in.' });
+    for (const n of list) if (!autos.some((a) => a.note === n.id)) autos.push({ note: n.id, kenteken: '', meldcode: '', werkopdracht: '', km: '', regels: [], zeker: false, opmerking: 'Claude vond hier geen kenteken of bevindingen in.' });
     autos.sort((a, b) => list.findIndex((n) => n.id === a.note) - list.findIndex((n) => n.id === b.note));
     db.prepare("UPDATE quick_note_runs SET status = 'klaar', result = ?, eur = ? WHERE id = ?").run(JSON.stringify(autos), eur, id);
   } catch (err) {
@@ -257,8 +262,9 @@ function orderLabel(o) {
   return `Werkopdracht ${orders.fmtNr(o.nummer)} · ${d.kenteken || 'geen kenteken'}${d.naam ? ' · ' + d.naam : ''} · ${STATUS_LABEL[o.status] || o.status} · ${String(o.datum_invoer).split('-').reverse().join('-')}`;
 }
 /** Waar kunnen de regels heen? Standaard: het genoemde nummer (als het bij deze auto hoort), anders de open werkopdracht, anders nieuw. */
-function targets({ kenteken, werkopdracht }) {
+function targets({ kenteken, werkopdracht, meldcode }) {
   const pk = plateKey(kenteken);
+  const mc = meldcodeOf(meldcode);
   const nr = parseInt(werkopdracht, 10) || null;
   const opts = []; const warns = []; const info = [];
   let byNr = nr ? db.prepare('SELECT o.id, o.nummer, o.status, o.datum_invoer, o.data, c.plate_key FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.nummer = ?').get(nr) : null;
@@ -291,8 +297,16 @@ function targets({ kenteken, werkopdracht }) {
   opts.push({ value: 'nieuw', label: free ? `Nieuwe werkopdracht ${orders.fmtNr(nr)}` : 'Nieuwe werkopdracht' });
   opts.push({ value: 'overslaan', label: 'Overslaan' });
   if (!def) def = pk || nr ? 'nieuw' : 'overslaan';
-  const klant = pk ? db.prepare('SELECT id, kenteken, naam, merk_type FROM customers WHERE plate_key = ?').get(pk) : null;
-  return { opts, def, warns, info, klant: klant ? { id: klant.id, naam: klant.naam, auto: klant.merk_type } : null };
+  const klant = pk ? db.prepare('SELECT id, kenteken, naam, merk_type, chassisnummer FROM customers WHERE plate_key = ?').get(pk) : null;
+  // Meldcode = laatste 4 tekens van het chassisnummer: zo controleert u of het kenteken goed gelezen is.
+  let meld = '';
+  if (mc && klant) {
+    const vin = String(klant.chassisnummer || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (vin.length >= 4 && vin.slice(-4) === mc) meld = 'ok';
+    else if (vin.length >= 4) { meld = 'anders'; warns.unshift(`Meldcode ${mc} past niet bij het chassisnummer van ${klant.kenteken} (eindigt op ${vin.slice(-4)}). Klopt het kenteken?`); }
+    else meld = 'onbekend';
+  }
+  return { meld, opts, def, warns, info, klant: klant ? { id: klant.id, naam: klant.naam, auto: klant.merk_type } : null };
 }
 
 function getRun(id) {
