@@ -1,5 +1,5 @@
 'use strict';
-/* Lijst opschonen met AI: starten (met kostenschatting vooraf), voortgang volgen, en de voorstellen met de autofill-kleurveeg tonen. */
+/* Lijst opschonen met AI: starten (na bevestiging), voortgang volgen, en de voorstellen met de autofill-kleurveeg tonen. */
 (function () {
   const box = document.querySelector('[data-listai]');
   if (!box) return;
@@ -18,7 +18,7 @@
       if (j && j.running) {
         const pct = j.total ? Math.round((j.done / j.total) * 100) : 0;
         fill.style.width = Math.max(4, pct) + '%';
-        txt.textContent = `Claude bekijkt de lijst… ${j.done} van ${j.total} regels${j.eur ? ' · tot nu toe ' + j.eurText : ''}`;
+        txt.textContent = `Claude bekijkt de lijst… ${j.done} van ${j.total} regels`;
         setTimeout(poll, 2000);
         return;
       }

@@ -82,7 +82,7 @@
 
   startBtn.addEventListener('click', async () => {
     showError('');
-    // Eerst kiezen hoeveel moeite Claude mag doen (met kostenschatting).
+    // Eerst bevestigen dat het naar Claude gaat.
     let effort = 'hoog';
     if (window.adonisAi) {
       effort = await window.adonisAi.choose({ taak: 'foto', params: { n: images.length }, title: 'Werkopdracht uitlezen' });

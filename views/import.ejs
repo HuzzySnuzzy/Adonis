@@ -55,8 +55,6 @@
   <% if (configured && user.can_ai) { %>
   <p class="muted small usage-line">
     Vandaag <%= usage.today %> van <%= usage.limit === 0 ? 'onbeperkt' : usage.limit %> imports gebruikt.
-    <% if (user.is_admin) { %>Deze maand <%= usage.monthCount %> imports, geschatte kosten ca.
-      $<%= usage.monthUsd.toFixed(2).replace('.', ',') %> (exacte bedragen staan in de Anthropic Console).<% } %>
   </p>
   <p class="muted small">Privacy: de foto's worden voor het uitlezen naar Anthropic (Claude) gestuurd. Ze worden hier pas als
     werkopdracht opgeslagen nadat u de import bevestigt.</p>

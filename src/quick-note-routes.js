@@ -45,7 +45,7 @@ module.exports = function register(app, { flash }) {
   app.post('/werkopdrachten/notities/verwerken', auth.requireAi, express.json(), (req, res) => {
     if (!aiOn(req, res)) return res.status(404).json({ error: 'AI staat uit (Systeem → Onderdelen).' });
     try {
-      const id = qn.start({ ids: (req.body || {}).ids, effort: (req.body || {}).effort, userId: req.user.id });
+      const id = qn.start({ ids: (req.body || {}).ids, effort: require('./ai').effortFor('notities'), userId: req.user.id });
       qn.run(id);
       res.json({ ok: true, url: `/werkopdrachten/notities/verwerken/${id}` });
     } catch (err) { fail(req, res, err); }

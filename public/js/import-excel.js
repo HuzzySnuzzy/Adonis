@@ -24,7 +24,7 @@
     start.addEventListener('click', async () => {
       if (!file) return;
       const withClaude = claude && claude.checked && !claude.disabled;
-      // Eerst kiezen hoeveel moeite Claude mag doen (met kostenschatting).
+      // Eerst bevestigen dat het naar Claude gaat.
       let effort = '';
       if (withClaude && window.adonisAi) {
         effort = await window.adonisAi.choose({ taak: 'excel', params: { bytes: file.size }, title: 'Excel-lijst laten beoordelen' });

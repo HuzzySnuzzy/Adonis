@@ -25,7 +25,7 @@
 <% } else { const items = run.items; %>
   <form method="post" action="/werkopdrachten/notities/verwerken/<%= run.id %>" class="qn-review" data-qn-review>
     <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <p class="muted small"><b><%= items.length %> auto<%= items.length === 1 ? '' : "'s" %></b> uit <%= run.notes.size %> notitie<%= run.notes.size === 1 ? '' : 's' %><%= run.eur ? ` (kosten ± € ${run.eur.toFixed(2).replace('.', ',')})` : '' %>.</p>
+    <p class="muted small"><b><%= items.length %> auto<%= items.length === 1 ? '' : "'s" %></b> uit <%= run.notes.size %> notitie<%= run.notes.size === 1 ? '' : 's' %>.</p>
     <div class="tp-rows">
     <% items.forEach((it, i) => { const nv = it.noteView; const firstOfNote = items.findIndex((x) => x.note === it.note) === i; %>
       <section class="card qn-item<%= it.zeker ? '' : ' is-unsure' %>" data-qn-item>

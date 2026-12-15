@@ -33,7 +33,7 @@
   <section class="card apkq-answer" data-apkq-item="<%= I.id %>" data-apkq-status="<%= I.status %>">
     <% const VT = I.voertuig || {}; %>
     <p class="apkq-car-line"><% if (I.kenteken) { %><b class="apkq-plate-chip"><%= I.kenteken %></b> <% } %><%= [VT.merkType, VT.datumEersteToelating ? 'eerste toelating ' + VT.datumEersteToelating : '', SOORTEN[I.soort] || I.soort, VT.brandstof].filter(Boolean).join(' · ') %></p>
-    <p class="muted small apkq-meta">Gevraagd<%= I.by_name ? ' door ' + I.by_name : '' %> op <%= fmtDateTime(I.created_at) %><%= I.status === 'klaar' ? ` (${L[I.effort] || I.effort}${I.eur ? ', € ' + (I.eur < 0.005 ? '0,00' : I.eur.toFixed(2).replace('.', ',')) : ''})` : '' %></p>
+    <p class="muted small apkq-meta">Gevraagd<%= I.by_name ? ' door ' + I.by_name : '' %> op <%= fmtDateTime(I.created_at) %><%= I.status === 'klaar' ? ` (${L[I.effort] || I.effort})` : '' %></p>
     <h2 class="apkq-vraag">“<%= I.vraag %>”</h2>
     <% if (I.status === 'bezig') { %>
       <p class="muted" data-apkq-wait>Claude zoekt het op in het APK-handboek van de RDW… deze pagina ververst vanzelf.</p>

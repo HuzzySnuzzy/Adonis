@@ -21,7 +21,7 @@ module.exports = function register(app, { flash }) {
   app.post('/bandenhotel/foto-import', auth.requireAi, express.json({ limit: '60mb' }), (req, res) => {
     if (!tpOn(req)) return res.status(404).json({ error: 'Niet beschikbaar.' });
     let id;
-    try { id = tyrePhotos.create({ images: (req.body || {}).images, effort: (req.body || {}).effort, userId: req.user.id, soort: soortOf((req.body || {}).soort) }); } catch (err) {
+    try { id = tyrePhotos.create({ images: (req.body || {}).images, effort: require('./ai').effortFor('bandenfotos'), userId: req.user.id, soort: soortOf((req.body || {}).soort) }); } catch (err) {
       if (!(err instanceof tyrePhotos.TyrePhotoError)) throw err;
       return res.status(400).json({ error: err.message });
     }

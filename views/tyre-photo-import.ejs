@@ -57,7 +57,7 @@
   <form method="post" action="/bandenhotel/foto-import/<%= I.id %>" class="tp-review" data-tp-review data-soort="<%= soort %>">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <section class="card tp-common">
-      <p><b><%= rows.length %> set<%= rows.length === 1 ? '' : 's' %> gevonden</b> op <%= I.images.length %> foto<%= I.images.length === 1 ? '' : "'s" %><%= I.eur ? ` (kosten ± € ${I.eur.toFixed(2).replace('.', ',')})` : '' %>.
+      <p><b><%= rows.length %> set<%= rows.length === 1 ? '' : 's' %> gevonden</b> op <%= I.images.length %> foto<%= I.images.length === 1 ? '' : "'s" %>.
         <%= OP ? 'Controleer maat, merk en aantal' : 'Controleer naam, kenteken en auto' %>; vink uit wat niet moet worden toegevoegd.</p>
       <label class="field">Locatie <span class="muted small">(waar de banden nu liggen: voor nieuwe sets, en waar verplaatste sets heen gaan)</span>
         <input name="locatie" list="tpLoc" placeholder="bijv. stelling A" autocomplete="off" data-tp-loc></label>

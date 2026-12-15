@@ -5,6 +5,14 @@
  */
 module.exports = [
   {
+    version: '1.81.0', date: '2026-12-15', title: 'Claude: alleen nog bevestigen',
+    items: [
+      'Voordat iets naar Claude gaat, ziet u alleen nog: "U staat op het punt dit naar Claude te sturen", met Annuleren of Versturen. Geen bedragen en geen keuze meer tussen Snel, Normaal en Grondig.',
+      'De ADONIS-beheerder stelt bij Systeem → Claude per plek in hoeveel moeite Claude doet: bijv. banden-foto\'s op Grondig en snelle notities op Snel. Die keuze geldt voor iedereen en blijft staan.',
+      'Bedragen staan ook niet meer bij de resultaten (foto-import, notities, lijsten, APK-vraag). Alleen bij Systeem → Claude ziet de ADONIS-beheerder een schatting van de kosten deze maand.',
+    ],
+  },
+  {
     version: '1.80.0', date: '2026-12-15', title: 'Snelle notities',
     items: [
       'Nieuw: Werkopdrachten → Snelle notities (ook via + Nieuw → Notitie). Monteurs schrijven daar kort op wat ze aan een auto zien, net als in een WhatsApp-bericht: "57ljbp 6184 113239 ruitenwisser voor gescheurd, band lv AC profiel 175/65r14 …". Een foto erbij (bijv. van het smeerkaartje) mag ook. WhatsApp-berichten plakken kan ook, meerdere tegelijk.',

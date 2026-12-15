@@ -1358,7 +1358,7 @@ app.get('/importeren', (req, res) => {
 
 app.post('/importeren', auth.requireAi, express.json({ limit: '30mb' }), wrap(async (req, res) => {
   try {
-    const id = await importer.createDraft(req.body && req.body.images, req.user.id, req.body && req.body.effort);
+    const id = await importer.createDraft(req.body && req.body.images, req.user.id, require('./ai').effortFor('foto'));
     res.json({ redirect: `/importeren/${id}` });
   } catch (err) {
     if (!(err instanceof importer.ImportError)) console.error(err);
@@ -1563,6 +1563,8 @@ async function renderSystem(res, { error = null, status = 200, values = {} } = {
     title: 'Systeem', error, values, cf, tunnelState: tunnel.getState(),
     port: Number(process.env.APP_PORT) || null, supported: Boolean(tunnel.assetName()),
     permissionsHelp: cloudflare.PERMISSIONS_HELP,
+    AI_TASKS: require('./ai').TASKS, AI_LEVELS: require('./ai').LEVELS, aiEfforts: require('./ai').efforts(),
+    aiUsage: (() => { const u = importer.usage(); return { monthCount: u.monthCount, monthEur: require('./ai').eur(u.monthUsd) }; })(),
     bk, FEATURES: features.FEATURES, feesten: festive.overview(), af: autofill.state(), AF_OPTIONS: autofill.OPTIONS, jxl: { ...require('./photos').jxlStats(), brand: branding.jxlTodo().length },
     privacy: { n: require('./privacy').candidates().length, cutoff: require('./privacy').cutoff(), last: require('./privacy').history()[0] || null },
   });
@@ -1626,6 +1628,11 @@ app.get('/mijn-werk', (req, res) => {
 });
 
 /* ---------- automatisch invullen (alleen ADONIS-beheerder) ---------- */
+app.post('/systeem/claude', auth.requireOwner, (req, res) => {
+  require('./ai').saveEfforts(req.body || {});
+  flash(req, 'ok', 'Instellingen voor Claude opgeslagen.');
+  res.redirect('/systeem#claude');
+});
 app.post('/systeem/invullen', auth.requireOwner, (req, res) => {
   autofill.save(req.body);
   flash(req, 'ok', 'Automatisch invullen opgeslagen.');

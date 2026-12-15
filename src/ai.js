@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Gedeelde Claude-instellingen: de "inspanning" die de gebruiker kiest en een kostenschatting vooraf.
+ * Gedeelde Claude-instellingen: de inspanning (per plek ingesteld door de ADONIS-beheerder) en een kostenschatting.
  *
  * Inspanning = hoe diep Claude nadenkt (API: output_config.effort). Meer inspanning kost meer tokens
  * (denken telt als uitvoer) en duurt langer, maar is grondiger. De schatting is bewust een bandbreedte:
@@ -60,4 +60,34 @@ function formatRange(a, b) {
   return x === y ? '€ ' + x : `€ ${x} – ${y}`;
 }
 
-module.exports = { MODEL, PRICES, LEVELS, LEVEL_KEYS, level, tokensForText, usdOf, eur, estimate, formatEur, formatRange, EUR_PER_USD };
+/* ---------- Inspanning per plek (in te stellen door de ADONIS-beheerder bij Systeem → Claude) ----------
+ * Gebruikers kiezen niets meer: ze bevestigen alleen dat iets naar Claude gaat. */
+const TASKS = [
+  { key: 'foto', label: 'Papieren werkopdracht uitlezen', help: 'Importeren: foto van een handgeschreven werkopdracht.', def: 'hoog' },
+  { key: 'notities', label: 'Snelle notities verwerken', help: 'Notities van monteurs op de werkopdrachten zetten.', def: 'normaal' },
+  { key: 'bandenfotos', label: "Banden importeren met foto's", help: 'Labels (klantbanden) of de band zelf (overige opslag) lezen.', def: 'normaal' },
+  { key: 'excel', label: 'Excel-lijst beoordelen', help: 'Importeren: een Excel-lijst laten nakijken.', def: 'hoog' },
+  { key: 'lijst', label: 'Lijsten opschonen', help: 'Klanten, banden, voorraad en werkzaamheden laten nakijken.', def: 'normaal' },
+  { key: 'aandachtspunten', label: 'Aandachtspunten per klant', help: 'De werkopdrachten van een klant doorlezen (ook "voor alle klanten").', def: 'normaal' },
+  { key: 'apk-model', label: 'APK-aandachtspunten per automodel', help: 'Zwakke plekken en afkeurpunten van een model opzoeken.', def: 'normaal' },
+  { key: 'apkvraag', label: 'APK-vraag', help: 'Opzoeken in de keuringseisen van de RDW.', def: 'normaal' },
+  { key: 'voertuig', label: 'AI-analyse van een auto', help: 'Alles over een auto opzoeken op internet.', def: 'normaal' },
+];
+// Welke instelling hoort bij een taak uit het bevestigingsvenster.
+const TASK_OF = { klant: 'aandachtspunten', alle: 'aandachtspunten', model: 'apk-model', 'apk-modellen': 'apk-model' };
+function efforts() {
+  const saved = require('./settings').get('ai-inspanning', {}) || {};
+  return Object.fromEntries(TASKS.map((t) => [t.key, LEVELS[saved[t.key]] ? saved[t.key] : t.def]));
+}
+/** De ingestelde inspanning voor een taak ('laag' | 'normaal' | 'hoog'). */
+function effortFor(taak) {
+  const key = TASK_OF[taak] || taak;
+  return efforts()[key] || 'normaal';
+}
+function saveEfforts(body) {
+  const cur = efforts();
+  for (const t of TASKS) if (LEVELS[body['e_' + t.key]]) cur[t.key] = body['e_' + t.key];
+  require('./settings').set('ai-inspanning', cur);
+}
+
+module.exports = { MODEL, PRICES, LEVELS, LEVEL_KEYS, level, tokensForText, usdOf, eur, estimate, formatEur, formatRange, EUR_PER_USD, TASKS, efforts, effortFor, saveEfforts };

@@ -1,5 +1,5 @@
 'use strict';
-/* APK-vraag: inspanning kiezen (met kostenschatting), vraag versturen en wachten op het antwoord. */
+/* APK-vraag: bevestigen, vraag versturen en wachten op het antwoord. */
 (function () {
   const form = document.querySelector('[data-apkq-form]');
   const err = form && form.querySelector('[data-apkq-error]');

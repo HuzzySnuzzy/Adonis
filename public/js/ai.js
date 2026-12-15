@@ -1,12 +1,11 @@
 'use strict';
-/* Claude-taken: eerst de inspanning kiezen (met kostenschatting), dan pas uitvoeren.
+/* Claude-taken: eerst bevestigen dat het naar Claude gaat, dan pas uitvoeren. Geen bedragen en geen keuze:
+ * hoeveel moeite Claude doet, stelt de ADONIS-beheerder per plek in (Systeem → Claude).
  * window.adonisAi.choose({ taak, params, title }) -> Promise<'laag'|'normaal'|'hoog'|null>
  * Knoppen met data-ai-task voeren hun taak daarna zelf uit (POST naar data-ai-action). */
 (function () {
   const csrf = (document.querySelector('input[name="_csrf"]') || {}).value
     || (document.querySelector('[data-csrf]') || { dataset: {} }).dataset.csrf || '';
-  const remember = (taak, key) => { try { localStorage.setItem('adonis-ai-' + taak, key); } catch { /* geen opslag */ } };
-  const remembered = (taak) => { try { return localStorage.getItem('adonis-ai-' + taak); } catch { return null; } };
 
   let dlg = null;
   function dialog() {
@@ -16,17 +15,13 @@
     dlg.innerHTML = `
       <form method="dialog" class="swap-form">
         <h1 data-ai-h>Claude</h1>
+        <p><b>U staat op het punt dit naar Claude te sturen.</b></p>
         <p class="muted" data-ai-detail></p>
-        <fieldset class="swap-step">
-          <legend>Hoeveel moeite mag Claude doen?</legend>
-          <div data-ai-levels></div>
-        </fieldset>
-        <p class="muted small ai-note">Schatting vooraf: hoeveel Claude nadenkt verschilt per opdracht. De werkelijke kosten ziet u daarna
-          (en bij Systeem). Bedragen zijn bij benadering, in euro's.</p>
+        <p class="muted small" data-ai-info></p>
         <p class="alert" data-ai-error hidden></p>
         <div class="swap-actions">
           <button class="btn" value="annuleren" type="submit" data-ai-cancel>Annuleren</button>
-          <button class="btn btn-primary" value="start" type="submit" data-ai-start>Starten</button>
+          <button class="btn btn-primary" value="start" type="submit" data-ai-start>Versturen</button>
         </div>
       </form>`;
     document.body.append(dlg);
@@ -37,54 +32,32 @@
   async function choose({ taak, params = {}, title = 'Claude' }) {
     const d = dialog();
     d.querySelector('[data-ai-h]').textContent = title;
-    const levelsBox = d.querySelector('[data-ai-levels]');
+    const detail = d.querySelector('[data-ai-detail]');
+    const info = d.querySelector('[data-ai-info]');
     const err = d.querySelector('[data-ai-error]');
     const start = d.querySelector('[data-ai-start]');
-    levelsBox.innerHTML = '<p class="muted">Kosten berekenen…</p>';
-    d.querySelector('[data-ai-detail]').textContent = '';
+    detail.textContent = ''; info.textContent = '';
     err.hidden = true;
     start.disabled = true;
     d.returnValue = '';
     d.showModal();
+    let level = null;
     try {
       const res = await fetch('/ai/schatting?' + new URLSearchParams({ taak, ...params }), { credentials: 'same-origin' });
       let r;
-      try { r = await res.json(); } catch { throw new Error(res.status === 401 || res.redirected ? 'U bent uitgelogd. Log opnieuw in en probeer het nog eens.' : 'De kostenschatting lukte niet (de server gaf een fout). Probeer het opnieuw.'); }
-      if (!res.ok) throw new Error(r.error || 'De schatting lukte niet.');
-      d.querySelector('[data-ai-detail]').textContent = r.detail;
-      const pick = remembered(taak) || r.aanbevolen;
-      levelsBox.innerHTML = '';
-      for (const l of r.levels) {
-        const lab = document.createElement('label');
-        lab.className = 'swap-choice ai-level';
-        const input = document.createElement('input');
-        input.type = 'radio'; input.name = 'ai-level'; input.value = l.key; input.checked = l.key === pick;
-        const body = document.createElement('span');
-        const head = document.createElement('b');
-        head.textContent = l.label + (l.key === r.aanbevolen ? ' (aanbevolen)' : '');
-        const price = document.createElement('span');
-        price.className = 'ai-price';
-        price.textContent = l.prijs;
-        const sub = document.createElement('span');
-        sub.className = 'muted small';
-        sub.textContent = `${l.uitleg} Duur: ${l.tijd}.`;
-        body.append(head, price, document.createElement('br'), sub);
-        lab.append(input, body);
-        levelsBox.append(lab);
-      }
+      try { r = await res.json(); } catch { throw new Error(res.status === 401 || res.redirected ? 'U bent uitgelogd. Log opnieuw in en probeer het nog eens.' : 'Dit lukte niet (de server gaf een fout). Probeer het opnieuw.'); }
+      if (!res.ok) throw new Error(r.error || 'Dit lukte niet.');
+      detail.textContent = r.detail;
+      info.textContent = `Duur: ${r.tijd}.` + (r.eigenaar ? ` Inspanning: ${r.label} (in te stellen bij Systeem → Claude).` : '');
+      level = r.inspanning;
       start.disabled = false;
-      (levelsBox.querySelector('input:checked') || start).focus();
+      start.focus();
     } catch (e) {
-      levelsBox.innerHTML = '';
       err.textContent = e.message;
       err.hidden = false;
     }
     const answer = await new Promise((ok) => d.addEventListener('close', () => ok(d.returnValue), { once: true }));
-    if (answer !== 'start') return null;
-    const chosen = levelsBox.querySelector('input:checked');
-    if (!chosen) return null;
-    remember(taak, chosen.value);
-    return chosen.value;
+    return answer === 'start' ? level : null;
   }
   window.adonisAi = { choose };
 
@@ -178,8 +151,8 @@
         jobBox.replaceChildren();
         const t = document.createElement('div');
         t.textContent = j.running
-          ? `Claude is bezig: ${j.done} van ${j.total} ${what} (${j.points} aandachtspunten, tot nu toe ${j.eurText}).`
-          : `Klaar: ${j.done} ${what} gedaan, ${j.points} aandachtspunten gevonden (kosten ${j.eurText})${j.failed ? `, ${j.failed} mislukt` : ''}${j.stop && j.done < j.total ? ' – gestopt' : ''}${j.web === false ? ' – zonder internetbronnen (web search staat niet aan)' : ''}.`;
+          ? `Claude is bezig: ${j.done} van ${j.total} ${what} (${j.points} aandachtspunten tot nu toe).`
+          : `Klaar: ${j.done} ${what} gedaan, ${j.points} aandachtspunten gevonden${j.failed ? `, ${j.failed} mislukt` : ''}${j.stop && j.done < j.total ? ' – gestopt' : ''}${j.web === false ? ' – zonder internetbronnen (web search staat niet aan)' : ''}.`;
         const bar = document.createElement('div'); bar.className = 'ai-job-bar';
         const fill = document.createElement('i'); fill.style.width = pct + '%'; bar.append(fill);
         jobBox.append(t, bar);

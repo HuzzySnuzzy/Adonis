@@ -24,7 +24,7 @@ module.exports = function register(app, { flash, wrap }) {
   app.get('/ai/schatting', (req, res) => {
     try { estimateRoute(req, res); } catch (err) {
       console.error('Kostenschatting:', err);
-      res.status(500).json({ error: 'De kostenschatting lukte niet (' + err.message + '). Probeer het opnieuw.' });
+      res.status(500).json({ error: 'Dit lukte niet (' + err.message + '). Probeer het opnieuw.' });
     }
   });
   function estimateRoute(req, res) {
@@ -101,9 +101,12 @@ module.exports = function register(app, { flash, wrap }) {
     } else {
       return res.status(400).json({ error: 'Onbekende taak.' });
     }
+    // Geen bedragen en geen keuze meer: de inspanning per plek stelt de ADONIS-beheerder in (Systeem → Claude).
+    const inspanning = ai.effortFor(taak);
+    const l = levels.find((x) => x.key === inspanning) || levels[0];
     res.json({
-      detail, aanbevolen,
-      levels: levels.map((l) => ({ ...l, prijs: '≈ ' + ai.formatRange(l.eurMin, l.eurMax), tijd: l.seconds < 90 ? `± ${Math.max(5, Math.round(l.seconds / 5) * 5)} seconden` : `± ${Math.round(l.seconds / 60)} minuten` })),
+      detail, inspanning, label: ai.LEVELS[inspanning].label, eigenaar: !!req.user.is_owner,
+      tijd: l.seconds < 90 ? `± ${Math.max(5, Math.round(l.seconds / 5) * 5)} seconden` : `± ${Math.round(l.seconds / 60)} minuten`,
     });
   }
 
@@ -116,6 +119,7 @@ module.exports = function register(app, { flash, wrap }) {
     return rows.filter(pick);
   }
   app.post('/apk/modelpunten', auth.requireAdmin, (req, res) => {
+    req.body.effort = ai.effortFor('apk-model');
     try {
       const st = modelBulletins.startAll(apkCustomers(req), {
         effort: req.body.effort, userId: req.user.id,
@@ -135,7 +139,7 @@ module.exports = function register(app, { flash, wrap }) {
   /* ================= aandachtspunten ================= */
   app.post('/klant/:id/aandachtspunten', auth.requireAi, wrap(async (req, res) => {
     try {
-      const r = await bulletins.analyze(Number(req.params.id), { effort: req.body.effort, userId: req.user.id });
+      const r = await bulletins.analyze(Number(req.params.id), { effort: ai.effortFor('aandachtspunten'), userId: req.user.id });
       events.broadcast({ type: 'data', area: 'klanten', id: Number(req.params.id), by: req.user.name, byId: req.user.id });
       const msg = r.count ? `Claude heeft ${r.count} aandachtspunt${r.count === 1 ? '' : 'en'} gevonden (kosten ${ai.formatEur(r.eur)}).`
         : `Claude vond niets dat extra aandacht nodig heeft (kosten ${ai.formatEur(r.eur)}).`;
@@ -155,7 +159,7 @@ module.exports = function register(app, { flash, wrap }) {
     const c = db.prepare('SELECT * FROM customers WHERE id = ?').get(req.params.id);
     try {
       if (!c) throw new modelBulletins.ModelBulletinError('Deze klant bestaat niet (meer).');
-      const r = await modelBulletins.analyze(c, { effort: req.body.effort, userId: req.user.id });
+      const r = await modelBulletins.analyze(c, { effort: ai.effortFor('apk-model'), userId: req.user.id });
       events.broadcast({ type: 'data', area: 'klanten', by: req.user.name, byId: req.user.id });
       const msg = `${r.count} APK-aandachtspunt${r.count === 1 ? '' : 'en'} voor de ${r.label} gevonden${r.web ? '' : ' (zonder internetbronnen: web search staat niet aan voor deze API-sleutel)'} – kosten ${ai.formatEur(r.eur)}.`;
       flash(req, 'ok', msg);
@@ -179,6 +183,7 @@ module.exports = function register(app, { flash, wrap }) {
   // Alle klanten: op de achtergrond (alleen beheerders, kost meer).
   let lastBroadcast = 0;
   app.post('/aandachtspunten/alles', auth.requireAdmin, (req, res) => {
+    req.body.effort = ai.effortFor('aandachtspunten');
     try {
       const st = bulletins.startAll({
         effort: req.body.effort, userId: req.user.id,
@@ -218,7 +223,7 @@ module.exports = function register(app, { flash, wrap }) {
     if (!listAllowed(req, key)) return res.status(400).json({ error: 'Onbekende lijst.' });
     try {
       const by = req.user.name; const byId = req.user.id;
-      const job = listAi.start(key, { effort: req.body.effort, userId: req.user.id,
+      const job = listAi.start(key, { effort: ai.effortFor('lijst'), userId: req.user.id,
         onDone: (j) => events.broadcast({ type: 'data', area: 'lijst-ai', lijst: key, by, byId, msg: j.error ? null : `Lijst "${listAi.LISTS[key].label}" is gecontroleerd door Claude.` }) });
       res.json({ ok: true, job });
     } catch (err) {
@@ -280,7 +285,7 @@ module.exports = function register(app, { flash, wrap }) {
     if (!info) return res.status(502).json({ error: 'De RDW is op dit moment niet bereikbaar, dus de gegevens van de auto kunnen niet worden opgehaald. Probeer het zo opnieuw.' });
     if (!info.found) return res.status(400).json({ error: `Kenteken ${kenteken} is niet gevonden bij de RDW. Klopt het kenteken?` });
     let id;
-    try { id = apkVraag.create({ vraag: b.vraag, kenteken, info, effort: b.effort, userId: req.user.id }); } catch (err) {
+    try { id = apkVraag.create({ vraag: b.vraag, kenteken, info, effort: ai.effortFor('apkvraag'), userId: req.user.id }); } catch (err) {
       if (!(err instanceof apkVraag.ApkVraagError)) throw err;
       return res.status(400).json({ error: err.message });
     }
@@ -333,7 +338,7 @@ module.exports = function register(app, { flash, wrap }) {
       if (active >= 3) return res.status(409).json({ error: 'Er lopen al 3 AI-analyses tegelijk. Wacht tot er een klaar is.' });
       const userId = req.user.id; const by = req.user.name;
       running.set(v.key, { error: null, byId: userId });
-      vehicle.analyze(v, { effort: req.body.effort, userId })
+      vehicle.analyze(v, { effort: ai.effortFor('voertuig'), userId })
         .then((r) => {
           running.delete(v.key);
           // Bericht voor wie het startte (bij de volgende pagina); verloopt vanzelf als die het niet komt ophalen.

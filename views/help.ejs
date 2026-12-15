@@ -161,7 +161,7 @@
       U ziet per regel oud → nieuw en vinkt zelf aan wat er wordt aangepast.</p><% } %>
     <ol class="help-steps">
       <li>Open een klant en klik bij <b>Aandachtspunten</b> op <%- B(include('/partials/ai-icon') + ' Analyseren met Claude') %>.</li>
-      <li>Kies hoeveel moeite Claude mag doen. U ziet vooraf ongeveer wat het kost. <b>Normaal</b> is meestal goed.</li>
+      <li>Bevestig dat het naar Claude gaat (<i>Versturen</i>). Hoeveel moeite Claude doet, stelt de ADONIS-beheerder per plek in bij <i>Systeem → Claude</i>.</li>
       <li>Claude leest alle werkopdrachten van die auto en zet hier alleen wat belangrijk is voor een volgend bezoek
         (bijv. een gebruikte accu, iets wat de klant nog niet wilde laten doen, gewijzigde codering).</li>
       <li>Gecontroleerd of opgelost? Klik op <%- B('Afgehandeld') %>. De punten staan ook bovenaan de werkopdrachten van die auto.</li>
@@ -171,7 +171,8 @@
       Dat gebeurt één keer per model en bouwjaar; andere klanten met dezelfde auto zien het ook.</p>
     <p class="help-tip"><b>AI-toegang:</b> Claude starten (analyseren, opzoeken, AI-analyse, foto-import) kost geld per keer. Daarom kan dat
       alleen wie AI-toegang heeft: beheerders altijd, anderen als een beheerder het bij <i>Gebruikers</i> in de kolom <i>AI-functies</i> aanzet.
-      Zonder toegang ziet u alle opgeslagen resultaten gewoon, alleen de knoppen om Claude te starten niet.</p>
+      Zonder toegang ziet u alle opgeslagen resultaten gewoon, alleen de knoppen om Claude te starten niet.
+      Hoeveel moeite Claude per plek doet (Snel, Normaal of Grondig), stelt de ADONIS-beheerder in bij <i>Systeem → Claude</i>.</p>
     <p class="help-tip"><b>Bureaubladmodus:</b> zet bij Instellingen <i>Bureaubladmodus</i> aan. Dubbelklik op een pictogram om een
       venster te openen; versleep het aan de titelbalk, maak het groter aan de hoek rechtsonder en dubbelklik op de titelbalk om het
       schermvullend te maken. Onderaan staat de taakbalk met het startmenu. Ctrl+klik op een link opent een nieuw venster.</p>
@@ -180,7 +181,7 @@
       Versleep hem aan de bovenrand; met <%- B('⋯') %> wijzigt u de kleur of gooit u hem weg. Het oog-knopje verbergt alle notities even.</p>
     <p class="help-tip"><b>AI-analyse:</b> klik op het startscherm op <i>AI-analyse</i> (of bij een klant op
       <%- B(include('/partials/ai-icon') + ' AI-analyse van deze auto') %>). Kies een kenteken of beschrijf de auto, klik op
-      <%- B('Onderzoeken met Claude') %> en kies de inspanning. Claude zoekt alles op: motor, aandrijving, rijgedrag en comfort,
+      <%- B('Onderzoeken met Claude') %> en bevestig met <i>Versturen</i>. Claude zoekt alles op: motor, aandrijving, rijgedrag en comfort,
       originele banden, onderhoud, bekende problemen en APK-punten. Daarna ziet u een schematische weergave van de auto met de motor en
       aangedreven wielen op de juiste plek; klik op een wijzer (bijv. <i>Remmen</i>) om de details te zien.</p>
     <p class="help-tip">Zoeken in werkopdrachten vindt ook woorden die hetzelfde betekenen: <i>lampen</i> vindt ook <i>dagrijverlichting</i>.

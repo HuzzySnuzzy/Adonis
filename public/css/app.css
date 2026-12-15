@@ -3023,3 +3023,9 @@ table.list tr.no-plate > td:first-child { box-shadow: inset 3px 0 0 #d93025; }
   .qn-line { grid-template-columns: auto minmax(0, 1fr); }
   .qn-line select { grid-column: 2; }
 }
+
+/* ---------- Systeem → Claude: inspanning per plek ---------- */
+.ai-effort-grid { display: grid; gap: .45rem; }
+.ai-effort-row { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: .8rem; align-items: center; padding: .45rem 0; border-bottom: 1px solid var(--border); }
+.ai-effort-row:last-child { border-bottom: 0; }
+@media (max-width: 560px) { .ai-effort-row { grid-template-columns: 1fr; gap: .3rem; } }

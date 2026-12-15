@@ -245,10 +245,11 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   langs, aangedreven assen – en wijzers naar motor, aandrijving, banden, remmen, onderstel, carrosserie, interieur,
   verlichting en elektronica (kleur = ernst); klikken opent het vak met details. Opgeslagen per kenteken (of omschrijving),
   opnieuw onderzoeken kan altijd. Telt niet mee voor de daglimiet van de foto-import.
-- **Inspanning kiezen met kostenschatting:** voor elke Claude-taak (foto-import, Excel-import, aandachtspunten) kiest de
-  gebruiker eerst *Snel / Normaal / Grondig* (API-effort low/medium/high) en ziet vooraf een schatting in euro's en de
-  duur. De werkelijke kosten staan daarna in de melding en bij Systeem. Aandachtspunten tellen niet mee voor de daglimiet
-  van de foto-import (ze worden vooraf met kosten bevestigd).
+- **Inspanning per plek:** de ADONIS-beheerder stelt bij *Systeem → Claude* per Claude-taak (foto-import, notities,
+  banden-foto's, Excel, lijsten, aandachtspunten, APK-vraag, AI-analyse) *Snel / Normaal / Grondig* in (API-effort
+  low/medium/high). Gebruikers zien geen bedragen en kiezen niets: ze bevestigen alleen *U staat op het punt dit naar
+  Claude te sturen* (Annuleren / Versturen). De server gebruikt altijd de ingestelde inspanning. Alleen bij Systeem staat
+  een schatting van de kosten deze maand. Aandachtspunten tellen niet mee voor de daglimiet van de foto-import.
 - **Zoekwoorden** (*Werkopdrachten → Zoekwoorden*): woorden die hetzelfde betekenen (garagetermen, Nederlands en Engels):
   zoeken op *light* of *lampen* vindt ook *dagrijverlichting*. Elk woord moet voorkomen; per woord tellen ook de woorden uit
   dezelfde groep. Aanvullen en eigen groepen maken kan op die pagina; "aanhalingstekens" zoekt precies één woord.

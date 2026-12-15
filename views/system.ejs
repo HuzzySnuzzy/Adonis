@@ -71,6 +71,26 @@
     </form>
   </section>
 
+  <section class="card ai-effort-card" id="claude">
+    <h2><%- include('/partials/ai-icon') %> Claude</h2>
+    <p class="muted small">Hoeveel moeite Claude doet, per plek. Gebruikers kiezen dit niet: ze bevestigen alleen dat iets naar Claude gaat.
+      <b>Snel</b> is het snelst en goedkoopst, <b>Grondig</b> geeft het beste resultaat maar duurt langer en kost meer.</p>
+    <% if (!feat.ai) { %><p class="muted small">AI staat uit bij Onderdelen; deze instellingen gelden zodra het weer aan staat.</p><% } %>
+    <form method="post" action="/systeem/claude" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="ai-effort-grid">
+        <% for (const t of AI_TASKS) { %>
+        <label class="ai-effort-row"><span><b><%= t.label %></b><br><span class="muted small"><%= t.help %></span></span>
+          <select name="e_<%= t.key %>">
+            <% for (const [k, l] of Object.entries(AI_LEVELS)) { %><option value="<%= k %>" <%= aiEfforts[t.key] === k ? 'selected' : '' %>><%= l.label %><%= k === t.def ? ' (standaard)' : '' %></option><% } %>
+          </select></label>
+        <% } %>
+      </div>
+      <% if (aiUsage.monthCount) { %><p class="muted small">Deze maand <%= aiUsage.monthCount %> keer Claude gebruikt, geschatte kosten ca. € <%= aiUsage.monthEur.toFixed(2).replace('.', ',') %> (alleen hier zichtbaar; exacte bedragen staan in de Anthropic Console).</p><% } %>
+      <div><button class="btn btn-primary" type="submit">Opslaan</button></div>
+    </form>
+  </section>
+
   <section class="card privacy-card" id="privacy">
     <div class="sys-head">
       <h2>Privacy (AVG)</h2>
