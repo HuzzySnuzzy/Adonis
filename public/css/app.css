@@ -3030,3 +3030,17 @@ table.list tr.no-plate > td:first-child { box-shadow: inset 3px 0 0 #d93025; }
 .ai-effort-row { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: .8rem; align-items: center; padding: .45rem 0; border-bottom: 1px solid var(--border); }
 .ai-effort-row:last-child { border-bottom: 0; }
 @media (max-width: 560px) { .ai-effort-row { grid-template-columns: 1fr; gap: .3rem; } }
+
+/* ---------- APK afgemeld + statuskleuren op rijen/kaarten ---------- */
+.apk-toggle.is-on { background: color-mix(in srgb, #0f8a7a 16%, var(--surface)); color: color-mix(in srgb, #0f8a7a 75%, var(--text)); }
+.apk-chip { display: inline-flex; align-items: center; margin-left: .35rem; padding: .05rem .45rem; border-radius: 999px; font-size: .72rem; font-weight: 600; white-space: nowrap; vertical-align: middle;
+  background: color-mix(in srgb, #0f8a7a 14%, var(--surface)); color: color-mix(in srgb, #0f8a7a 80%, var(--text)); }
+.apk-chip.apk-todo { background: color-mix(in srgb, #e08a00 16%, var(--surface)); color: color-mix(in srgb, #e08a00 80%, var(--text)); }
+/* Zachte kleurverloop van links naar rechts per status; de kleur loopt uit naar de gewone achtergrond. */
+table.list tbody tr:is(.st-open, .st-wacht, .st-klaar, .st-gefactureerd) { --st: transparent; background-image: linear-gradient(90deg, color-mix(in srgb, var(--st) 13%, transparent), color-mix(in srgb, var(--st) 3%, transparent) 45%, transparent 85%); }
+table.list tbody tr.st-open { --st: var(--primary); }
+table.list tbody tr.st-wacht { --st: #7a5cff; }
+table.list tbody tr.st-klaar { --st: #e0a100; }
+table.list tbody tr.st-gefactureerd { --st: #2e9d58; }
+table.list tbody tr.st-gefactureerd.apk-af, table.list tbody tr.st-klaar.apk-af { --st: #0f8a7a; }
+@media print { table.list tbody tr { background-image: none !important; } }

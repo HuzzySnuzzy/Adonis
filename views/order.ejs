@@ -68,6 +68,16 @@
             <button type="submit" class="seen-toggle" title="Laat collega's zien dat u deze auto hebt bekeken of eraan bent begonnen"><%- include('/partials/eye-icon') %> Markeren als bekeken</button>
           <% } %>
         </form>
+        <form method="post" action="/werkopdracht/<%= order.id %>/apk-afgemeld" class="inline seen-form no-print">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <% if (order.apk_afgemeld_at) { %>
+            <input type="hidden" name="aan" value="0">
+            <button type="submit" class="seen-toggle apk-toggle is-on" title="Klik om terug te zetten naar nog niet afgemeld">✓ APK afgemeld door <%= order.apk_afgemeld_by || 'onbekend' %> · <%= fmtDateTime(order.apk_afgemeld_at) %></button>
+          <% } else { %>
+            <input type="hidden" name="aan" value="1">
+            <button type="submit" class="seen-toggle apk-toggle" title="Zet dit aan zodra de APK bij de RDW is afgemeld">Markeren als APK afgemeld</button>
+          <% } %>
+        </form>
       <% } %>
       <% if (order) { %>
         <span class="muted small">Aangemaakt door <%= order.created_by_name || 'onbekend' %> op <%= fmtDateTime(order.created_at) %>

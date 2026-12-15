@@ -5,6 +5,14 @@
  */
 module.exports = [
   {
+    version: '1.82.0', date: '2026-12-15', title: 'APK afgemeld en statuskleuren',
+    items: [
+      'Bovenaan elke werkopdracht staat nu een knop "Markeren als APK afgemeld". Daarna ziet u wie de APK wanneer heeft afgemeld; nog eens klikken zet het terug. Het komt ook in de geschiedenis van de werkopdracht.',
+      'In de lijsten staat "✓ APK afgemeld" bij de werkopdracht. Is een werkopdracht met APK klaar of gefactureerd maar nog niet afgemeld, dan ziet u in het oranje "APK nog afmelden".',
+      'Rijen en kaarten hebben een zacht kleurverloop per status: blauw voor open, paars voor wacht op onderdelen, geel voor klaar, groen voor gefactureerd en blauwgroen als de APK is afgemeld.',
+    ],
+  },
+  {
     version: '1.81.2', date: '2026-12-15', title: 'Snelle notities: meldcode',
     items: [
       'Het getal na het kenteken in een notitie (bijv. 26nzl6 3500 170895) is de meldcode: de laatste 4 tekens van het chassisnummer. Claude ziet het niet langer aan voor een werkopdrachtnummer.',

@@ -303,6 +303,8 @@ const CUSTOMER_STATUS = { '': 'Actief', weg: 'Inactief', genegeerd: 'Geen herinn
   const oc = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
   if (!oc.includes('bekeken_at')) db.exec('ALTER TABLE orders ADD COLUMN bekeken_at TEXT');
   if (!oc.includes('bekeken_by')) db.exec("ALTER TABLE orders ADD COLUMN bekeken_by TEXT NOT NULL DEFAULT ''");
+  if (!oc.includes('apk_afgemeld_at')) db.exec('ALTER TABLE orders ADD COLUMN apk_afgemeld_at TEXT');
+  if (!oc.includes('apk_afgemeld_by')) db.exec("ALTER TABLE orders ADD COLUMN apk_afgemeld_by TEXT NOT NULL DEFAULT ''");
   if (!oc.includes('geopend_at')) db.exec('ALTER TABLE orders ADD COLUMN geopend_at TEXT');
   if (!cols.includes('kleur_eigen_by')) db.exec("ALTER TABLE customers ADD COLUMN kleur_eigen_by TEXT NOT NULL DEFAULT ''");
   if (!cols.includes('kleur_eigen_at')) db.exec('ALTER TABLE customers ADD COLUMN kleur_eigen_at TEXT');
@@ -312,6 +314,18 @@ function setSeen(orderId, user, on) {
   db.prepare("UPDATE orders SET bekeken_at = CASE WHEN ? THEN datetime('now') ELSE NULL END, bekeken_by = ? WHERE id = ?")
     .run(on ? 1 : 0, on && user ? user.name : '', orderId);
   logAction(orderId, user, on ? 'bekeken' : 'bekeken teruggezet');
+}
+/** APK afgemeld bij de RDW (aan/uit), met wie en wanneer. */
+function setApkAfgemeld(orderId, user, on) {
+  db.prepare("UPDATE orders SET apk_afgemeld_at = CASE WHEN ? THEN datetime('now') ELSE NULL END, apk_afgemeld_by = ? WHERE id = ?")
+    .run(on ? 1 : 0, on && user ? user.name : '', orderId);
+  logAction(orderId, user, on ? 'APK afgemeld' : 'APK afgemeld teruggezet');
+}
+/** Hoort er een APK bij deze werkopdracht (vinkje APK/afmeldkosten/keuring, of "APK" in de werkzaamheden)? */
+function isApkOrder(data) {
+  if (!data) return false;
+  const dv = data.diversen || {}; const k = (data.achter && data.achter.keuring) || {};
+  return !!(dv.apk || dv.afmeldkosten || k.apk || /\bapk\b/i.test(data.werk_omschrijving || ''));
 }
 /** Geopend: voor de volgorde "laatst bezig" (hooguit één keer per minuut bijwerken). */
 function touchOpened(orderId) {
@@ -600,7 +614,7 @@ function diffFields(before, after) {
 }
 
 module.exports = {
-  workRows, WORK_COLS, fmtNr, CUSTOMER_STATUS, setCustomerStatus, CAR_COLOURS, setCarColour, setSeen, touchOpened, ACTIVITY_SQL,
+  workRows, WORK_COLS, fmtNr, CUSTOMER_STATUS, setCustomerStatus, CAR_COLOURS, setCarColour, setSeen, setApkAfgemeld, isApkOrder, touchOpened, ACTIVITY_SQL,
   formFields, applyPatch, diffFields,
   PART_ROWS, WORK_LINES, FLUIDS, TIRES, CUSTOMER_FIELDS, PAGE_TYPES, MAX_PAGES, emptyPage, UREN_ROWS, ADVIES_ROWS, migrateBack,
   emptyOrderData, normalizeOrderData, parseOrderData, flattenText, parseTime,

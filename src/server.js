@@ -920,7 +920,7 @@ function carOf(row, data) {
 function withSummary(row) {
   const data = orders.parseOrderData(row.data);
   const firstLine = data.werk_omschrijving.split('\n').map((l) => l.replace(/^[-–\s]+/, '').trim()).find(Boolean) || '';
-  return { ...row, d: data, summary: firstLine, car: carOf(row, data) };
+  return { ...row, d: data, summary: firstLine, car: carOf(row, data), isApk: orders.isApkOrder(data) };
 }
 
 /* ---------- werkopdracht formulier ---------- */
@@ -1100,6 +1100,15 @@ app.post('/werkopdracht/:id/bekeken', (req, res) => {
   if (!order) return res.redirect('/werkopdrachten');
   const on = req.body.aan !== '0';
   orders.setSeen(order.id, req.user, on);
+  announce(req, 'updated', { id: order.id, nummer: order.nummer, status: order.status });
+  if ((req.get('accept') || '').includes('application/json')) return res.json({ ok: true });
+  res.redirect(`/werkopdracht/${order.id}`);
+});
+
+app.post('/werkopdracht/:id/apk-afgemeld', (req, res) => {
+  const order = loadOrder(req.params.id);
+  if (!order) return res.redirect('/werkopdrachten');
+  orders.setApkAfgemeld(order.id, req.user, req.body.aan !== '0');
   announce(req, 'updated', { id: order.id, nummer: order.nummer, status: order.status });
   if ((req.get('accept') || '').includes('application/json')) return res.json({ ok: true });
   res.redirect(`/werkopdracht/${order.id}`);
