@@ -28,7 +28,7 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
 - **Rekenhulp.** Band omrekenen (diameter, tellerafwijking, alternatieve maten), last-/snelheidsindex, DOT-leeftijd,
   bar/psi, Nm/lbf·ft, kW/pk, verbruik, arbeidsloon, BTW en meer.
 - **Slim invullen.** Kenteken van een bekende klant vult de klantgegevens in en toont vorige werkopdracht, km-stand,
-  olie en banden; suggesties voor onderdelen (eerdere werkopdrachten + voorraad, met prijs), werkzaamheden en banden;
+  olie en banden; suggesties voor onderdelen (eerdere werkopdrachten + voorraad, met prijs), werkzaamheden, banden en monteursnamen (gebruikers);
   waarschuwingen bij een lagere km-stand, verlopen APK of oude banden.
 - **Onderdelen aan/uit.** Bij *Systeem → Onderdelen* zet de beheerder werkopdrachten, bandenhotel, voorraad,
   APK-lijst, portaal en AI los aan of uit. Zo is ADONIS bijv. alleen een bandenhotel of alleen een voorraadbeheer.

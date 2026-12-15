@@ -5,6 +5,13 @@
  */
 module.exports = [
   {
+    version: '1.82.1', date: '2026-12-15', title: 'Monteursnamen voorstellen',
+    items: [
+      'Klikt u op het vak Monteur van een werkopdracht, dan ziet u meteen de gebruikers van ADONIS. Typ een paar letters om te zoeken en kies met de pijltjes en Enter, of klik een naam aan.',
+      'Dat werkt ook bij de naam in de urenlijst op de achterkant.',
+    ],
+  },
+  {
     version: '1.82.0', date: '2026-12-15', title: 'APK afgemeld en statuskleuren',
     items: [
       'Bovenaan elke werkopdracht staat nu een knop "Markeren als APK afgemeld". Daarna ziet u wie de APK wanneer heeft afgemeld; nog eens klikken zet het terug. Het komt ook in de geschiedenis van de werkopdracht.',

@@ -66,6 +66,15 @@ function matcher(q) {
 /** Suggesties tijdens het typen. kind: onderdeel | werk | bandmaat | bandmerk */
 function suggest(kind, q, { stock = true, eigen = null } = {}) {
   q = txt(q).slice(0, 60);
+  if (kind === 'monteur') {
+    // Monteursnaam: de gebruikers van ADONIS (ook bij een leeg vak, dan allemaal), wie erop past eerst.
+    const ROLE = { monteur: 'monteur', facturatie: 'facturatie', beheerder: 'beheerder' };
+    const users = db.prepare('SELECT name, role FROM users ORDER BY name COLLATE NOCASE').all().filter((u) => u.name && u.name.trim());
+    const f = fold(q);
+    const hit = (u) => !f || fold(u.name).split(/\s+/).some((w) => w.startsWith(f)) || fold(u.name).includes(f);
+    return users.filter(hit).sort((a, b) => Number(!fold(a.name).startsWith(f)) - Number(!fold(b.name).startsWith(f)))
+      .slice(0, 12).map((u) => ({ text: u.name.trim(), note: ROLE[u.role] || '' }));
+  }
   if (q.length < 2) return [];
   const ok = matcher(q);
   const out = [];

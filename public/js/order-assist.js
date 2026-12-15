@@ -255,6 +255,7 @@
     if (/^d(\[paginas\]\[\d+\])?\[werk_omschrijving\]$/.test(el.name)) return 'werk';
     if (/^d(\[paginas\]\[\d+\])?\[werk_regels\]\[\d+\]\[omschrijving\]$/.test(el.name)) return 'werk';
     if (el.name === 'd[naam]') return 'klant';
+    if (el.name === 'd[monteur]' || /^d\[achter\]\[uren\]\[\d+\]\[naam\]$/.test(el.name)) return 'monteur';
     if (el.name === 'd[achter][band_maat]') return 'bandmaat';
     if (el.name === 'd[achter][band_merk]') return 'bandmerk';
     return null;
@@ -264,13 +265,14 @@
     const start = v.lastIndexOf('\n', caret - 1) + 1; let end = v.indexOf('\n', caret); if (end < 0) end = v.length;
     return { start, end, text: v.slice(start, caret), index: v.slice(0, start).split('\n').length - 1 };
   }
-  if (editable && afOn('suggesties')) form.addEventListener('input', (e) => {
+  function ask(e) {
     const el = e.target; const kind = kindOf(el);
     if (!kind || !e.isTrusted) return;
+    if (e.type === 'focusin' && kind !== 'monteur') return; // monteursnamen al tonen bij het aanklikken
     const line = kind === 'werk' ? currentLine(el) : null;
     const q = (line ? line.text : el.value).replace(/^[-–•*\s]+/, '').trim();
     clearTimeout(timer);
-    if (q.length < 2) return close();
+    if (q.length < (kind === 'monteur' ? 0 : 2)) return close();
     timer = setTimeout(async () => {
       if (ctrl) ctrl.abort();
       ctrl = new AbortController();
@@ -280,7 +282,8 @@
         show(el, kind, kind === 'klant' ? r.items : r.items.filter((it) => (it.text || '').trim().toLowerCase() !== q.toLowerCase()), line);
       } catch { /* afgebroken of offline */ }
     }, 160);
-  });
+  }
+  if (editable && afOn('suggesties')) { form.addEventListener('input', ask); form.addEventListener('focusin', ask); }
   document.addEventListener('keydown', (e) => {
     if (!cur || pop.hidden) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); mark(cur.sel + (e.key === 'ArrowDown' ? 1 : -1)); }
