@@ -88,6 +88,7 @@
             const before = new Set([...el.querySelectorAll('[data-href]')].map((x) => x.dataset.href));
             const snap = window.adonisMotion ? window.adonisMotion.before(el) : null;
             el.innerHTML = fresh.innerHTML;
+            if (window.adonisMotion && window.adonisMotion.retime) window.adonisMotion.retime(el);
             const perRow = window.adonisMotion ? window.adonisMotion.after(el, snap) : false;
             // Nieuwe regels (bijv. een werkopdracht van een collega): rustige kleurveeg, zoals bij automatisch invullen.
             const added = before.size ? [...el.querySelectorAll('[data-href]')].filter((x) => !before.has(x.dataset.href)) : [];

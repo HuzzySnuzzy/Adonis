@@ -25,6 +25,7 @@
       if (out) await out.finished.catch(() => {});
       if (my !== busy) return; // er is al verder gebladerd
       el.innerHTML = fresh.innerHTML;
+      if (window.adonisMotion && window.adonisMotion.retime) window.adonisMotion.retime(el);
       if (out) out.cancel();
       document.title = doc.title;
       if (push) history.pushState({ adonisDag: 1 }, '', href);

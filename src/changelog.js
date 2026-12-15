@@ -5,6 +5,13 @@
  */
 module.exports = [
   {
+    version: '1.83.1', date: '2026-12-15', title: 'Bewegende statuskleuren',
+    items: [
+      'Het kleurverloop op de rijen en kaarten beweegt nu: bij het openen van een lijst schuift de kleur van links naar binnen, daarna golft hij heel langzaam heen en weer (elke rij net iets later, als een golf).',
+      'Bij "Rustig" (thema-menu), "minder beweging" op het apparaat en de thema\'s Windows 98 en VCDS staan de kleuren gewoon stil.',
+    ],
+  },
+  {
     version: '1.83.0', date: '2026-12-15', title: 'Vloeiender werken',
     items: [
       'Verandert een collega iets aan een werkopdracht die u in de lijst of in de werkopdracht zelf ziet, dan licht dat even geel op.',

@@ -3037,7 +3037,11 @@ table.list tr.no-plate > td:first-child { box-shadow: inset 3px 0 0 #d93025; }
   background: color-mix(in srgb, #0f8a7a 14%, var(--surface)); color: color-mix(in srgb, #0f8a7a 80%, var(--text)); }
 .apk-chip.apk-todo { background: color-mix(in srgb, #e08a00 16%, var(--surface)); color: color-mix(in srgb, #e08a00 80%, var(--text)); }
 /* Zachte kleurverloop van links naar rechts per status; de kleur loopt uit naar de gewone achtergrond. */
-table.list tbody tr:is(.st-open, .st-wacht, .st-klaar, .st-gefactureerd) { --st: transparent; background-image: linear-gradient(90deg, color-mix(in srgb, var(--st) 13%, transparent), color-mix(in srgb, var(--st) 3%, transparent) 45%, transparent 85%); }
+@property --st-x { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@property --st-k { syntax: '<number>'; inherits: false; initial-value: 1; }
+table.list tbody tr:is(.st-open, .st-wacht, .st-klaar, .st-gefactureerd) { --st: transparent;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--st) calc(13% * var(--st-k)), transparent),
+    color-mix(in srgb, var(--st) calc(3% * var(--st-k)), transparent) calc(45% + var(--st-x)), transparent calc(85% + var(--st-x))); }
 table.list tbody tr.st-open { --st: var(--primary); }
 table.list tbody tr.st-wacht { --st: #7a5cff; }
 table.list tbody tr.st-klaar { --st: #e0a100; }
@@ -3050,6 +3054,15 @@ table.list tbody tr.st-gefactureerd.apk-af, table.list tbody tr.st-klaar.apk-af 
 table.list tbody tr:is(.st-open, .st-wacht, .st-klaar, .st-gefactureerd) { transition: --st .9s ease; }
 @keyframes rowGlow { 0%, 18% { background-color: color-mix(in srgb, #f5c400 24%, transparent); } 100% { background-color: transparent; } }
 table.list tbody tr.row-glow { animation: rowGlow 2.6s ease-out; }
+/* De kleurverloop leeft: bij openen schuift hij van links naar binnen, daarna golft hij langzaam (elke rij iets later). */
+@keyframes stDrift { 0%, 100% { --st-x: 0%; --st-k: 1; } 50% { --st-x: 14%; --st-k: 1.3; } }
+@keyframes stIn { from { --st-x: -85%; --st-k: 0; } to { --st-x: 0%; --st-k: 1; } }
+:root:not([data-fx="calm"]) table.list tbody tr:is(.st-open, .st-wacht, .st-klaar, .st-gefactureerd) {
+  animation: stDrift 9s ease-in-out calc(var(--ph, 0ms) + var(--i, 0) * 450ms) infinite; }
+:root:not([data-fx="calm"]).st-intro table.list tbody tr:is(.st-open, .st-wacht, .st-klaar, .st-gefactureerd) {
+  animation: stDrift 9s ease-in-out calc(var(--ph, 0ms) + var(--i, 0) * 450ms) infinite, stIn .9s cubic-bezier(.2,.8,.2,1) calc(var(--i, 0) * 55ms) backwards; }
+:root:not([data-fx="calm"]) table.list tbody tr.row-glow:is(.st-open, .st-wacht, .st-klaar, .st-gefactureerd) {
+  animation: stDrift 9s ease-in-out calc(var(--ph, 0ms) + var(--i, 0) * 450ms) infinite, rowGlow 2.6s ease-out; }
 @keyframes badgePop {
   0% { transform: scale(.7); box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); }
   55% { transform: scale(1.12); }
@@ -3082,11 +3095,14 @@ table.list tbody tr.row-glow { animation: rowGlow 2.6s ease-out; }
 :root:is([data-theme="w98"], [data-theme="vcds"]) .wo-peek { border-radius: 0; transition: none; transform: none; }
 @media (prefers-reduced-motion: reduce) {
   table.list tbody tr { transition: none !important; }
-  table.list tbody tr.row-glow { animation-duration: 1.6s; }
+  table.list tbody tr:is(.st-open, .st-wacht, .st-klaar, .st-gefactureerd):not(.row-glow) { animation: none !important; }
+  table.list tbody tr.row-glow { animation: rowGlow 1.6s ease-out !important; }
   .status-badge.badge-pop { animation: none; }
   :is(.btn, .seen-toggle).is-busy::before { animation: none; border-right-color: currentColor; opacity: .5; }
   .wo-peek { transition: none; transform: none; }
 }
 :root:is([data-theme="w98"], [data-theme="vcds"]) table.list tbody tr { transition: none !important; }
+:root:is([data-theme="w98"], [data-theme="vcds"]) table.list tbody tr:not(.row-glow) { animation: none !important; }
+:root:is([data-theme="w98"], [data-theme="vcds"]) table.list tbody tr.row-glow { animation: rowGlow 2.6s ease-out !important; }
 :root:is([data-theme="w98"], [data-theme="vcds"]) .status-badge { animation: none !important; }
 @media print { .wo-peek { display: none !important; } }

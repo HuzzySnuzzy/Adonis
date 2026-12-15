@@ -81,7 +81,15 @@
     save(map);
   }
   remember(document, true);
-  document.addEventListener('adonis:swapped', () => remember(document, true));
+  document.addEventListener('adonis:swapped', () => { remember(document, true); wave(document); });
+
+  /* Statuskleuren golven zacht: elke rij een eigen moment in de golf (--i). Bij het openen van de pagina schuift de
+   * kleur eerst van links naar binnen. Na live vervangen lopen nieuwe rijen in dezelfde maat verder (--ph). */
+  function wave(scope) { rows(scope).forEach((tr, i) => { if (!tr.style.getPropertyValue('--i')) tr.style.setProperty('--i', String(i % 12)); }); }
+  window.adonisMotion.retime = (box) => { box.style.setProperty('--ph', `-${Math.round(performance.now() % 9000)}ms`); wave(box); };
+  wave(document);
+  root.classList.add('st-intro');
+  setTimeout(() => root.classList.remove('st-intro'), 2200);
   // Op de werkopdracht zelf: het statuslabel springt even op na een statuswissel.
   const badge = document.querySelector('.tb-title .status-badge');
   if (badge && /^\/werkopdracht\/\d+$/.test(location.pathname)) {

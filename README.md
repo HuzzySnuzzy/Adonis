@@ -47,7 +47,7 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   **APK afgemeld**: knop bovenaan de werkopdracht (`orders.apk_afgemeld_at/_by`, `POST /werkopdracht/:id/apk-afgemeld`);
   lijsten tonen "APK afgemeld" of "APK nog afmelden" (`orders.isApkOrder`) en een zacht kleurverloop per status (`tr.st-<status>`).
   Beweging (`public/js/motion.js`): live gewijzigde rijen lichten geel op, rijen die van status wisselen schuiven (FLIP) en hun
-  kleur loopt over (`@property --st`); knoppen tonen een rondje zolang een formulier verstuurd wordt (`data-no-busy` om over te slaan);
+  kleur loopt over (`@property --st`); het kleurverloop schuift bij openen binnen en golft daarna (`--st-x`/`--st-k`, per rij `--i`, `--ph` houdt de maat bij live vervangen); knoppen tonen een rondje zolang een formulier verstuurd wordt (`data-no-busy` om over te slaan);
   voorbeeld bij aanwijzen via `GET /werkopdracht/:id/voorbeeld`. De dag wordt op zijn plek vervangen (`orders-day.js`, vegen op de telefoon).
   Geen beweging bij "minder beweging" en de thema's Windows 98/VCDS; "Rustig" slaat schuiven over.
   **Dagblad** (`/werkopdrachten/dagblad?dag=`): open en wachtend werk van de dag op A4 liggend. **Historie van de auto**
