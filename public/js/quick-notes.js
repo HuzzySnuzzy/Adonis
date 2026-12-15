@@ -114,6 +114,7 @@
         let h = '';
         if (m.klant) h += `<span class="tp-tag tp-known">Bekende klant</span> <a href="/klant/${m.klant.id}" target="_blank" rel="noopener">${esc([m.klant.naam, m.klant.auto].filter(Boolean).join(' · ') || kenteken)}</a>`;
         else if (kenteken.trim()) h += '<span class="tp-tag tp-new">Nieuwe klant</span> nog niet in ADONIS';
+        for (const t of m.info || []) h += `<br><span class="tp-tag tp-known">Al open</span> ${esc(t)}`;
         for (const w of m.warns) h += `<br><span class="tp-tag tp-warn">Let op</span> ${esc(w)}`;
         st.innerHTML = h;
         item.classList.remove('is-unsure');

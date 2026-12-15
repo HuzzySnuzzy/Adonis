@@ -260,7 +260,7 @@ function orderLabel(o) {
 function targets({ kenteken, werkopdracht }) {
   const pk = plateKey(kenteken);
   const nr = parseInt(werkopdracht, 10) || null;
-  const opts = []; const warns = [];
+  const opts = []; const warns = []; const info = [];
   let byNr = nr ? db.prepare('SELECT o.id, o.nummer, o.status, o.datum_invoer, o.data, c.plate_key FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.nummer = ?').get(nr) : null;
   let def = null;
   if (byNr) {
@@ -274,14 +274,25 @@ function targets({ kenteken, werkopdracht }) {
     const open = db.prepare(`SELECT o.id, o.nummer, o.status, o.datum_invoer, o.data FROM orders o JOIN customers c ON c.id = o.customer_id
       WHERE c.plate_key = ? AND o.status IN ('open', 'wacht') ORDER BY o.nummer DESC LIMIT 5`).all(pk);
     for (const o of open) if (!opts.some((x) => x.value === 'o:' + o.id)) opts.push({ value: 'o:' + o.id, label: orderLabel(o) });
-    if (!def && open.length) def = 'o:' + open[0].id;
+    if (!def && open.length) {
+      // De auto staat al open (bijv. eerder deze week binnengekomen): daar komen de regels bij, geen tweede werkopdracht.
+      const o = open[0];
+      def = 'o:' + o.id;
+      const datum = String(o.datum_invoer).split('-').reverse().join('-');
+      info.push(nr && !byNr
+        ? `Werkopdracht ${orders.fmtNr(nr)} bestaat nog niet, maar deze auto heeft al een open werkopdracht (${orders.fmtNr(o.nummer)} van ${datum}): de regels komen daarbij. Is het een nieuwe klus, kies dan "Nieuwe werkopdracht ${orders.fmtNr(nr)}".`
+        : `Deze auto heeft al een open werkopdracht (${orders.fmtNr(o.nummer)} van ${datum}): de regels komen daarbij.`);
+      const days = Math.round((Date.parse(orders.todayISO()) - Date.parse(o.datum_invoer)) / 864e5);
+      if (days > 14) warns.push(`Die open werkopdracht is al ${days} dagen oud. Is hij vergeten af te ronden? Kies anders "Nieuwe werkopdracht".`);
+      if (open.length > 1) warns.push(`Deze auto heeft ${open.length} open werkopdrachten; controleer welke de goede is.`);
+    }
   }
   const free = nr && !byNr;
   opts.push({ value: 'nieuw', label: free ? `Nieuwe werkopdracht ${orders.fmtNr(nr)}` : 'Nieuwe werkopdracht' });
   opts.push({ value: 'overslaan', label: 'Overslaan' });
   if (!def) def = pk || nr ? 'nieuw' : 'overslaan';
   const klant = pk ? db.prepare('SELECT id, kenteken, naam, merk_type FROM customers WHERE plate_key = ?').get(pk) : null;
-  return { opts, def, warns, klant: klant ? { id: klant.id, naam: klant.naam, auto: klant.merk_type } : null };
+  return { opts, def, warns, info, klant: klant ? { id: klant.id, naam: klant.naam, auto: klant.merk_type } : null };
 }
 
 function getRun(id) {
@@ -337,6 +348,7 @@ function apply(runId, rows, user) {
   const photos = require('./photos');
   const done = []; const skipped = []; const notesDone = new Map(); const fotosDone = new Set();
   let nieuw = 0;
+  const madeFor = new Map(); // kenteken -> nieuwe werkopdracht uit deze verwerking
   for (const row of rows) {
     const note = db.prepare('SELECT * FROM quick_notes WHERE id = ?').get(Number(row.note));
     if (!note) continue;
@@ -345,6 +357,8 @@ function apply(runId, rows, user) {
     const kenteken = nicePlate(row.kenteken);
     const km = String(row.km || '').replace(/\D/g, '').slice(0, 7);
     let order; let data; let created = false;
+    // Tweede notitie over dezelfde auto, terwijl de eerste net een nieuwe werkopdracht maakte: daar ook bij.
+    if (row.doel === 'nieuw' && plateKey(kenteken) && madeFor.has(plateKey(kenteken))) row.doel = 'o:' + madeFor.get(plateKey(kenteken));
     if (String(row.doel).startsWith('o:')) {
       order = db.prepare('SELECT * FROM orders WHERE id = ?').get(Number(String(row.doel).slice(2)));
       if (!order) { skipped.push(`${kenteken || 'notitie'}: de werkopdracht bestaat niet meer`); continue; }
@@ -368,6 +382,7 @@ function apply(runId, rows, user) {
       nummer = want > 0 && want < 1e9 && !db.prepare('SELECT 1 FROM orders WHERE nummer = ?').get(want) ? want : orders.nextOrderNumber();
       id = orders.saveOrder({ nummer, data, userId: user.id, datumInvoer: orders.todayISO() });
       orders.logAction(id, user, 'aangemaakt vanuit een snelle notitie');
+      madeFor.set(plateKey(kenteken), id);
       nieuw++;
       events.broadcast({ type: 'order', action: 'created', id, nummer: orders.fmtNr(nummer), kenteken, status: 'open', by: user.name, byId: user.id });
       try { require('./rdw').refreshInBackground(kenteken); } catch { /* RDW is bijzaak */ }

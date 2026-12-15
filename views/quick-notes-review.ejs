@@ -45,6 +45,7 @@
             </select></label>
           <p class="tp-status small" data-qn-status>
             <% if (it.klant) { %><span class="tp-tag tp-known">Bekende klant</span> <a href="/klant/<%= it.klant.id %>" target="_blank" rel="noopener"><%= [it.klant.naam, it.klant.auto].filter(Boolean).join(' · ') || it.kenteken %></a><% } else if (it.kenteken) { %><span class="tp-tag tp-new">Nieuwe klant</span> nog niet in ADONIS<% } %>
+            <% for (const t of it.info) { %><br><span class="tp-tag tp-known">Al open</span> <%= t %><% } %>
             <% for (const w of it.warns) { %><br><span class="tp-tag tp-warn">Let op</span> <%= w %><% } %>
             <% if (!it.zeker) { %><br><span class="tp-tag tp-warn">Twijfel</span> <%= it.opmerking || 'Controleer het kenteken en de getallen.' %><% } else if (it.opmerking) { %><br><span class="muted"><%= it.opmerking %></span><% } %>
           </p>

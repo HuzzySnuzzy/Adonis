@@ -5,6 +5,15 @@
  */
 module.exports = [
   {
+    version: '1.81.1', date: '2026-12-15', title: 'Snelle notities: auto staat al open',
+    items: [
+      'Komt er een notitie binnen over een auto die al een open werkopdracht heeft (bijv. eerder deze week binnengekomen), dan komen de regels op die werkopdracht in plaats van een tweede. Op het controlescherm staat nu "Al open" met het nummer en de datum.',
+      'Noemt de monteur een nummer dat nog niet bestaat terwijl de auto al open staat, dan kiest ADONIS de open werkopdracht en zegt dat erbij: is het toch een nieuwe klus, kies dan Nieuwe werkopdracht.',
+      'Is die open werkopdracht ouder dan twee weken, of heeft de auto er meerdere open, dan krijgt u een waarschuwing om te controleren of het de goede is.',
+      'Twee notities over dezelfde nieuwe auto die u tegelijk verwerkt, komen samen op één nieuwe werkopdracht.',
+    ],
+  },
+  {
     version: '1.81.0', date: '2026-12-15', title: 'Claude: alleen nog bevestigen',
     items: [
       'Voordat iets naar Claude gaat, ziet u alleen nog: "U staat op het punt dit naar Claude te sturen", met Annuleren of Versturen. Geen bedragen en geen keuze meer tussen Snel, Normaal en Grondig.',

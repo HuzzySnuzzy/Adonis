@@ -67,6 +67,8 @@ module.exports = function register(app, { flash }) {
     try { r = qn.apply(id, rows, req.user); } catch (err) { return fail(req, res, err); }
     const parts = [];
     if (r.done.length) {
+      // Twee notities over dezelfde auto op één werkopdracht: die telt één keer.
+      const seen = new Set(); r.done = r.done.filter((d) => !seen.has(d.id) && seen.add(d.id));
       const bij = r.done.length - r.nieuw;
       parts.push([bij && `${bij} werkopdracht${bij === 1 ? '' : 'en'} bijgewerkt`, r.nieuw && `${r.nieuw} nieuwe werkopdracht${r.nieuw === 1 ? '' : 'en'}`].filter(Boolean).join(' en ')
         + ': ' + r.done.map((d) => `${d.nr} (${d.kenteken || 'geen kenteken'})${d.kmNote}`).join(', '));
