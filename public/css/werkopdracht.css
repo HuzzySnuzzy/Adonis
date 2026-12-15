@@ -415,3 +415,25 @@ table.grid.kv .sign-row td.rowlabel { white-space: normal; line-height: 1.15; fo
 .pen-blauw[aria-checked="true"] { color: var(--ink, #1d2b8f); }
 .pen-rood[aria-checked="true"] { color: var(--red, #c62828); }
 @media print { .pen-pick { display: none !important; } .ink.ink-red { color: #c62828 !important; } }
+
+/* ---------- documenten bij de werkopdracht ---------- */
+.doc-card { margin-top: 1rem; }
+.doc-card.drop { outline: 2px dashed var(--primary); outline-offset: 4px; }
+.doc-list { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .25rem; }
+.doc { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: .5rem; padding: .35rem .4rem; border-radius: 8px; }
+.doc:hover { background: var(--surface-2, var(--hover)); }
+.doc-open { display: flex; align-items: center; gap: .55rem; min-width: 0; color: var(--text); text-decoration: none; }
+.doc-open:hover .doc-name { text-decoration: underline; }
+.doc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.doc-ico { flex: none; color: var(--muted); }
+.doc-ico.doc-pdf { color: #c8302c; }
+.doc-ico.doc-tekst { color: #2b5797; }
+.doc-ico.doc-rekenblad { color: #1e7145; }
+.doc-ico.doc-mail { color: #b7791f; }
+.doc-meta { white-space: nowrap; }
+.doc-card form { margin: 0; }
+.doc-del { font-size: 1.15rem; line-height: 1; }
+@media (max-width: 700px) {
+  .doc { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .doc-meta { grid-column: 1 / -1; grid-row: 2; padding-left: 1.9rem; margin-top: -.3rem; }
+}

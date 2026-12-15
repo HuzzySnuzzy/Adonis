@@ -931,6 +931,7 @@ function renderOrder(res, { order, data, nummer, error, status, draft, datumInvo
     order, data, nummer, error, draft: draft || null,
     STATUSES: orders.STATUSES, PAGE_TYPES: orders.PAGE_TYPES, MAX_PAGES: orders.MAX_PAGES, emptyPage: orders.emptyPage,
     photoList: order ? require('./photos').list('order', order.id) : [],
+    docList: order ? require('./documents').list('order', order.id).map(require('./documents').view) : [],
     templates: templates.list(),
     editable: draft ? true : orders.canEdit(user, order),
     transitions: orders.allowedTransitions(user, order || { status: 'open' }),
@@ -1039,10 +1040,57 @@ function loadOrder(id) {
   ).get(id);
 }
 
+/* ---------- documenten bij een werkopdracht (PDF, Word, Excel, foto's …) ---------- */
+const documents = require('./documents');
+// Uploaden: het bestand zelf als body (geen formulier), de naam in de kop X-File-Name.
+app.post('/werkopdracht/:id/documenten', express.raw({ type: () => true, limit: documents.MAX_BYTES + 1024 }), (req, res) => {
+  const order = db.prepare('SELECT id, nummer FROM orders WHERE id = ?').get(req.params.id);
+  if (!order) return res.status(404).json({ error: 'Deze werkopdracht bestaat niet (meer).' });
+  let name = '';
+  try { name = decodeURIComponent(req.get('x-file-name') || ''); } catch { name = req.get('x-file-name') || ''; }
+  try {
+    const d = documents.add({ type: 'order', id: order.id, buf: Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0), name, userId: req.user.id });
+    orders.logAction(order.id, req.user, `document toegevoegd: ${d.name}`);
+    events.broadcast({ type: 'data', area: 'werkopdracht-docs', id: order.id, by: req.user.name, byId: req.user.id });
+    res.json({ ok: true, doc: documents.view(d) });
+  } catch (err) {
+    if (!(err instanceof documents.DocumentError)) console.error('Document toevoegen:', err);
+    res.status(400).json({ error: err instanceof documents.DocumentError ? err.message : 'Het document kon niet worden opgeslagen.' });
+  }
+});
+app.get('/werkopdracht/:id/documenten/:docId', (req, res) => {
+  const d = documents.get(req.params.docId);
+  if (!d || d.owner_type !== 'order' || d.owner_id !== Number(req.params.id)) return res.status(404).render('error', { title: 'Niet gevonden', message: 'Dit document bestaat niet (meer).' });
+  const inline = documents.INLINE.has(d.media_type) && !req.query.download;
+  // Nooit als webpagina uitvoeren: eigen type en niet raden. Afgeschermd (sandbox), behalve een PDF:
+  // de PDF-viewer van de browser werkt niet in een sandbox, en een PDF kan hier geen scripts uitvoeren.
+  res.set({ 'Content-Type': d.media_type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=31536000, immutable' });
+  if (d.media_type === 'application/pdf') res.removeHeader('Content-Security-Policy');
+  else res.set('Content-Security-Policy', "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'");
+  res.attachment(d.name);
+  if (inline) res.set('Content-Disposition', res.get('Content-Disposition').replace(/^attachment/, 'inline'));
+  res.sendFile(documents.filePath(d), (err) => { if (err && !res.headersSent) res.status(404).end(); });
+});
+app.post('/werkopdracht/:id/documenten/:docId/verwijderen', (req, res) => {
+  const order = db.prepare('SELECT id, status FROM orders WHERE id = ?').get(req.params.id);
+  const d = documents.get(req.params.docId);
+  const json = (req.get('accept') || '').includes('application/json');
+  const fail = (msg) => (json ? res.status(400).json({ error: msg }) : (flash(req, 'err', msg), res.redirect(`/werkopdracht/${req.params.id}#documenten`)));
+  if (!order || !d || d.owner_type !== 'order' || d.owner_id !== order.id) return fail('Dit document bestaat niet (meer).');
+  // Op een afgeronde werkopdracht alleen degene die het toevoegde, of een beheerder.
+  if (!orders.canEdit(req.user, order) && !req.user.is_admin && d.created_by !== req.user.id) return fail('Deze werkopdracht is afgerond; alleen een beheerder kan dit document nog verwijderen.');
+  documents.remove(d.id);
+  orders.logAction(order.id, req.user, `document verwijderd: ${d.name}`);
+  events.broadcast({ type: 'data', area: 'werkopdracht-docs', id: order.id, by: req.user.name, byId: req.user.id });
+  if (json) return res.json({ ok: true });
+  flash(req, 'ok', `Document "${d.name}" verwijderd.`);
+  res.redirect(`/werkopdracht/${order.id}#documenten`);
+});
+
 app.get('/werkopdracht/:id', (req, res) => {
   const order = loadOrder(req.params.id);
   if (!order) return res.status(404).render('error', { title: 'Niet gevonden', message: 'Deze werkopdracht bestaat niet.' });
-  orders.touchOpened(order.id);
+  if (!req.get('X-Live-Refresh')) orders.touchOpened(order.id);
   renderOrder(res, { order, data: orders.parseOrderData(order.data), nummer: order.nummer });
 });
 // Bekeken (een monteur heeft de auto bekeken / is begonnen) aan of uit.

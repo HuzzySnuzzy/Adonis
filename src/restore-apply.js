@@ -21,9 +21,11 @@ function applyPendingRestore(dataDir, log = console.log) {
   // Huidige gegevens opzij
   for (const f of ['werkopdrachten.db', 'werkopdrachten.db-wal', 'werkopdrachten.db-shm']) move(path.join(dataDir, f), path.join(aside, f));
   move(path.join(dataDir, 'fotos'), path.join(aside, 'fotos'));
+  move(path.join(dataDir, 'documenten'), path.join(aside, 'documenten'));
   // Backup op zijn plek
   move(path.join(pending, 'werkopdrachten.db'), path.join(dataDir, 'werkopdrachten.db'));
   if (fs.existsSync(path.join(pending, 'fotos'))) move(path.join(pending, 'fotos'), path.join(dataDir, 'fotos'));
+  if (fs.existsSync(path.join(pending, 'documenten'))) move(path.join(pending, 'documenten'), path.join(dataDir, 'documenten'));
   fs.rmSync(pending, { recursive: true, force: true });
   const made = info.manifest && info.manifest.gemaakt ? new Date(info.manifest.gemaakt).toLocaleString('nl-NL') : 'onbekend';
   log(`  Backup teruggezet (gemaakt op ${made}). De vorige gegevens staan in ${aside}.`);

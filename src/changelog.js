@@ -5,6 +5,15 @@
  */
 module.exports = [
   {
+    version: '1.79.0', date: '2026-12-15', title: 'Documenten bij werkopdrachten',
+    items: [
+      'Onder de foto\'s van een werkopdracht staat nu Documenten. Voeg er een PDF of ander bestand aan toe met Bestand toevoegen, of sleep het erheen: een factuur van de leverancier, diagnoserapport, offerte, e-mail, Word- of Excel-bestand, zip en meer (maximaal 25 MB per bestand).',
+      'Een PDF of foto opent in de browser; andere bestanden worden gedownload. Bij elk document staat wie het toevoegde en wanneer, en collega\'s die de werkopdracht open hebben zien het meteen.',
+      'Verwijderen kan zolang de werkopdracht open is. Is hij klaar of gefactureerd, dan alleen door wie het document toevoegde of een beheerder. Programma\'s (.exe en dergelijke) worden niet aangenomen.',
+      'Documenten gaan mee in de backup en verdwijnen pas als de werkopdracht definitief uit de prullenbak wordt verwijderd.',
+    ],
+  },
+  {
     version: '1.78.0', date: '2026-12-11', title: 'Foto-import voor de overige opslag',
     items: [
       'Bandenhotel → Overige opslag heeft nu ook Foto-import. Daar staan geen klantlabels op, dus Claude leest de band zelf: maat (bijv. 155/65R14 75T), merk en model, seizoen, aantal, DOT, velg en een eventueel labelnummer.',

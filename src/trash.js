@@ -90,7 +90,10 @@ function purge(trashId) {
   if (!t) return false;
   const photos = require('./photos');
   // Alleen foto's weggooien als er niet intussen een nieuw record met dit id is.
-  if (idFree(TABLE[t.kind], t.ref_id)) photos.removeFor(t.kind, t.ref_id);
+  if (idFree(TABLE[t.kind], t.ref_id)) {
+    photos.removeFor(t.kind, t.ref_id);
+    if (t.kind === 'order') require('./documents').removeFor('order', t.ref_id);
+  }
   db.prepare('DELETE FROM trash WHERE id = ?').run(t.id);
   return true;
 }

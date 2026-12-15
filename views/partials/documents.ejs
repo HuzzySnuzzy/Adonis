@@ -1,0 +1,47 @@
+<%# Documenten bij de werkopdracht (PDF, Word, Excel, e-mail, foto's …). docOwner = { id } of null (nog niet opgeslagen). %>
+<% const DICO = {
+  pdf: '<path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5"/><text x="12.5" y="17.5" text-anchor="middle" font-size="5.6" font-weight="700" fill="currentColor" stroke="none">PDF</text>',
+  tekst: '<path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 12h7M9 15h7M9 18h5"/>',
+  rekenblad: '<path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 11h7v8H9zM9 15h7M12.5 11v8"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+  foto: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 9"/>',
+  zip: '<path d="M6 2h8l5 5v15H6z"/><path d="M11 3v2M11 7v2M11 11v2M10 15h2v3h-2z"/>',
+  bestand: '<path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5"/>',
+}; %>
+<section class="card doc-card" id="documenten" <% if (docOwner) { %>data-doc-order="<%= docOwner.id %>" data-csrf="<%= csrf %>"<% } %>>
+  <div class="photo-head">
+    <h2>Documenten</h2>
+    <% if (docOwner) { %>
+    <label class="btn btn-small">
+      <input type="file" multiple hidden data-doc-input>
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4L15.5 7"/></svg>
+      Bestand toevoegen
+    </label>
+    <% } %>
+  </div>
+  <% if (!docOwner) { %>
+    <p class="muted small">Na het opslaan kunt u hier documenten toevoegen (PDF van de leverancier, diagnoserapport, offerte, e-mail).</p>
+  <% } else { %>
+    <div id="doc-live" data-live>
+    <ul class="doc-list" data-doc-list>
+      <% for (const d of docList) { %>
+      <li class="doc" data-doc="<%= d.id %>">
+        <a class="doc-open" href="/werkopdracht/<%= docOwner.id %>/documenten/<%= d.id %>" target="_blank" rel="noopener" title="<%= d.inline ? 'Openen' : 'Downloaden' %>">
+          <svg class="doc-ico doc-<%= d.kind %>" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><%- DICO[d.kind] || DICO.bestand %></svg>
+          <span class="doc-name"><%= d.name %></span>
+        </a>
+        <span class="doc-meta muted small"><%= d.size %> · <%= fmtDateTime(d.created_at) %><%= d.by ? ' · ' + d.by : '' %></span>
+        <a class="btn btn-ghost btn-small doc-dl" href="/werkopdracht/<%= docOwner.id %>/documenten/<%= d.id %>?download=1" title="Downloaden" aria-label="<%= d.name %> downloaden">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg></a>
+        <form method="post" action="/werkopdracht/<%= docOwner.id %>/documenten/<%= d.id %>/verwijderen" data-doc-delete data-doc-confirm="Document &quot;<%= d.name %>&quot; verwijderen?">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-ghost btn-small doc-del" type="submit" title="Verwijderen" aria-label="<%= d.name %> verwijderen">×</button>
+        </form>
+      </li>
+      <% } %>
+    </ul>
+    <p class="muted small" data-doc-empty <%= docList.length ? 'hidden' : '' %>>Nog geen documenten. Kies een bestand of sleep het hierheen (PDF, Word, Excel, e-mail, foto's, zip; maximaal 25 MB).</p>
+    </div>
+    <p class="photo-status muted small" data-doc-status aria-live="polite" hidden></p>
+  <% } %>
+</section>

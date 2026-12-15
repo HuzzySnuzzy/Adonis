@@ -122,7 +122,7 @@ function counts() {
   return {
     klanten: n('SELECT COUNT(*) AS n FROM customers'), werkopdrachten: n('SELECT COUNT(*) AS n FROM orders'),
     bandensets: n('SELECT COUNT(*) AS n FROM tyre_storage'), voorraad: n('SELECT COUNT(*) AS n FROM stock_items'),
-    fotos: n('SELECT COUNT(*) AS n FROM photos'), gebruikers: n('SELECT COUNT(*) AS n FROM users'),
+    fotos: n('SELECT COUNT(*) AS n FROM photos'), documenten: n('SELECT COUNT(*) AS n FROM documents'), gebruikers: n('SELECT COUNT(*) AS n FROM users'),
   };
 }
 function listFiles(dir, base = '') {
@@ -165,6 +165,8 @@ async function createZip(suffix = '') {
       addFile('werkopdrachten.db', fs.readFileSync(snapshot), true);
       // Foto's van bandensets en voorraad (al gecomprimeerd: niet opnieuw inpakken).
       for (const rel of listFiles(path.join(DATA_DIR, 'fotos'))) addFile('fotos/' + rel, fs.readFileSync(path.join(DATA_DIR, 'fotos', rel)), false);
+      // Documenten bij werkopdrachten (PDF's e.d.): wel inpakken, dat scheelt vaak veel.
+      for (const rel of listFiles(path.join(DATA_DIR, 'documenten'))) addFile('documenten/' + rel, fs.readFileSync(path.join(DATA_DIR, 'documenten', rel)), true);
       zip.end();
     } catch (err) {
       reject(err);
@@ -303,7 +305,7 @@ async function stageRestore(buffer) {
   for (const [name, data] of Object.entries(files)) {
     if (name.endsWith('/') || name === 'manifest.json') continue;
     const rel = path.posix.normalize(name);
-    if (rel.startsWith('..') || path.isAbsolute(rel) || !(rel === 'werkopdrachten.db' || rel.startsWith('fotos/'))) continue;
+    if (rel.startsWith('..') || path.isAbsolute(rel) || !(rel === 'werkopdrachten.db' || rel.startsWith('fotos/') || rel.startsWith('documenten/'))) continue;
     const dest = path.join(PENDING, ...rel.split('/'));
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, data);

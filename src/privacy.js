@@ -121,7 +121,10 @@ function remove(ids, user) {
     if (db.isTransaction) db.exec('ROLLBACK');
     throw err;
   }
-  for (const [type, id] of files) { try { photos.removeFor(type, id); } catch (err) { console.log('  Foto verwijderen mislukt: ' + err.message); } }
+  for (const [type, id] of files) {
+    try { photos.removeFor(type, id); } catch (err) { console.log('  Foto verwijderen mislukt: ' + err.message); }
+    if (type === 'order') { try { require('./documents').removeFor(type, id); } catch (err) { console.log('  Document verwijderen mislukt: ' + err.message); } }
+  }
   if (list.length) log({ action: 'verwijderd', n: list.length, by: user ? user.name : '' });
   return list.length;
 }

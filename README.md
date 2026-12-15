@@ -16,6 +16,9 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   vastzetten aan de linker-/rechterrand, een venstermenu op de taakbalk en "bureaublad weergeven".
 - **Foto's en extra bladen bij werkopdrachten.** Foto's (camera of bestand) onderaan de werkopdracht; extra
   vervolgbladen (voorkant, achterkant of leeg) die meetellen in het totaal, mee worden afgedrukt en doorzoekbaar zijn.
+- **Documenten bij werkopdrachten.** PDF, Word, Excel, tekst, e-mail (.eml/.msg), foto's, zip e.d. (max. 25 MB per bestand,
+  50 per werkopdracht) toevoegen via een knop of slepen. Opgeslagen in `documenten/` in de datamap en meegenomen in de backup.
+  Uitvoerbare bestanden (.exe e.d.) worden geweigerd; PDF's en foto's openen in de browser, de rest wordt gedownload.
   Foto's worden als **JPEG XL** bewaard (ongeveer 30% kleiner dan JPEG bij dezelfde kwaliteit; coderen in de browser).
   Bestaande foto's (en de banner en achtergrond van de huisstijl) zet de ADONIS-beheerder om bij *Systeem → Foto's (JPEG XL)*. Toont een browser zelf geen JPEG XL,
   dan zet ADONIS de foto bij het bekijken om.

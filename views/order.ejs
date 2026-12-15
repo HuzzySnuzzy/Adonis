@@ -361,6 +361,7 @@
 <% if (!draft) { %>
 <div class="order-photos no-print">
   <%- include('/partials/photos', { photoList, photoOwner: order ? { type: 'order', id: order.id } : null, photoHint: 'Na het opslaan kunt u hier foto\'s toevoegen (schade, onderdelen, het dashboard of de km-stand).' }) %>
+  <%- include('/partials/documents', { docList, docOwner: order ? { id: order.id } : null }) %>
 </div>
 <% } %>
   <div class="form-actions no-print">
@@ -400,4 +401,5 @@
 <script src="/static/js/scan.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/pen.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/photos.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/documents.js?v=<%= assetVersion %>"></script>
 <%- include('/partials/foot') %>
