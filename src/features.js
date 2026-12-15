@@ -59,6 +59,7 @@ function newActions(on) {
     on.bandenhotel && { key: 'banden', href: '/bandenhotel/nieuw', long: 'Banden inslaan', title: 'Banden', sub: 'Een set banden in het bandenhotel zetten', icon: 'tyre' },
     on.voorraad && { key: 'onderdeel', href: '/voorraad/nieuw', long: 'Nieuw onderdeel', title: 'Onderdeel', sub: 'Iets aan de voorraad toevoegen', icon: 'box' },
     { key: 'klant', href: '/klant/nieuw', long: 'Nieuwe klant', title: 'Klant', sub: 'Een klant toevoegen zonder werkopdracht', icon: 'person' },
+    on.werkopdrachten && { key: 'notitie', href: '/werkopdrachten/notities', long: 'Snelle notitie', title: 'Notitie', sub: 'Kort opschrijven wat u aan een auto ziet', icon: 'note' },
   ].filter(Boolean);
 }
 function newAction(on) {

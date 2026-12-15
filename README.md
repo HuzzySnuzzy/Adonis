@@ -16,6 +16,9 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   vastzetten aan de linker-/rechterrand, een venstermenu op de taakbalk en "bureaublad weergeven".
 - **Foto's en extra bladen bij werkopdrachten.** Foto's (camera of bestand) onderaan de werkopdracht; extra
   vervolgbladen (voorkant, achterkant of leeg) die meetellen in het totaal, mee worden afgedrukt en doorzoekbaar zijn.
+- **Snelle notities.** Monteurs noteren bevindingen zoals in een WhatsApp-bericht (kenteken, werkopdrachtnummer, km-stand,
+  bevindingen; eventueel met foto). Claude haalt ze uit elkaar; na controle komen ze op de juiste (of een nieuwe) werkopdracht:
+  aantekeningen op de achterkant, werk bij de werkzaamheden, km-stand en foto erbij.
 - **Documenten bij werkopdrachten.** PDF, Word, Excel, tekst, e-mail (.eml/.msg), foto's, zip e.d. (max. 25 MB per bestand,
   50 per werkopdracht) toevoegen via een knop of slepen. Opgeslagen in `documenten/` in de datamap en meegenomen in de backup.
   Uitvoerbare bestanden (.exe e.d.) worden geweigerd; PDF's en foto's openen in de browser, de rest wordt gedownload.

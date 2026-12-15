@@ -1,0 +1,91 @@
+<%- include('/partials/head') %>
+<main class="page qn-page">
+  <div class="page-head">
+    <div>
+      <h1>Snelle notities</h1>
+      <p class="muted small">Schrijf kort op wat u aan een auto ziet, net als in een WhatsApp-bericht: kenteken, werkopdrachtnummer, km-stand en
+        de bevindingen. Een foto erbij (bijv. van het smeerkaartje) mag ook. Daarna zet Claude ze in één keer op de juiste werkopdrachten.</p>
+    </div>
+    <a class="btn btn-ghost" href="/werkopdrachten">Terug naar werkopdrachten</a>
+  </div>
+
+  <form class="card qn-new" method="post" action="/werkopdrachten/notities" data-qn-new data-csrf="<%= csrf %>" data-max="<%= maxImages %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="field"><span class="sr-only">Notitie</span>
+      <textarea name="text" rows="4" maxlength="4000" required placeholder="bijv. 57ljbp 6184 113239 ruitenwisser voor gescheurd, koplampen dof, band lv AC profiel 175/65r14" data-qn-text></textarea></label>
+    <div class="tp-thumbs" data-qn-thumbs></div>
+    <p class="alert" data-qn-error hidden></p>
+    <div class="tp-buttons">
+      <button class="btn btn-primary" type="submit">Notitie opslaan</button>
+      <label class="btn"><input type="file" accept="image/*" capture="environment" hidden data-qn-photo> Foto maken</label>
+      <label class="btn btn-ghost"><input type="file" accept="image/*" multiple hidden data-qn-photo> Foto kiezen…</label>
+    </div>
+    <p class="muted small">Meerdere WhatsApp-berichten tegelijk plakken mag ook: Claude haalt de auto's uit elkaar.</p>
+  </form>
+
+  <section class="card qn-open" id="qn-live" data-live>
+    <div class="qn-head">
+      <h2>Nog te verwerken<% if (notes.length) { %> <span class="muted">(<%= notes.length %>)</span><% } %></h2>
+      <% if (notes.length && canAi && aiConfigured) { %>
+      <button class="btn btn-primary" type="button" data-qn-process><%- include('/partials/ai-icon') %> Op de werkopdrachten zetten</button>
+      <% } %>
+    </div>
+    <% if (!notes.length) { %>
+      <p class="muted">Geen notities. Nieuwe notities verschijnen hier, ook die van collega's.</p>
+    <% } else { %>
+      <% if (!canAi) { %><p class="muted small">Iemand met AI-toegang zet deze notities met Claude op de werkopdrachten.</p>
+      <% } else if (!aiConfigured) { %><p class="alert">Claude is niet ingesteld (anthropic-api-key in config.properties).</p><% } %>
+      <ul class="qn-list" data-qn-list data-max="<%= maxNotes %>">
+        <% for (const n of notes) { const mine = n.user_id === user.id || canAi || user.is_admin; %>
+        <li class="qn-note">
+          <% if (canAi) { %><input type="checkbox" class="qn-pick" value="<%= n.id %>" checked aria-label="Notitie meenemen"><% } %>
+          <div class="qn-body">
+            <p class="qn-text"><%= n.text || '(alleen foto)' %></p>
+            <% if (n.fotos) { %><div class="qn-photos"><% for (let i = 1; i <= n.fotos; i++) { %>
+              <a href="/werkopdrachten/notities/<%= n.id %>/foto/<%= i %>" data-photo-open><img src="/werkopdrachten/notities/<%= n.id %>/foto/<%= i %>?klein=1" alt="Foto <%= i %>" loading="lazy"></a><% } %></div><% } %>
+            <p class="muted small"><%= n.by || 'onbekend' %> · <%= fmtDateTime(n.created_at) %></p>
+            <% if (mine) { %>
+            <details class="qn-edit"><summary class="small">Aanpassen</summary>
+              <form method="post" action="/werkopdrachten/notities/<%= n.id %>/wijzigen">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <textarea name="text" rows="3" maxlength="4000"><%= n.text %></textarea>
+                <div class="tp-buttons"><button class="btn btn-small" type="submit">Opslaan</button></div>
+              </form>
+            </details>
+            <% } %>
+          </div>
+          <% if (mine) { %>
+          <form method="post" action="/werkopdrachten/notities/<%= n.id %>/verwijderen" data-confirm="Deze notitie verwijderen?">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-ghost btn-small" type="submit" title="Verwijderen" aria-label="Notitie verwijderen">×</button>
+          </form>
+          <% } %>
+        </li>
+        <% } %>
+      </ul>
+      <p class="alert" data-qn-perror hidden></p>
+    <% } %>
+  </section>
+
+  <% if (done.length) { %>
+  <details class="card qn-done">
+    <summary><b>Verwerkt</b> <span class="muted small">(laatste <%= done.length %>)</span></summary>
+    <ul class="qn-list">
+      <% for (const n of done) { %>
+      <li class="qn-note is-done">
+        <div class="qn-body">
+          <p class="qn-text"><%= n.text || '(alleen foto)' %></p>
+          <p class="muted small"><%= n.by || 'onbekend' %> · <%= fmtDateTime(n.created_at) %> · verwerkt<%= n.verwerkt_door ? ' door ' + n.verwerkt_door : '' %>
+            <% if (n.orderList.length) { %> op <% n.orderList.forEach((o, i) => { %><%= i ? ', ' : '' %><a href="/werkopdracht/<%= o.id %>"><%= o.nr %></a><% }) %><% } else { %> (overgeslagen)<% } %></p>
+        </div>
+      </li>
+      <% } %>
+    </ul>
+  </details>
+  <% } %>
+</main>
+<script src="/static/js/common.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/ai.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/photos.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/quick-notes.js?v=<%= assetVersion %>"></script>
+<%- include('/partials/foot') %>

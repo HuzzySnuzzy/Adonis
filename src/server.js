@@ -13,6 +13,7 @@ const auth = require('./auth');
 const orders = require('./orders');
 const assets = require('./assets');
 const importer = require('./import');
+const quickNotes = require('./quick-notes');
 const buildinfo = require('./buildinfo');
 const updater = require('./update');
 const events = require('./events');
@@ -789,7 +790,7 @@ app.get('/werkopdrachten', (req, res) => {
   if (chosen && chosen !== req.user.prefs.wo_view && !req.get('X-Live-Refresh')) req.user.prefs = auth.savePrefs(req.user.id, { wo_view: chosen });
   const today = orders.todayISO();
   const dag = orders.parseDate(req.query.dag) || today;
-  const base = { q, status, weergave, dag, today, counts: orders.statusCounts(), aiConfigured: importer.isConfigured(), STATUSES: orders.STATUSES, searchParts: [] };
+  const base = { q, status, weergave, dag, today, counts: orders.statusCounts(), aiConfigured: importer.isConfigured(), STATUSES: orders.STATUSES, searchParts: [], notesOpen: quickNotes.openCount() };
   const SEL = `SELECT o.*, c.kenteken AS c_kenteken, su.name AS status_by_name
      FROM orders o JOIN customers c ON c.id = o.customer_id LEFT JOIN users su ON su.id = o.status_by`;
   // Tellers bij de knoppen vorige/volgende dag: nog open van eerder, en afspraken na deze dag.
@@ -1342,6 +1343,7 @@ app.post('/prullenbak/:id/verwijderen', auth.requireAdmin, (req, res) => {
 /* ---------- bandenhotel, voorraad en Excel-import ---------- */
 // Vóór de foto-import: anders vangt /importeren/:id ook /importeren/excel af.
 require('./tyre-photo-routes')(app, { flash }); // vóór /bandenhotel/:id
+require('./quick-note-routes')(app, { flash });
 registerInventory(app, { flash, wrap });
 require('./portal-routes')(app, { flash, wrap });
 require('./notes')(app);

@@ -62,6 +62,12 @@ module.exports = function register(app, { flash, wrap }) {
       const n = Math.min(Math.max(parseInt(req.query.n, 10) || 1, 1), tyrePhotos.MAX_PHOTOS);
       levels = tyrePhotos.estimate(n);
       detail = `Claude leest de labels op ${n} foto${n === 1 ? '' : "'s"} (naam, kenteken, auto). Daarna controleert u alles voordat het in het bandenhotel komt.`;
+    } else if (taak === 'notities') {
+      const e = require('./quick-notes').estimateFor(String(req.query.ids || '').split(','));
+      if (!e.n) return res.status(400).json({ error: 'Deze notities zijn al verwerkt of verwijderd.' });
+      levels = e.levels;
+      detail = `Claude haalt uit ${e.n} notitie${e.n === 1 ? '' : 's'}${e.photos ? ` (met ${e.photos} foto${e.photos === 1 ? '' : "'s"})` : ''} het kenteken, het werkopdrachtnummer, de km-stand en de bevindingen. `
+        + 'Daarna controleert u alles voordat het op de werkopdrachten komt.';
     } else if (taak === 'apkvraag') {
       levels = apkVraag.estimate();
       detail = 'Claude zoekt het antwoord op in de keuringseisen van de RDW (het online APK-handboek) en geeft het oordeel, de uitleg, de eis zelf en de bron.';

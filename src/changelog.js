@@ -5,6 +5,15 @@
  */
 module.exports = [
   {
+    version: '1.80.0', date: '2026-12-15', title: 'Snelle notities',
+    items: [
+      'Nieuw: Werkopdrachten → Snelle notities (ook via + Nieuw → Notitie). Monteurs schrijven daar kort op wat ze aan een auto zien, net als in een WhatsApp-bericht: "57ljbp 6184 113239 ruitenwisser voor gescheurd, band lv AC profiel 175/65r14 …". Een foto erbij (bijv. van het smeerkaartje) mag ook. WhatsApp-berichten plakken kan ook, meerdere tegelijk.',
+      'Met AI-toegang zet u alle notities in één keer op de werkopdrachten: Claude haalt er het kenteken, het werkopdrachtnummer, de km-stand en de losse bevindingen uit, verbetert de spelling, schrijft afkortingen uit (la = linksachter) en leest het smeerkaartje op de foto.',
+      'U controleert alles op één scherm. ADONIS kiest zelf de werkopdracht: het genoemde nummer, anders de open werkopdracht van die auto, anders een nieuwe (met dat nummer). Hoort het nummer bij een andere auto, dan ziet u een waarschuwing.',
+      'Bevindingen komen bij de aantekeningen op de achterkant, werk bij de werkzaamheden (per regel te kiezen). De km-stand wordt ingevuld als die nog leeg was, en de foto gaat mee naar de werkopdracht. Collega\'s die de werkopdracht open hebben, zien het meteen.',
+    ],
+  },
+  {
     version: '1.79.0', date: '2026-12-15', title: 'Documenten bij werkopdrachten',
     items: [
       'Onder de foto\'s van een werkopdracht staat nu Documenten. Voeg er een PDF of ander bestand aan toe met Bestand toevoegen, of sleep het erheen: een factuur van de leverancier, diagnoserapport, offerte, e-mail, Word- of Excel-bestand, zip en meer (maximaal 25 MB per bestand).',

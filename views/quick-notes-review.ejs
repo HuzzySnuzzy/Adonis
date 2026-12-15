@@ -1,0 +1,82 @@
+<%- include('/partials/head') %>
+<main class="page qn-page">
+  <div class="page-head">
+    <div>
+      <h1><%- include('/partials/ai-icon') %> Notities verwerken</h1>
+      <p class="muted small">Controleer per auto het kenteken, de werkopdracht en de regels. Aantekeningen komen bij de aantekeningen op de achterkant,
+        werkzaamheden onder de werkzaamheden. Er verandert niets tot u op de knop onderaan klikt.</p>
+    </div>
+    <a class="btn btn-ghost" href="/werkopdrachten/notities">Terug naar de notities</a>
+  </div>
+
+<% if (run.status === 'bezig') { %>
+  <section class="card" data-qn-wait="<%= run.id %>">
+    <h2>Claude leest de notities…</h2>
+    <div class="listai-bar"><span class="qn-indet"></span></div>
+    <p class="muted small">Dit duurt meestal een halve minuut tot een minuut. U kunt de pagina open laten; hij ververst vanzelf.</p>
+  </section>
+
+<% } else if (run.status === 'mislukt') { %>
+  <section class="card">
+    <p class="alert"><%= run.error || 'Er ging iets mis.' %></p>
+    <p><a class="btn" href="/werkopdrachten/notities">Terug en opnieuw proberen</a></p>
+  </section>
+
+<% } else { const items = run.items; %>
+  <form method="post" action="/werkopdrachten/notities/verwerken/<%= run.id %>" class="qn-review" data-qn-review>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <p class="muted small"><b><%= items.length %> auto<%= items.length === 1 ? '' : "'s" %></b> uit <%= run.notes.size %> notitie<%= run.notes.size === 1 ? '' : 's' %><%= run.eur ? ` (kosten ± € ${run.eur.toFixed(2).replace('.', ',')})` : '' %>.</p>
+    <div class="tp-rows">
+    <% items.forEach((it, i) => { const nv = it.noteView; const firstOfNote = items.findIndex((x) => x.note === it.note) === i; %>
+      <section class="card qn-item<%= it.zeker ? '' : ' is-unsure' %>" data-qn-item>
+        <input type="hidden" name="a[<%= i %>][note]" value="<%= it.note %>">
+        <% if (nv) { %>
+        <blockquote class="qn-orig"><p class="qn-text"><%= nv.text || '(alleen foto)' %></p>
+          <% if (nv.fotos) { %><div class="qn-photos"><% for (let f = 1; f <= nv.fotos; f++) { %><a href="/werkopdrachten/notities/<%= nv.id %>/foto/<%= f %>" data-photo-open><img src="/werkopdrachten/notities/<%= nv.id %>/foto/<%= f %>?klein=1" alt="Foto <%= f %>" loading="lazy"></a><% } %></div><% } %>
+          <footer class="muted small"><%= nv.by || 'onbekend' %> · <%= fmtDateTime(nv.created_at) %></footer></blockquote>
+        <% } %>
+        <div class="qn-fields">
+          <label class="field">Kenteken<input name="a[<%= i %>][kenteken]" value="<%= it.kenteken %>" class="mono upper" autocapitalize="characters" autocomplete="off" data-qn-key="kenteken"></label>
+          <label class="field">Werkopdrachtnr.<input name="a[<%= i %>][nummer]" value="<%= it.werkopdracht %>" inputmode="numeric" autocomplete="off" data-qn-key="nummer"></label>
+          <label class="field">Km-stand<input name="a[<%= i %>][km]" value="<%= it.km %>" inputmode="numeric" autocomplete="off"></label>
+          <label class="field qn-doel">Op werkopdracht
+            <select name="a[<%= i %>][doel]" data-qn-doel>
+              <% for (const o of it.opts) { %><option value="<%= o.value %>" <%= o.value === it.def ? 'selected' : '' %>><%= o.label %></option><% } %>
+            </select></label>
+          <p class="tp-status small" data-qn-status>
+            <% if (it.klant) { %><span class="tp-tag tp-known">Bekende klant</span> <a href="/klant/<%= it.klant.id %>" target="_blank" rel="noopener"><%= [it.klant.naam, it.klant.auto].filter(Boolean).join(' · ') || it.kenteken %></a><% } else if (it.kenteken) { %><span class="tp-tag tp-new">Nieuwe klant</span> nog niet in ADONIS<% } %>
+            <% for (const w of it.warns) { %><br><span class="tp-tag tp-warn">Let op</span> <%= w %><% } %>
+            <% if (!it.zeker) { %><br><span class="tp-tag tp-warn">Twijfel</span> <%= it.opmerking || 'Controleer het kenteken en de getallen.' %><% } else if (it.opmerking) { %><br><span class="muted"><%= it.opmerking %></span><% } %>
+          </p>
+        </div>
+        <ul class="qn-lines" data-qn-lines data-i="<%= i %>">
+          <% it.regels.forEach((r, j) => { %>
+          <li class="qn-line">
+            <input type="checkbox" name="a[<%= i %>][r][<%= j %>][mee]" value="on" checked aria-label="Regel meenemen">
+            <input name="a[<%= i %>][r][<%= j %>][tekst]" value="<%= r.tekst %>" autocomplete="off" aria-label="Regel">
+            <select name="a[<%= i %>][r][<%= j %>][soort]" aria-label="Waar op de werkopdracht">
+              <option value="aantekening" <%= r.soort !== 'werk' ? 'selected' : '' %>>Aantekening</option>
+              <option value="werk" <%= r.soort === 'werk' ? 'selected' : '' %>>Werkzaamheden</option>
+            </select>
+          </li>
+          <% }) %>
+        </ul>
+        <div class="tp-buttons">
+          <button class="btn btn-ghost btn-small" type="button" data-qn-addline>+ Regel</button>
+          <% if (nv && nv.fotos && firstOfNote) { %><label class="check small"><input type="checkbox" name="a[<%= i %>][fotos]" value="on" checked> <%= nv.fotos === 1 ? 'De foto' : `De ${nv.fotos} foto's` %> ook op de werkopdracht zetten</label><% } %>
+        </div>
+      </section>
+    <% }) %>
+    </div>
+    <div class="form-actions tp-actions">
+      <button class="btn btn-primary" type="submit">Op de werkopdrachten zetten</button>
+      <button class="btn btn-ghost" type="submit" form="qnCancel">Annuleren</button>
+    </div>
+  </form>
+  <form id="qnCancel" method="post" action="/werkopdrachten/notities/verwerken/<%= run.id %>/annuleren" data-confirm="Stoppen zonder iets op de werkopdrachten te zetten? De notities blijven staan."><input type="hidden" name="_csrf" value="<%= csrf %>"></form>
+<% } %>
+</main>
+<script src="/static/js/common.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/photos.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/quick-notes.js?v=<%= assetVersion %>"></script>
+<%- include('/partials/foot') %>
