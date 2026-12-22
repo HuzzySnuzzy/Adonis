@@ -72,6 +72,7 @@ const TASKS = [
   { key: 'apk-model', label: 'APK-aandachtspunten per automodel', help: 'Zwakke plekken en afkeurpunten van een model opzoeken.', def: 'normaal' },
   { key: 'apkvraag', label: 'APK-vraag', help: 'Opzoeken in de keuringseisen van de RDW.', def: 'normaal' },
   { key: 'voertuig', label: 'AI-analyse van een auto', help: 'Alles over een auto opzoeken op internet.', def: 'normaal' },
+  { key: 'chat', label: 'Hulp rechtsonder', help: 'Vragen over motoren en techniek, en iets opzoeken.', def: 'laag' },
 ];
 // Welke instelling hoort bij een taak uit het bevestigingsvenster.
 const TASK_OF = { klant: 'aandachtspunten', alle: 'aandachtspunten', model: 'apk-model', 'apk-modellen': 'apk-model' };

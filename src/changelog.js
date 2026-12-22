@@ -5,6 +5,16 @@
  */
 module.exports = [
   {
+    version: '1.85.0', date: '2026-12-22', title: 'Hulp rechtsonder',
+    items: [
+      'Nieuw: rechtsonder staat een klein rond knopje (het schuift mee als u scrolt). Klik erop en typ een vraag of iets om op te zoeken.',
+      'Opzoeken gaat direct en zonder Claude: typ een kenteken, een werkopdrachtnummer, een naam, "klant Jansen", "document factuur" of een pagina ("bandenhotel", "systeem"). Is er één resultaat, dan gaat ADONIS er meteen naartoe; anders kiest u uit een lijstje.',
+      'Vragen over motoren, storingen, foutcodes en onderhoud beantwoordt Claude, kort en praktisch. Claude weet welke werkopdracht of klant u open heeft, en kan ook voor u zoeken en een pagina openen (maar niets veranderen).',
+      'De eerste vraag per tabblad vraagt even of het naar Claude mag. Alleen met AI-toegang; zonder AI-toegang werkt het opzoeken wel.',
+      'De ADONIS-beheerder stelt de inspanning in bij Systeem → Claude → "Hulp rechtsonder" (standaard: Snel).',
+    ],
+  },
+  {
     version: '1.84.0', date: '2026-12-15', title: 'Moderne werkopdracht',
     items: [
       'Nieuw: een moderne weergave van de werkopdracht, gemaakt voor het scherm. Alles wat de werkplaats nodig heeft in overzichtelijke blokken: voertuig en klant (met een geel kenteken), werkzaamheden met afvinkrondjes en voortgang, onderdelen met regeltotalen, bevindingen en advies, banden en keuring, vloeistoffen, diversen, uren en leenauto. Rechts staan planning, afspraken met de klant en de kosten.',

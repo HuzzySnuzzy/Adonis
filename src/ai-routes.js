@@ -15,6 +15,7 @@ const rdw = require('./rdw');
 const listAi = require('./list-ai');
 const apkVraag = require('./apk-vraag');
 const tyrePhotos = require('./tyre-photos');
+const chat = require('./chat');
 
 module.exports = function register(app, { flash, wrap }) {
   const wantsJson = (req) => (req.get('accept') || '').includes('application/json');
@@ -268,6 +269,34 @@ module.exports = function register(app, { flash, wrap }) {
       aiConfigured: importer.isConfigured(), canAi: req.user.can_ai, item, voorbeeld: '', kenteken: item.kenteken || '',
       customers: db.prepare("SELECT kenteken, merk_type FROM customers WHERE plate_key <> '' ORDER BY updated_at DESC LIMIT 400").all() });
   });
+  /* ================= hulp rechtsonder (chat) ================= */
+  // Opzoeken gaat zonder Claude; echte vragen alleen met AI-toegang (en na bevestiging in het venster).
+  app.post('/hulp/chat', require('express').json({ limit: '40kb' }), wrap(async (req, res) => {
+    const b = req.body || {};
+    const F = res.locals.feat || {};
+    const canClaude = !!(req.user.can_ai && F.ai && importer.isConfigured());
+    const history = (Array.isArray(b.history) ? b.history : []).slice(-12)
+      .map((h) => ({ role: h && h.role === 'assistant' ? 'assistant' : 'user', text: String((h && h.text) || '').slice(0, 2000) }));
+    let path = String(b.path || '');
+    if (!/^\/[\w\-/]*$/.test(path)) path = '';
+    try {
+      // Naar Claude alleen als de gebruiker dat net heeft bevestigd (b.claude); anders eerst vragen.
+      const r = await chat.answer({ text: b.text, history, F, user: req.user, path, canClaude: canClaude && b.claude === true });
+      res.json(r);
+    } catch (err) {
+      if (err instanceof chat.ChatError || err instanceof importer.ImportError || err.status) return res.status(400).json({ error: err.message || 'Dit lukte niet.' });
+      console.error('Hulp (chat):', err);
+      res.status(500).json({ error: 'Er ging iets mis. Probeer het opnieuw.' });
+    }
+  }));
+  // Kan dit zonder Claude? (dan hoeft er niets bevestigd te worden)
+  app.post('/hulp/chat/snel', require('express').json({ limit: '10kb' }), (req, res) => {
+    const F = res.locals.feat || {};
+    const q = chat.quick(String((req.body || {}).text || ''), F, req.user);
+    const canClaude = !!(req.user.can_ai && F.ai && importer.isConfigured());
+    res.json({ quick: !!(q && !(q.empty && q.soft && canClaude)), canClaude, effort: req.user.is_owner ? ai.LEVELS[ai.effortFor('chat')].label : '' });
+  });
+
   app.post('/apk-vraag', auth.requireAi, require('express').json({ limit: '20kb' }), wrap(async (req, res) => {
     const b = req.body || {};
     const plates = require('./plates');
