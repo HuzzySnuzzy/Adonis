@@ -224,6 +224,8 @@ Opbouw van het formulier en waar elk vak hoort:
 - "diversen" (linksonder): alleen ingevulde of aangekruiste regels. "veld" is een van: servicewagen of leenauto
   (tekst = km), werk_derden, apk / afmeldkosten / uitlijnen / balanceren (alleen opnemen als het hokje is aangekruist),
   testapparatuur, kleinmateriaal, milieutoeslag, extra (de lege vrije regel). Prijs uit de kolom Prijs p.eenh.
+- Onderdelen: op de onderste regel (22) staat vaak het olietype (bijv. "Helar SP LL-03"); neem dat over met regel 22. Een "a" voor een prijs
+  ("a12,40") betekent prijs per stuk; laat die a staan.
 Achterkant (nieuw formulier):
 - "advies" ("Aantekeningen van de werkplaats/APK advies"): alleen ingevulde regels, in volgorde. ✓ -> check (true als aangevinkt),
   tekst, soort = "garantie" / "noodzaak" / "geen" (geen noodzaak) als dat vakje is aangekruist, anders "";

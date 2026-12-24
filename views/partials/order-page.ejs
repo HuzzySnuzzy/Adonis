@@ -23,7 +23,7 @@
             <td><%- inp(`${base}.onderdelen.${r}.nr`, p.nr) %></td>
             <td><%- inp(`${base}.onderdelen.${r}.omschrijving`, p.omschrijving) %></td>
             <td><%- inp(`${base}.onderdelen.${r}.aantal`, p.aantal, 'class="ink center" data-qty') %></td>
-            <td><%- inp(`${base}.onderdelen.${r}.prijs`, p.prijs, 'class="ink right" inputmode="decimal" data-price') %></td>
+            <td class="price-cell"><%- inp(`${base}.onderdelen.${r}.prijs`, p.prijs, 'class="ink right" inputmode="decimal" data-price data-stuk') %><span class="line-sum no-print" data-line-sum></span></td>
           </tr>
         <% }) %>
         </tbody>

@@ -2897,7 +2897,21 @@ tr.is-inactive > td.row-act { opacity: 1; }
 /* Werkopdracht zonder kenteken: rood als herinnering */
 .plate-missing { display: inline-block; padding: .12rem .5rem; border-radius: 4px; font-weight: 700; font-size: .85em; white-space: nowrap;
   background: color-mix(in srgb, #d93025 13%, var(--surface)); color: color-mix(in srgb, #c5221f 85%, var(--text)); border: 1px dashed color-mix(in srgb, #d93025 60%, transparent); }
-table.list tr.no-plate > td:first-child { box-shadow: inset 3px 0 0 #d93025; }
+/* Lijntjes links van een werkopdracht: één per reden (zie partials/orderlist.ejs). */
+table.list tr:has(> td > .row-lines) { position: relative; }
+.row-lines { position: absolute; left: 0; top: 0; bottom: 0; display: flex; gap: 2px; border-radius: inherit; overflow: hidden; }
+.row-lines i { width: 4px; background: var(--l); }
+.row-lines .rl-plate { --l: #d93025; width: 5px; animation: rlBlink 1.2s ease-in-out infinite; }
+.row-lines .rl-bad { --l: #a50e0e; } .row-lines .rl-warn { --l: #e08a00; } .row-lines .rl-info { --l: #0a7ea4; } .row-lines .rl-wacht { --l: #7a5cff; }
+@media (min-width: 761px) { table.list tr > td:first-child:has(.row-lines i:nth-child(3)) { padding-left: 2rem; } }
+@media (max-width: 760px) {
+  .row-lines i { width: 3px; }
+  table.list.cards > tbody > tr:has(.row-lines i:nth-child(3)) { padding-left: 1.75rem; }
+}
+@keyframes rlBlink { 0%, 45%, 100% { opacity: 1; } 65%, 80% { opacity: .08; } }
+@media (prefers-reduced-motion: reduce) { .row-lines .rl-plate { animation: none; } }
+:root[data-fx="calm"] .row-lines .rl-plate { animation: none; }
+@media print { .row-lines .rl-plate { animation: none; } }
 .cal-chip.no-plate { background: color-mix(in srgb, #d93025 14%, var(--surface)); color: color-mix(in srgb, #c5221f 85%, var(--text)); font-family: inherit; font-weight: 600; box-shadow: none; }
 
 /* ---------- Banden importeren met foto's ---------- */
@@ -2927,15 +2941,6 @@ table.list tr.no-plate > td:first-child { box-shadow: inset 3px 0 0 #d93025; }
 .day-carry { margin-top: 1.4rem; padding-top: .6rem; border-top: 1px dashed var(--border); }
 .day-carry-help { margin: -.2rem 0 .5rem; }
 
-/* ---------- Bekeken (een monteur heeft de auto bekeken) ---------- */
-.seen-chip { display: inline-flex; align-items: center; gap: .2rem; margin-left: .35rem; font-size: .74rem; color: var(--muted); white-space: nowrap; vertical-align: middle; }
-.seen-chip .eye-icon { width: 12px; height: 12px; }
-.seen-chip.seen-not { color: color-mix(in srgb, #e08a00 80%, var(--text)); font-weight: 600; }
-.seen-form { display: inline-block; margin-left: .2rem; }
-.seen-toggle { display: inline-flex; align-items: center; gap: .3rem; border: 1px dashed var(--border); background: var(--surface); color: var(--text); border-radius: 999px;
-  padding: .15rem .6rem; font-size: .8rem; cursor: pointer; }
-.seen-toggle:hover { border-color: var(--primary); }
-.seen-toggle.is-on { border-style: solid; background: var(--ok-bg); color: var(--ok-text); border-color: transparent; }
 .day-sort { display: flex; justify-content: flex-end; align-items: center; gap: .4rem; margin: -.2rem 0 -.2rem; color: var(--muted); }
 .day-sort a { text-decoration: none; padding: .1rem .5rem; border-radius: 999px; color: var(--muted); }
 .day-sort a.active { background: var(--surface-2); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--border); }
@@ -3036,6 +3041,7 @@ table.list tr.no-plate > td:first-child { box-shadow: inset 3px 0 0 #d93025; }
 .apk-chip { display: inline-flex; align-items: center; margin-left: .35rem; padding: .05rem .45rem; border-radius: 999px; font-size: .72rem; font-weight: 600; white-space: nowrap; vertical-align: middle;
   background: color-mix(in srgb, #0f8a7a 14%, var(--surface)); color: color-mix(in srgb, #0f8a7a 80%, var(--text)); }
 .apk-chip.apk-bad, .apk-chip.sign-bad { background: color-mix(in srgb, #c8302c 14%, var(--surface)); color: color-mix(in srgb, #c8302c 82%, var(--text)); }
+.apk-chip.sign-info { background: color-mix(in srgb, #0a7ea4 14%, var(--surface)); color: color-mix(in srgb, #0a7ea4 80%, var(--text)); }
 .apk-chip.sign-warn { background: color-mix(in srgb, #e08a00 16%, var(--surface)); color: color-mix(in srgb, #e08a00 80%, var(--text)); }
 .apk-chip.apk-todo { background: color-mix(in srgb, #e08a00 16%, var(--surface)); color: color-mix(in srgb, #e08a00 80%, var(--text)); }
 /* Zachte kleurverloop van links naar rechts per status; de kleur loopt uit naar de gewone achtergrond. */
@@ -3072,10 +3078,10 @@ table.list tbody tr.row-glow { animation: rowGlow 2.6s ease-out; }
 }
 .status-badge.badge-pop { animation: badgePop .7s cubic-bezier(.2,.8,.2,1); }
 /* Knoppen: even indrukken; een draaiend rondje zolang de server bezig is. */
-:root:not([data-theme="w98"]):not([data-theme="vcds"]) :is(.btn, .seen-toggle) { transition: transform .08s ease, background-color .15s, border-color .15s, box-shadow .2s; }
-:root:not([data-theme="w98"]):not([data-theme="vcds"]) :is(.btn, .seen-toggle):active:not(:disabled):not(.is-busy) { transform: translateY(1px) scale(.97); }
-:is(.btn, .seen-toggle).is-busy { pointer-events: none; opacity: .85; }
-:is(.btn, .seen-toggle).is-busy::before { content: ""; width: .9em; height: .9em; flex: 0 0 auto; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+:root:not([data-theme="w98"]):not([data-theme="vcds"]) .btn { transition: transform .08s ease, background-color .15s, border-color .15s, box-shadow .2s; }
+:root:not([data-theme="w98"]):not([data-theme="vcds"]) .btn:active:not(:disabled):not(.is-busy) { transform: translateY(1px) scale(.97); }
+.btn.is-busy { pointer-events: none; opacity: .85; }
+.btn.is-busy::before { content: ""; width: .9em; height: .9em; flex: 0 0 auto; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
 /* Voorbeeld onder een rij (computer) */
 .wo-peek { position: absolute; z-index: 60; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px;
   box-shadow: 0 10px 30px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.08); padding: .7rem .9rem .6rem; font-size: .88rem; line-height: 1.4;
@@ -3100,7 +3106,7 @@ table.list tbody tr.row-glow { animation: rowGlow 2.6s ease-out; }
   table.list tbody tr:is(.st-open, .st-wacht, .st-klaar, .st-gefactureerd):not(.row-glow) { animation: none !important; }
   table.list tbody tr.row-glow { animation: rowGlow 1.6s ease-out !important; }
   .status-badge.badge-pop { animation: none; }
-  :is(.btn, .seen-toggle).is-busy::before { animation: none; border-right-color: currentColor; opacity: .5; }
+  .btn.is-busy::before { animation: none; border-right-color: currentColor; opacity: .5; }
   .wo-peek { transition: none; transform: none; }
 }
 :root:is([data-theme="w98"], [data-theme="vcds"]) table.list tbody tr { transition: none !important; }

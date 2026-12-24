@@ -13,10 +13,12 @@
   const wr = workRows(d, 1);
   const wrUsed = (() => { let last = -1; wr.forEach((r, i) => { if (filled(r)) last = i; }); return last + 1; })();
   const wrCount = Math.max(wrUsed + 3, 6);
-  const partsShown = showUpTo(d.onderdelen, 3);
+  // De onderste regel van de onderdelen is voor het olietype; dat staat hier bij de vloeistoffen.
+  const oil = d.onderdelen[21] || {}; const oilRow = isOilRow(d.onderdelen);
+  const partsShown = showUpTo(oilRow ? d.onderdelen.slice(0, 21) : d.onderdelen, 3);
   const adviesShown = showUpTo(a.advies, 2);
   const urenShown = showUpTo(a.uren, 1);
-  const fluidFilled = FLUIDS.some((f) => filled(d.vloeistoffen[f.key]));
+  const fluidFilled = FLUIDS.some((f) => filled(d.vloeistoffen[f.key])) || (oilRow && filled(oil));
   const dvFilled = filled(dv);
   const leenFilled = filled(l);
   const keuringFilled = filled(k);
@@ -87,12 +89,12 @@
       <table class="wom-table parts" data-wom-rows>
         <thead><tr><th class="wom-c-nr">Onderdeelnummer</th><th>Omschrijving</th><th class="wom-c-qty">Aantal</th><th class="wom-c-price">Prijs p.st.</th><th class="wom-c-sum">Totaal</th></tr></thead>
         <tbody>
-        <% d.onderdelen.forEach((p, i) => { %>
+        <% d.onderdelen.forEach((p, i) => { if (oilRow && i === 21) return; %>
           <tr data-line<%= i >= partsShown ? ' hidden' : '' %>>
             <td data-label="Nummer"><%- inp(`onderdelen.${i}.nr`, p.nr) %></td>
             <td data-label="Omschrijving"><%- inp(`onderdelen.${i}.omschrijving`, p.omschrijving) %></td>
             <td data-label="Aantal"><%- inp(`onderdelen.${i}.aantal`, p.aantal, 'class="ink center" inputmode="decimal" data-qty') %></td>
-            <td data-label="Prijs"><%- inp(`onderdelen.${i}.prijs`, p.prijs, 'class="ink right" inputmode="decimal" data-price') %></td>
+            <td data-label="Prijs"><%- inp(`onderdelen.${i}.prijs`, p.prijs, 'class="ink right" inputmode="decimal" data-price data-stuk') %></td>
             <td class="wom-sum" data-wom-sum></td>
           </tr>
         <% }) %>
@@ -104,7 +106,7 @@
 
     <!-- ===== Bevindingen en advies ===== -->
     <section class="wom-card" aria-labelledby="wom-h-adv">
-      <div class="wom-card-head"><h2 id="wom-h-adv">Bevindingen en advies</h2><span class="muted small">Wat de monteur tegenkwam, en wat de klant wil</span></div>
+      <div class="wom-card-head"><h2 id="wom-h-adv">Bevindingen en advies</h2><span class="muted small">Wat de monteur tegenkwam</span></div>
       <div class="wom-adv" data-advies data-wom-rows>
         <table class="wom-table wom-adv-table"><tbody>
         <% a.advies.forEach((r, i) => { const pre = `d[achter][advies][${i}]`; %>
@@ -113,7 +115,7 @@
             <td class="wom-adv-txt"><%- inp(`achter.advies.${i}.tekst`, r.tekst, `class="ink" placeholder="${i === 0 ? 'Bijv. Remblokken voor op 3 mm' : ''}" aria-label="Bevinding ${i + 1}"`) %>
               <div class="wom-adv-opts">
                 <span class="wom-seg" role="radiogroup" aria-label="Soort"><%- seg(pre + '[soort]', 'garantie', r.soort, 'Garantie') %><%- seg(pre + '[soort]', 'noodzaak', r.soort, 'Noodzaak', 'is-warn') %><%- seg(pre + '[soort]', 'geen', r.soort, 'Geen noodzaak') %></span>
-                <span class="wom-seg" role="radiogroup" aria-label="Besluit klant"><%- seg(pre + '[besluit]', 'uitvoeren', r.besluit, 'Uitvoeren', 'is-ok') %><%- seg(pre + '[besluit]', 'niet', r.besluit, 'Niet uitvoeren', 'is-no') %><%- seg(pre + '[besluit]', 'afspraak', r.besluit, 'Nieuwe afspraak') %></span>
+<% if (r.besluit) { %><input type="hidden" name="<%= pre %>[besluit]" value="<%= r.besluit %>" data-besluit><span class="oud-tag" title="Besluit van de klant (oud vak)"><%= { uitvoeren: 'uitvoeren', niet: 'niet uitvoeren', afspraak: 'nieuwe afspraak' }[r.besluit] %></span><% } %>
               </div></td>
             <td class="wom-adv-cost"><span class="wom-lbl">Kosten</span><%- inp(`achter.advies.${i}.kosten`, r.kosten, 'class="ink right" inputmode="decimal" placeholder="€" data-advies-cost aria-label="Kosten incl. montage en btw"') %></td>
           </tr>
@@ -122,7 +124,7 @@
       </div>
       <div class="wom-adv-foot">
         <% if (editable) { %><button type="button" class="wom-add no-print" data-wom-add-row>+ Bevinding</button><% } else { %><span></span><% } %>
-        <%- field('Begroot (uit te voeren) €', inp('achter.begroot', a.begroot, 'class="ink right" inputmode="decimal" data-advies-total'), 'wom-inline') %>
+        <%- field('Begroot €', inp('achter.begroot', a.begroot, 'class="ink right" inputmode="decimal" data-advies-total'), 'wom-inline') %>
       </div>
     </section>
 
@@ -184,6 +186,12 @@
             <td data-label="Prijs"><%- inp(`vloeistoffen.${f.key}.prijs`, v.prijs, 'class="ink right" inputmode="decimal" data-price') %></td>
             <td class="wom-sum" data-wom-sum></td>
           </tr>
+          <% if (f.key === 'motorolie' && oilRow) { %>
+          <tr class="wom-oil">
+            <td class="wom-fluid-name">Olietype</td>
+            <td colspan="4" data-label="Olietype"><span class="wom-oil-in"><%- inp('onderdelen.21.nr', oil.nr, 'placeholder="Bijv. Helar SP LL-03" aria-label="Olietype" data-olietype') %><%- oil.omschrijving ? inp('onderdelen.21.omschrijving', oil.omschrijving, 'aria-label="Olietype, omschrijving"') : '<input type="hidden" name="d[onderdelen][21][omschrijving]" value="">' %><input type="hidden" name="d[onderdelen][21][aantal]" value=""><input type="hidden" name="d[onderdelen][21][prijs]" value=""></span></td>
+          </tr>
+          <% } %>
         <% }) %>
         </tbody>
       </table>
@@ -215,14 +223,12 @@
       <div class="wom-card-head"><h2 id="wom-h-uren">Uren</h2></div>
       <div class="wom-table-wrap">
       <table class="wom-table wom-uren" data-uren data-wom-rows>
-        <thead><tr><th>Datum</th><th>Monteur</th><th class="wom-c-time">Van</th><th class="wom-c-time">Tot</th><th class="wom-c-qty">Uren</th><th class="wom-c-price">Tarief</th><th class="wom-c-price">Bedrag</th></tr></thead>
+        <thead><tr><th>Datum</th><th>Monteur</th><th class="wom-c-qty">Uren</th><th class="wom-c-price">Tarief</th><th class="wom-c-price">Bedrag</th></tr></thead>
         <tbody>
         <% a.uren.forEach((u, i) => { %>
           <tr data-uur<%= i >= urenShown ? ' hidden' : '' %>>
             <td data-label="Datum"><%- inp(`achter.uren.${i}.datum`, u.datum) %></td>
-            <td data-label="Monteur"><%- inp(`achter.uren.${i}.naam`, u.naam) %></td>
-            <td data-label="Van"><%- inp(`achter.uren.${i}.van`, u.van, 'class="ink center" inputmode="numeric" placeholder="08:00" data-van') %></td>
-            <td data-label="Tot"><%- inp(`achter.uren.${i}.tot`, u.tot, 'class="ink center" inputmode="numeric" placeholder="12:00" data-tot') %></td>
+            <td data-label="Monteur"><span class="oud-wrap"><%- inp(`achter.uren.${i}.naam`, u.naam) %><% if (u.van || u.tot) { %><input type="hidden" name="d[achter][uren][<%= i %>][van]" value="<%= u.van %>" data-van><input type="hidden" name="d[achter][uren][<%= i %>][tot]" value="<%= u.tot %>" data-tot><span class="oud-tag" title="Van en tot (oud vak)"><%= u.van || '?' %>–<%= u.tot || '?' %></span><% } %></span></td>
             <td data-label="Uren"><%- inp(`achter.uren.${i}.uren`, u.uren, 'class="ink center" inputmode="decimal" data-uren-n') %></td>
             <td data-label="Tarief"><%- inp(`achter.uren.${i}.tarief`, u.tarief, 'class="ink right" inputmode="decimal" data-uren-tarief') %></td>
             <td data-label="Bedrag"><%- inp(`achter.uren.${i}.bedrag`, u.bedrag, 'class="ink right" inputmode="decimal" data-uren-bedrag') %></td>
@@ -263,7 +269,7 @@
         <label class="wom-field"><span class="wom-lbl">Werkopdracht nr.</span><input class="ink red-nr-modern" name="nummer" value="<%= fmtNr(nummer) %>" inputmode="numeric" required placeholder="nr." aria-label="Werkopdrachtnummer" autocomplete="off"></label>
         <label class="wom-field"><span class="wom-lbl">Tijd</span><%- inp('tijd', d.tijd, 'class="ink tijd-in" inputmode="numeric" maxlength="5" placeholder="08:30" title="Tijd van de afspraak (optioneel)" aria-label="Tijd van de afspraak"') %></label>
         <label class="wom-field"><span class="wom-lbl">Datum</span><input class="ink" type="date" name="datum_invoer" value="<%= datumInvoer %>" required title="Datum van de werkopdracht"></label>
-        <%- field('Datum gereed', inp('datum_gereed', d.datum_gereed, 'type="date"')) %>
+        <%- field('Datum gereed', inp('datum_gereed', d.datum_gereed, 'type="date" title="Wanneer de auto klaar moet zijn"')) %>
         <%- field('Monteur', inp('monteur', d.monteur), 'wom-span-2') %>
       </div>
     </section>
@@ -277,7 +283,7 @@
       <div class="wom-card-head"><h2>Kosten en factuur</h2></div>
       <dl class="wom-sums" aria-live="polite">
         <div><dt>Materiaal</dt><dd data-wom-total-mat>—</dd></div>
-        <div><dt>Advies (uitvoeren)</dt><dd data-wom-total-adv>—</dd></div>
+        <div><dt>Advies</dt><dd data-wom-total-adv>—</dd></div>
       </dl>
       <div class="wom-cols wom-cols-3">
         <%- field('Uren', inp('totaal_uren', d.totaal_uren, 'class="ink center" inputmode="decimal"')) %>

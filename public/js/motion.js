@@ -111,7 +111,7 @@
   document.addEventListener('submit', (e) => {
     const form = e.target; const btn = e.submitter;
     setTimeout(() => {
-      if (e.defaultPrevented || !btn || !btn.matches('.btn, .seen-toggle') || form.method === 'dialog') return;
+      if (e.defaultPrevented || !btn || !btn.matches('.btn') || form.method === 'dialog') return;
       if (form.matches('[data-no-busy]') || form.target === '_blank') return;
       btn._busyT = setTimeout(() => busy(btn, true), 150); // snelle pagina's: geen geflits
     }, 0);
@@ -135,7 +135,7 @@
     const delen = list(r.delen, r.delenMeer, (p) => `${p.aantal ? `<b>${esc(p.aantal)}×</b> ` : ''}${p.nr ? `<span class="wp-nr">${esc(p.nr)}</span> ` : ''}${esc(p.omschrijving)}`);
     const notes = list(r.notities, r.notitiesMeer, esc);
     const foot = [r.monteur && `Monteur: ${esc(r.monteur)}`, r.km && `${esc(r.km)} km`, r.documenten && `${r.documenten} document${r.documenten === 1 ? '' : 'en'}`,
-      r.bekeken && `Bekeken door ${esc(r.bekeken.door || 'onbekend')}`, r.apkAfgemeld && 'APK afgemeld'].filter(Boolean).join(' · ');
+      r.apkAfgemeld && 'APK afgemeld'].filter(Boolean).join(' · ');
     peek.innerHTML = `<div class="wp-head"><b>${esc(r.nummer)}</b> <span class="status-badge status-${esc(r.status)}">${esc(r.statusLabel)}</span>
       <span class="wp-who">${esc([r.kenteken, r.naam, r.auto].filter(Boolean).join(' · '))}</span>
       <span class="wp-date">${esc(dmy(r.datum))}${r.tijd ? ' ' + esc(r.tijd) : ''}</span></div>`

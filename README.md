@@ -51,6 +51,8 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   werkopdracht aan een verborgen klant (`plate_key = ''`) en staat hij rood in de lijsten tot het kenteken is ingevuld.
   Blauwe/rode/zwarte pen per letter (`d.inkt`: `veldnaam:b12r5z3`; `public/js/pen.js` legt over een vak met meer kleuren een laagje).
   `d.inkt_rood` is de oude opslag (heel vak rood) en blijft gelezen worden.
+  **Nieuwe afspraak** (`orders.setVervolg`, kolommen `vervolg_*`): blijft open, nieuwe werkopdracht op dat kenteken verwijst ernaar. `klaar_at` = de dag van klaar melden;
+  `datum_gereed` is alleen planning. Onderste onderdelenregel = olietype (`orders.isOilRow`).
   **Klaar melden** (`public/js/order-finish.js`): bij een APK eerst de uitslag (goed/af, ook afgedwongen op de server: `apkUitslagError`),
   daarna optioneel de gewerkte uren (`achter.uren`). Werk dat eerder begon en vandaag klaar is, staat ook op vandaag (`eerderKlaar`).
   Datumkleuren in het formulier: `public/js/order-colors.js`; in de lijsten: `dateSigns()`.

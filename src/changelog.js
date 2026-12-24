@@ -5,6 +5,19 @@
  */
 module.exports = [
   {
+    version: '1.87.0', date: '2026-12-24', title: 'Nieuwe afspraak, lijntjes en een rustiger formulier',
+    items: [
+      'Nieuw bij Klaar melden: "Nieuwe afspraak maken". De werkopdracht blijft open, en wie later een nieuwe werkopdracht op dat kenteken maakt, wordt eerst naar de eerdere verwezen.',
+      'Datum gereed is alleen nog de planning. Een auto is pas klaar als u hem klaar meldt: tot die tijd blijft hij in de daglijst staan, ook als Datum gereed al voorbij is.',
+      '"Bekeken" en "nog niet bekeken" zijn weg; dat werd niet gebruikt.',
+      'Uren: de vakken Van en Tot zijn weg en de andere vakken zijn breder. "2 1/2" wordt nu goed gelezen als 2,5 uur.',
+      'APK-advies: de vakken uitvoeren, niet uitvoeren en nieuwe afspraak zijn weg. Wat er bij oude werkopdrachten was ingevuld, blijft klein zichtbaar.',
+      'Gekleurde lijntjes links in de lijsten laten zien wat er speelt. Het rode lijntje (geen kenteken) knippert.',
+      'De onderste regel van de onderdelen is voor het olietype, met suggesties. In het moderne formulier staat het bij Motorolie.',
+      'Een prijs per stuk met een a ("2 × a12,40") laat klein het bedrag van de regel zien. Op de telefoon kunt u de a nu ook typen.',
+    ],
+  },
+  {
     version: '1.86.0', date: '2026-12-24', title: 'Klaar melden, kleuren en drie pennen',
     items: [
       'Klaar melden vraagt bij een APK eerst de uitslag: goedgekeurd en afgemeld, of afgekeurd. Zonder uitslag kan de werkopdracht niet klaar.',

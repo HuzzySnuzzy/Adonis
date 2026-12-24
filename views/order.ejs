@@ -72,18 +72,6 @@
   </div>
   <div class="tb-sub">
     <div class="tb-status">
-      <% if (order) { %>
-        <form method="post" action="/werkopdracht/<%= order.id %>/bekeken" class="inline seen-form">
-          <input type="hidden" name="_csrf" value="<%= csrf %>">
-          <% if (order.bekeken_at) { %>
-            <input type="hidden" name="aan" value="0">
-            <button type="submit" class="seen-toggle is-on" title="Bekeken door <%= order.bekeken_by || 'onbekend' %> op <%= fmtDateTime(order.bekeken_at) %>. Klik om terug te zetten."><%- include('/partials/eye-icon') %> Bekeken · <%= order.bekeken_by || 'onbekend' %></button>
-          <% } else { %>
-            <input type="hidden" name="aan" value="1">
-            <button type="submit" class="seen-toggle" title="Laat collega's zien dat u deze auto hebt bekeken of eraan bent begonnen"><%- include('/partials/eye-icon') %> Markeren als bekeken</button>
-          <% } %>
-        </form>
-      <% } %>
       <button type="button" class="apk-chip-btn apk-<%= apkState %>" data-apk-chip data-afgemeld="<%= order && order.apk_afgemeld_at ? '1' : '0' %>"<%= apkOn ? '' : ' hidden' %>
         title="<%= order && order.apk_afgemeld_at ? 'Afgemeld door ' + (order.apk_afgemeld_by || 'onbekend') + ' op ' + fmtDateTime(order.apk_afgemeld_at) + '. ' : '' %>Klik om de APK-uitslag in te vullen of te wijzigen">
         <span class="apk-chip-dot" aria-hidden="true"></span><span data-apk-label><%= APK_LABEL[apkState] %></span></button>
@@ -129,6 +117,12 @@
         data-confirm="Gefactureerde werkopdracht heropenen? Hij komt weer bij facturatie te staan.">
     <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="status" value="klaar">
   </form>
+  <% if (order.vervolg_at && ['open', 'wacht'].includes(order.status)) { %>
+    <div class="status-bar status-bar-vervolg no-print">
+      <strong>Nieuwe afspraak<%= order.vervolg_datum ? ' op ' + fmtDate(order.vervolg_datum) : '' %></strong> · blijft open<%= order.vervolg_by ? ', door ' + order.vervolg_by : '' %>.<%= order.vervolg_tekst ? ' Nog te doen: ' + order.vervolg_tekst : '' %>
+      <% if (editable) { %><button type="button" class="btn btn-small" data-vervolg-edit data-datum="<%= order.vervolg_datum %>" data-tekst="<%= order.vervolg_tekst %>">Wijzigen</button><% } %>
+    </div>
+  <% } %>
   <% if (order.status === 'wacht') { %>
     <div class="status-bar status-bar-wacht no-print">
       <strong>Wacht op onderdelen</strong> · sinds <%= fmtDateTime(order.status_at) %><%= order.status_by_name ? ' (' + order.status_by_name + ')' : '' %>.
@@ -190,10 +184,10 @@
         <% d.onderdelen.forEach((p, i) => { %>
           <tr data-line>
             <td class="rownum"><%= i + 1 %></td>
-            <td><%- inp(`onderdelen.${i}.nr`, p.nr) %></td>
+            <td><%- inp(`onderdelen.${i}.nr`, p.nr, i === 21 ? 'data-olietype placeholder="Olietype" title="Olietype, bijv. Helar SP LL-03"' : '') %></td>
             <td><%- inp(`onderdelen.${i}.omschrijving`, p.omschrijving) %></td>
             <td><%- inp(`onderdelen.${i}.aantal`, p.aantal, 'class="ink center" data-qty') %></td>
-            <td><%- inp(`onderdelen.${i}.prijs`, p.prijs, 'class="ink right" inputmode="decimal" data-price') %></td>
+            <td class="price-cell"><%- inp(`onderdelen.${i}.prijs`, p.prijs, 'class="ink right" inputmode="decimal" data-price data-stuk') %><span class="line-sum no-print" data-line-sum></span></td>
           </tr>
         <% }) %>
         </tbody>
@@ -284,7 +278,7 @@
         <div class="cell"><span class="lbl" title="Datum invoer en tijd van de afspraak">Datum · tijd</span><span class="date-time"><% if (draft) { %><input class="ink<%= datumInvoer && draft.result.datum_bron !== 'gereed' ? '' : ' needs-check' %>" type="date" name="datum_invoer" value="<%= datumInvoer %>" required title="<%= draft.result.datum_bron === 'gereed' ? 'Overgenomen van Datum gereed – controleer' : 'Datum van de papieren werkopdracht' %>"><% } else if (order) { %><input class="ink" type="date" name="datum_invoer" value="<%= datumInvoer %>" required title="Datum van de werkopdracht (aan te passen)"><% } else { %><input class="ink" type="date" name="datum_invoer" value="<%= datumInvoer %>" required title="Datum van de werkopdracht (standaard vandaag; bijv. een afspraak later)"><% } %><%- inp('tijd', d.tijd, 'class="ink tijd-in" inputmode="numeric" maxlength="5" placeholder="tijd" title="Tijd van de afspraak (optioneel), bijv. 08:30" aria-label="Tijd van de afspraak"') %></span></div>
         <div class="cell"><span class="lbl">Naam</span><%- inp('naam', d.naam) %></div>
 
-        <div class="cell"><span class="lbl">Datum gereed</span><%- inp('datum_gereed', d.datum_gereed, 'type="date"') %></div>
+        <div class="cell"><span class="lbl">Datum gereed</span><%- inp('datum_gereed', d.datum_gereed, 'type="date" title="Wanneer de auto klaar moet zijn"') %></div>
         <div class="cell"><span class="lbl">Adres</span><%- inp('adres', d.adres) %></div>
 
         <div class="cell"><span class="lbl">Klantnr.</span><%- inp('klantnr', d.klantnr) %></div>

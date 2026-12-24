@@ -18,7 +18,7 @@
   let orderId = form.dataset.liveEdit === 'nieuw' ? null : form.dataset.liveEdit;
   let rev = Number(form.dataset.rev) || 0;
   let editable = !form.querySelector('fieldset:disabled');
-  const SKIP = /^(_csrf|versie|zonder_factuurnr|next_status|weergave|apk_uitslag)$/;
+  const SKIP = /^(_csrf|versie|zonder_factuurnr|next_status|weergave|apk_uitslag|vervolg|vervolg_datum|vervolg_tekst)$/;
   window.adonisOrderLive = true;
 
   /* ---------- velden lezen en schrijven ---------- */
@@ -381,7 +381,7 @@
     const next = btn && btn.name === 'next_status' ? btn.value : null;
     const ok = await flush();
     if (!ok && offline) return; // geen verbinding: wordt opgeslagen zodra die er weer is (zie de melding bovenaan)
-    if (next || !ok) {
+    if (next || !ok || form.querySelector('input[name=vervolg]')) { // nieuwe afspraak: ook echt versturen
       if (next) { const h = document.createElement('input'); h.type = 'hidden'; h.name = 'next_status'; h.value = next; form.append(h); }
       window.adonisLeaving = true;
       HTMLFormElement.prototype.submit.call(form);

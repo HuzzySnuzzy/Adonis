@@ -7,37 +7,35 @@
   const check = (name, on, label) =>
     `<label class="box"><input type="checkbox" name="d[achter]${name}" ${on ? 'checked' : ''}> ${label}</label>`;
   const k = a.keuring; const l = a.leenauto;
+  // Van/Tot en het besluit van de klant staan sinds 1.87 niet meer op het formulier. Wat er bij oude werkopdrachten
+  // al stond, blijft bewaard (verborgen veld) en is klein te lezen.
+  const BESLUIT = { uitvoeren: 'uitvoeren', niet: 'niet uitvoeren', afspraak: 'nieuwe afspraak' };
   const WHEEL = { lv: 'Linksvoor', la: 'Linksachter', rv: 'Rechtsvoor', ra: 'Rechtsachter', reserve: 'Reservewiel' };
 %>
 <section class="sheet back back2" aria-label="Achterkant werkopdracht">
   <div class="panel panel-left">
     <div class="back-head"><span class="wo-title small-title">Aantekeningen van de werkplaats / APK-advies</span><span class="red-nr mirror-nr"><%= fmtNr(nummer) %></span></div>
     <table class="grid advies" data-advies>
-      <colgroup><col class="c-chk"><col><col class="c-opt"><col class="c-opt"><col class="c-opt"><col class="c-kost"><col class="c-opt"><col class="c-opt"><col class="c-opt"></colgroup>
+      <colgroup><col class="c-chk"><col><col class="c-opt"><col class="c-opt"><col class="c-opt"><col class="c-kost"></colgroup>
       <thead><tr>
         <th class="center">✓</th><th>Omschrijving</th>
-        <th class="center vert">garan&shy;tie</th><th class="center vert">nood&shy;zaak</th><th class="center vert">geen nood&shy;zaak</th>
+        <th class="center vert">garantie</th><th class="center vert">noodzaak</th><th class="center vert">geen noodzaak</th>
         <th class="center small-th">kosten incl. montage en btw</th>
-        <th class="center vert">uit&shy;voeren</th><th class="center vert">niet uit&shy;voeren</th><th class="center vert">nieuwe afspraak</th>
       </tr></thead>
       <tbody>
       <% a.advies.forEach((r, i) => { %>
         <tr data-line>
           <td class="center"><label class="cellbox"><input type="checkbox" name="d[achter][advies][<%= i %>][check]" <%= r.check ? 'checked' : '' %> aria-label="Afgevinkt"><span></span></label></td>
-          <td><%- inp(`achter.advies.${i}.tekst`, r.tekst) %></td>
+          <td><span class="oud-wrap"><%- inp(`achter.advies.${i}.tekst`, r.tekst) %><% if (r.besluit) { %><input type="hidden" name="d[achter][advies][<%= i %>][besluit]" value="<%= r.besluit %>" data-besluit><span class="oud-tag" title="Besluit van de klant (oud vak)"><%= BESLUIT[r.besluit] %></span><% } %></span></td>
           <td class="center"><%- radio(`[advies][${i}][soort]`, 'garantie', r.soort, 'Garantie') %></td>
           <td class="center"><%- radio(`[advies][${i}][soort]`, 'noodzaak', r.soort, 'Noodzaak') %></td>
           <td class="center"><%- radio(`[advies][${i}][soort]`, 'geen', r.soort, 'Geen noodzaak') %></td>
           <td><%- inp(`achter.advies.${i}.kosten`, r.kosten, 'class="ink right" inputmode="decimal" data-advies-cost') %></td>
-          <td class="center"><%- radio(`[advies][${i}][besluit]`, 'uitvoeren', r.besluit, 'Uitvoeren') %></td>
-          <td class="center"><%- radio(`[advies][${i}][besluit]`, 'niet', r.besluit, 'Niet uitvoeren') %></td>
-          <td class="center"><%- radio(`[advies][${i}][besluit]`, 'afspraak', r.besluit, 'Nieuwe afspraak') %></td>
         </tr>
       <% }) %>
         <tr class="advies-total">
           <td colspan="5" class="right-label">Totaal uit te voeren werkzaamheden begroot €</td>
           <td><%- inp('achter.begroot', a.begroot, 'class="ink right" inputmode="decimal" data-advies-total') %></td>
-          <td colspan="3"></td>
         </tr>
       </tbody>
     </table>
@@ -46,15 +44,13 @@
   <div class="panel panel-right">
     <div class="back-head"><span class="wo-title small-title">Uren</span></div>
     <table class="grid uren" data-uren>
-      <colgroup><col class="c-dat"><col><col class="c-tijd2"><col class="c-tijd2"><col class="c-uren"><col class="c-tarief"><col class="c-bedrag"></colgroup>
-      <thead><tr><th>Datum</th><th>Naam</th><th class="center">Van</th><th class="center">Tot</th><th class="center">Totaal uren</th><th class="center">Uurtarief</th><th class="center">Bedrag</th></tr></thead>
+      <colgroup><col class="c-dat"><col><col class="c-uren"><col class="c-tarief"><col class="c-bedrag"></colgroup>
+      <thead><tr><th>Datum</th><th>Naam</th><th class="center">Totaal uren</th><th class="center">Uurtarief</th><th class="center">Bedrag</th></tr></thead>
       <tbody>
       <% a.uren.forEach((u, i) => { %>
         <tr data-uur>
           <td><%- inp(`achter.uren.${i}.datum`, u.datum, 'placeholder=""') %></td>
-          <td><%- inp(`achter.uren.${i}.naam`, u.naam) %></td>
-          <td><%- inp(`achter.uren.${i}.van`, u.van, 'class="ink center" inputmode="numeric" data-van') %></td>
-          <td><%- inp(`achter.uren.${i}.tot`, u.tot, 'class="ink center" inputmode="numeric" data-tot') %></td>
+          <td><span class="oud-wrap"><%- inp(`achter.uren.${i}.naam`, u.naam) %><% if (u.van || u.tot) { %><input type="hidden" name="d[achter][uren][<%= i %>][van]" value="<%= u.van %>" data-van><input type="hidden" name="d[achter][uren][<%= i %>][tot]" value="<%= u.tot %>" data-tot><span class="oud-tag" title="Van en tot (oud vak)"><%= u.van || '?' %>–<%= u.tot || '?' %></span><% } %></span></td>
           <td><%- inp(`achter.uren.${i}.uren`, u.uren, 'class="ink center" inputmode="decimal" data-uren-n') %></td>
           <td><%- inp(`achter.uren.${i}.tarief`, u.tarief, 'class="ink right" inputmode="decimal" data-uren-tarief') %></td>
           <td><%- inp(`achter.uren.${i}.bedrag`, u.bedrag, 'class="ink right" inputmode="decimal" data-uren-bedrag') %></td>

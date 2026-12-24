@@ -13,7 +13,6 @@
   // Welke hulpjes staan aan (Systeem → Automatisch invullen)? Zonder lijst (bijv. de import): alles.
   const AF = form.dataset.autofill ? form.dataset.autofill.split(' ') : ['rdw', 'klant', 'suggesties', 'waarschuwingen', 'rekenen'];
   const afOn = (k) => AF.includes(k);
-  if (!afOn('klant') && !afOn('suggesties') && !afOn('waarschuwingen')) return;
   const $ = (name) => form.querySelector(`[name="d[${name}]"]`);
   const plate = $('kenteken');
   const orderId = (document.getElementById('live-order') || {}).dataset?.id || '';
@@ -42,8 +41,30 @@
   form.before(bar);
   let info = null;
 
+  const vervolg = () => ((info && info.open) || []).filter((o) => o.vervolg);
+  const nr = (o) => String(o.nummer).padStart(4, '0');
+  const vervolgHtml = (o) => `Voor deze auto staat werkopdracht <a href="/werkopdracht/${o.id}"><b>${nr(o)}</b></a> van ${fmtDate(o.datum)} nog open: er zou een nieuwe afspraak komen${o.vervolg_datum ? ` op <b>${fmtDate(o.vervolg_datum)}</b>` : ''}.${o.vervolg_tekst ? ` Nog te doen: ${esc(o.vervolg_tekst)}` : ''}`;
+  /* Nieuwe werkopdracht op een kenteken met een nieuwe afspraak: eerst naar die eerdere werkopdracht verwijzen. */
+  const gevraagd = new Set();
+  function verwijs() {
+    if (orderId || !editable || /\/importeren\//.test(form.getAttribute('action') || '')) return;
+    const o = vervolg()[0];
+    if (!o || gevraagd.has(o.id) || document.querySelector('dialog[open]')) return;
+    gevraagd.add(o.id);
+    const d = document.createElement('dialog'); d.className = 'finish-dlg'; d.setAttribute('aria-labelledby', 'verwijs-title');
+    d.innerHTML = `<form method="dialog" class="finish-body"><h2 id="verwijs-title">Er loopt nog een werkopdracht</h2><p>${vervolgHtml(o)}</p>
+      <div class="finish-foot"><button class="btn" value="nieuw">Toch een nieuwe maken</button><span class="finish-gap"></span><button type="button" class="btn btn-primary" data-naar>Naar werkopdracht ${nr(o)}</button></div></form>`;
+    d.querySelector('[data-naar]').addEventListener('click', () => { window.adonisLeaving = true; location.href = `/werkopdracht/${o.id}`; });
+    d.addEventListener('close', () => d.remove());
+    document.body.append(d); d.showModal(); d.querySelector('[data-naar]').focus();
+  }
+
   function render() {
-    if (!afOn('waarschuwingen')) { bar.hidden = true; return; }
+    if (!afOn('waarschuwingen')) { // de verwijzing naar een nieuwe afspraak altijd
+      bar.hidden = !vervolg().length;
+      bar.innerHTML = vervolg().map((o) => `<p class="oa-vervolg">↻ ${vervolgHtml(o)}</p>`).join('');
+      return;
+    }
     const chips = []; const actions = []; const warns = warnings();
     if (info && info.found) {
       const c = info.customer || {};
@@ -63,9 +84,10 @@
     }
     const tyreSrc = tyreSource();
     if (editable && tyreSrc) actions.push(`<button type="button" class="btn btn-small" data-oa="tyres">Bandenmaten invullen (${esc(tyreSrc.label)})</button>`);
-    if (!chips.length && !warns.length) { bar.hidden = true; bar.innerHTML = ''; return; }
+    const vv = vervolg();
+    if (!chips.length && !warns.length && !vv.length) { bar.hidden = true; bar.innerHTML = ''; return; }
     bar.hidden = false;
-    bar.innerHTML = (chips.length ? `<div class="oa-chips">${chips.join('')}</div>` : '')
+    bar.innerHTML = vv.map((o) => `<p class="oa-vervolg">↻ ${vervolgHtml(o)}</p>`).join('') + (chips.length ? `<div class="oa-chips">${chips.join('')}</div>` : '')
       + (actions.length ? `<div class="oa-actions">${actions.join('')}</div>` : '')
       + (warns.length ? `<ul class="oa-warns">${warns.map((w) => `<li>⚠ ${w}</li>`).join('')}</ul>` : '');
   }
@@ -98,9 +120,10 @@
   function warnings() {
     const out = [];
     // Al een werkopdracht open voor deze auto? Dan is deze misschien dubbel aangemaakt.
-    if (info && info.open && info.open.length) {
-      const links = info.open.map((o) => `<a href="/werkopdracht/${o.id}">nr ${String(o.nummer).padStart(4, '0')}</a> (${fmtDate(o.datum)}${o.status === 'wacht' ? ', wacht op onderdelen' : ''})`).join(', ');
-      out.push(`Er staat al ${info.open.length === 1 ? 'een open werkopdracht' : info.open.length + ' open werkopdrachten'} voor deze auto: ${links}. Dubbel aangemaakt?`);
+    const dubbel = ((info && info.open) || []).filter((o) => !o.vervolg);
+    if (dubbel.length) {
+      const links = dubbel.map((o) => `<a href="/werkopdracht/${o.id}">nr ${String(o.nummer).padStart(4, '0')}</a> (${fmtDate(o.datum)}${o.status === 'wacht' ? ', wacht op onderdelen' : ''})`).join(', ');
+      out.push(`Er staat al ${dubbel.length === 1 ? 'een open werkopdracht' : dubbel.length + ' open werkopdrachten'} voor deze auto: ${links}. Dubbel aangemaakt?`);
     }
     const kmIn = kmOf(($('km_in') || {}).value); const kmUit = kmOf(($('km_uit') || {}).value);
     let kmBad = ''; let kmUitBad = '';
@@ -150,7 +173,7 @@
       setField($('apk_datum'), r.customer.apk);
     }
     if (fill && editable && afOn('waarschuwingen') && r.km && $('km_in') && !$('km_in').value) $('km_in').placeholder = `vorige: ${fmtKm(r.km.km)}`;
-    render();
+    render(); verwijs();
   }
   if (plate) {
     plate.addEventListener('change', () => lookup(true));
@@ -251,6 +274,10 @@
 
   function kindOf(el) {
     if (!el.name || el.disabled || el.readOnly) return null;
+    if (el.matches('[data-olietype]')) { // onderste regel: olietype, behalve als de lijst helemaal vol staat met onderdelen
+      const vol = ['nr', 'omschrijving'].some((k) => { const x = form.querySelector(`[name="d[onderdelen][20][${k}]"]`); return x && x.value.trim(); });
+      if (!vol) return 'olie';
+    }
     if (/^d(\[paginas\]\[\d+\])?\[onderdelen\]\[\d+\]\[(nr|omschrijving)\]$/.test(el.name)) return 'onderdeel';
     if (/^d(\[paginas\]\[\d+\])?\[werk_omschrijving\]$/.test(el.name)) return 'werk';
     if (/^d(\[paginas\]\[\d+\])?\[werk_regels\]\[\d+\]\[omschrijving\]$/.test(el.name)) return 'werk';
@@ -268,11 +295,11 @@
   function ask(e) {
     const el = e.target; const kind = kindOf(el);
     if (!kind || !e.isTrusted) return;
-    if (e.type === 'focusin' && kind !== 'monteur') return; // monteursnamen al tonen bij het aanklikken
+    if (e.type === 'focusin' && kind !== 'monteur' && kind !== 'olie') return; // monteursnamen al tonen bij het aanklikken
     const line = kind === 'werk' ? currentLine(el) : null;
     const q = (line ? line.text : el.value).replace(/^[-–•*\s]+/, '').trim();
     clearTimeout(timer);
-    if (q.length < (kind === 'monteur' ? 0 : 2)) return close();
+    if (q.length < (kind === 'monteur' || kind === 'olie' ? 0 : 2)) return close();
     timer = setTimeout(async () => {
       if (ctrl) ctrl.abort();
       ctrl = new AbortController();

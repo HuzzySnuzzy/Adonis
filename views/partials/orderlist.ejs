@@ -21,12 +21,19 @@
     </tr>
     <% } %>
     <% const rowCls = ['st-' + o.status, o.status === 'open' ? 'is-open' : o.status === 'wacht' ? 'is-wait' : '', (o.d.kenteken || o.c_kenteken) ? '' : 'no-plate', o.apk_afgemeld_at ? 'apk-af' : ''].filter(Boolean).join(' '); %>
+    <%
+      // Gekleurde lijntjes links: elke reden een eigen lijntje. Rood knipperend = geen kenteken.
+      const running = o.status === 'open' || o.status === 'wacht'; const tones = (o.signs || []).map((s) => s.tone); const lines = [];
+      if (!(o.d.kenteken || o.c_kenteken)) lines.push(['plate', 'Geen kenteken']);
+      if (tones.includes('bad') || (o.apkAf && o.status !== 'gefactureerd')) lines.push(['bad', 'Te laat, APK verlopen of afgekeurd']);
+      if (tones.includes('warn') || (o.isApk && !o.apkAf && !o.apk_afgemeld_at && !running)) lines.push(['warn', 'Bijna zover, of APK nog afmelden']);
+      if (o.vervolg_at && running) lines.push(['info', 'Nieuwe afspraak']);
+      if (o.status === 'wacht') lines.push(['wacht', 'Wacht op onderdelen']);
+    %>
     <tr data-href="/werkopdracht/<%= o.id %>"<%- rowCls ? ` class="${rowCls}"` : '' %>>
       <% const nNotes = noteCounts.get(o.id) || 0; %>
-      <td class="num"><a class="ordernr" href="/werkopdracht/<%= o.id %>"><%= fmtNr(o.nummer) %></a><% if (nNotes) { %> <span class="note-flag" title="<%= nNotes %> plaknotitie<%= nNotes === 1 ? '' : 's' %> op deze werkopdracht" aria-label="<%= nNotes %> plaknotities"></span><% } %></td>
+      <td class="num"><% if (lines.length) { %><span class="row-lines" title="<%= lines.map((l) => l[1]).join(' · ') %>"><% for (const l of lines) { %><i class="rl-<%= l[0] %>"></i><% } %></span><% } %><a class="ordernr" href="/werkopdracht/<%= o.id %>"><%= fmtNr(o.nummer) %></a><% if (nNotes) { %> <span class="note-flag" title="<%= nNotes %> plaknotitie<%= nNotes === 1 ? '' : 's' %> op deze werkopdracht" aria-label="<%= nNotes %> plaknotities"></span><% } %></td>
       <td><span class="status-badge status-<%= o.status %> in-list"><%= { open: 'Open', wacht: 'Wacht op onderdelen', klaar: 'Klaar', gefactureerd: 'Gefactureerd' }[o.status] || o.status %></span>
-        <% if (o.bekeken_at) { %><span class="seen-chip" title="Bekeken door <%= o.bekeken_by || 'onbekend' %> op <%= fmtDateTime(o.bekeken_at) %>"><%- include('/partials/eye-icon') %> <%= fmtSeen(o.bekeken_at) %></span>
-        <% } else if (o.status === 'open' || o.status === 'wacht') { %><span class="seen-chip seen-not" title="Nog niet bekeken door een monteur">nog niet bekeken</span><% } %>
         <% if (o.apk_afgemeld_at) { %><span class="apk-chip" title="APK afgemeld door <%= o.apk_afgemeld_by || 'onbekend' %> op <%= fmtDateTime(o.apk_afgemeld_at) %>">✓ APK afgemeld</span>
         <% } else if (o.apkAf) { %><span class="apk-chip apk-bad" title="De APK is afgekeurd">✕ APK afgekeurd</span>
         <% } else if (o.isApk && (o.status === 'klaar' || o.status === 'gefactureerd')) { %><span class="apk-chip apk-todo" title="Deze werkopdracht heeft een APK, maar die staat nog niet als afgemeld">APK nog afmelden</span><% } %>

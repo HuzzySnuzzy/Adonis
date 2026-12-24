@@ -83,6 +83,7 @@ function festiveToday() { // hooguit eens per minuut uitrekenen
 }
 // Versie in de links naar css/js: na een update (of herstart) haalt de browser meteen de nieuwe bestanden op.
 app.locals.assetVersion = `${buildinfo.version}-${STARTED}`;
+app.locals.isOilRow = orders.isOilRow;
 app.get('/static/*file', (req, res, next) => {
   const rel = [].concat(req.params.file).join('/');
   const type = MIME[path.extname(rel)];
@@ -256,18 +257,6 @@ app.locals.dayLabel = (iso) => {
   return cap(full);
 };
 app.locals.fmtDateTime = fmtDateTime;
-// "Bekeken": vandaag alleen de tijd, gisteren "gisteren 14:05", anders de datum.
-app.locals.fmtSeen = (sqlDate) => {
-  if (!sqlDate) return '';
-  const tz = process.env.APP_TIMEZONE || 'Europe/Amsterdam';
-  const d = new Date(sqlDate.replace(' ', 'T') + 'Z');
-  const day = (x) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(x);
-  const time = new Intl.DateTimeFormat('nl-NL', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(d);
-  const today = day(new Date()); const yest = day(new Date(Date.now() - 864e5));
-  if (day(d) === today) return time;
-  if (day(d) === yest) return 'gisteren ' + time;
-  return new Intl.DateTimeFormat('nl-NL', { timeZone: tz, day: 'numeric', month: 'short' }).format(d);
-};
 app.locals.FLUIDS = orders.FLUIDS;
 app.locals.TIRES = orders.TIRES;
 app.locals.WORK_LINES = orders.WORK_LINES;
@@ -617,7 +606,7 @@ app.get('/klant/:id/historie', (req, res) => {
     const k = d.achter && d.achter.keuring || {};
     return {
       id: o.id, nummer: o.nummer, status: o.status,
-      datum: d.datum_gereed || o.datum_invoer,
+      datum: o.klaar_at || o.datum_invoer,
       km: Number.isFinite(kmIn) && kmIn > 0 ? kmIn : null,
       werk: [...lines(d.werk_omschrijving), ...voor.flatMap((p) => lines(p.werk_omschrijving))],
       onderdelen: metOnderdelen ? [...parts(d.onderdelen), ...voor.flatMap((p) => parts(p.onderdelen))] : [],
@@ -795,28 +784,31 @@ app.get('/werkopdrachten', (req, res) => {
      FROM orders o JOIN customers c ON c.id = o.customer_id LEFT JOIN users su ON su.id = o.status_by`;
   // Tellers bij de knoppen vorige/volgende dag: nog open van eerder, en afspraken na deze dag.
   const nav = {
-    achterstand: db.prepare("SELECT COUNT(*) AS n FROM orders WHERE status = 'open' AND datum_invoer < ?").get(dag).n,
-    toekomst: db.prepare('SELECT COUNT(*) AS n FROM orders WHERE datum_invoer > ?').get(dag).n,
+    achterstand: db.prepare("SELECT COUNT(*) AS n FROM orders WHERE status = 'open' AND datum_invoer < ? AND vervolg_datum <= ?").get(dag, dag).n,
+    toekomst: db.prepare("SELECT COUNT(*) AS n FROM orders WHERE datum_invoer > ? OR (vervolg_datum > ? AND status IN ('open', 'wacht'))").get(dag, dag).n,
     prev: addDays(dag, -1), next: addDays(dag, 1),
   };
   if (weergave === 'dag') {
     // Open bovenaan, daarna wat klaar is (klaar voor facturatie en gefactureerd).
     // Op tijd van de afspraak (zonder tijd achteraan), dan op nummer.
-    // Volgorde (per gebruiker te kiezen): laatst bezig bovenaan (gewijzigd, bekeken of geopend), of op tijd van de afspraak.
+    // Volgorde (per gebruiker te kiezen): laatst bezig bovenaan (gewijzigd of geopend), of op tijd van de afspraak.
     if (['recent', 'tijd'].includes(req.query.volgorde) && req.query.volgorde !== req.user.prefs.wo_sort) req.user.prefs = auth.savePrefs(req.user.id, { wo_sort: req.query.volgorde });
     const sortRecent = (['recent', 'tijd'].includes(req.query.volgorde) ? req.query.volgorde : req.user.prefs.wo_sort || 'recent') === 'recent';
     const ORDER_DAY = sortRecent ? `${orders.ACTIVITY_SQL} DESC, o.nummer DESC`
       : "COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd'), o.nummer ASC";
     const rows = db.prepare(`${SEL} WHERE o.datum_invoer = ? ORDER BY ${ORDER_DAY}`).all(dag).map(withSummary);
     // Van eerdere dagen en op deze dag nog niet klaar (de auto staat er nog): onder de rest, op startdatum.
-    // Nog niet klaar = geen Datum gereed en Open/Wacht, of Datum gereed ná deze dag. Alleen t/m vandaag.
-    const GEREED = "COALESCE(json_extract(o.data, '$.datum_gereed'), '')";
-    // Oude werkopdrachten (van vóór 7 december 2026, toen dit kwam) zonder Datum gereed niet: anders staat de hele oude achterstand er elke dag.
+    // Nog niet klaar = Open/Wacht, of pas ná deze dag klaar gemeld. Datum gereed telt hier niet mee: dat is alleen de planning.
+    // Met een nieuwe afspraak op een latere dag staat hij pas vanaf die dag weer in de lijst.
+    // Oude werkopdrachten (van vóór 7 december 2026, toen dit kwam) niet: anders staat de hele oude achterstand er elke dag.
     const eerder = dag <= today ? db.prepare(`${SEL} WHERE o.datum_invoer < ? AND (
-        (o.status IN ('open', 'wacht') AND ${GEREED} = '' AND o.datum_invoer >= '${CARRY_FROM}') OR (${GEREED} <> '' AND ${GEREED} > ?))
-      ORDER BY ${sortRecent ? `${orders.ACTIVITY_SQL} DESC, o.nummer DESC` : "o.datum_invoer ASC, COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd'), o.nummer ASC"} LIMIT 300`).all(dag, dag).map(withSummary) : [];
-    // Begonnen op een eerdere dag en op deze dag klaar (Datum gereed = deze dag): staat ook op deze dag, bij wat klaar is.
-    const eerderKlaar = dag <= today ? db.prepare(`${SEL} WHERE o.datum_invoer < ? AND ${GEREED} = ?
+        (o.status IN ('open', 'wacht') AND o.datum_invoer >= '${CARRY_FROM}' AND o.vervolg_datum <= ?) OR (o.status IN ('klaar', 'gefactureerd') AND o.klaar_at > ?)
+        OR (o.status IN ('open', 'wacht') AND o.vervolg_datum = ?))
+      ORDER BY ${sortRecent ? `${orders.ACTIVITY_SQL} DESC, o.nummer DESC` : "o.datum_invoer ASC, COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd'), o.nummer ASC"} LIMIT 300`).all(dag, dag, dag, dag).map(withSummary)
+      // Een dag in de toekomst: alleen werk van eerder dat die dag terugkomt (nieuwe afspraak).
+      : db.prepare(`${SEL} WHERE o.status IN ('open', 'wacht') AND o.datum_invoer < ? AND o.vervolg_datum = ? ORDER BY o.nummer`).all(dag, dag).map(withSummary);
+    // Begonnen op een eerdere dag en op deze dag klaar gemeld: staat ook op deze dag, bij wat klaar is.
+    const eerderKlaar = dag <= today ? db.prepare(`${SEL} WHERE o.datum_invoer < ? AND o.status IN ('klaar', 'gefactureerd') AND o.klaar_at = ?
       ORDER BY ${sortRecent ? `${orders.ACTIVITY_SQL} DESC, o.nummer DESC` : 'o.datum_invoer ASC, o.nummer ASC'} LIMIT 300`).all(dag, dag).map(withSummary) : [];
     const dagTitel = dag === today ? 'vandaag' : new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(dag + 'T00:00:00Z')).replace(/\./g, '');
     return res.render('orders', { ...base, title: `Werkopdrachten · ${dagTitel}`, nav, orders: rows, eerder, eerderKlaar, sortRecent,
@@ -827,8 +819,8 @@ app.get('/werkopdrachten', (req, res) => {
   if (weergave === 'achterstand' || weergave === 'toekomst') {
     const T = "COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd')";
     const rows = weergave === 'achterstand'
-      ? db.prepare(`${SEL} WHERE o.status = 'open' AND o.datum_invoer < ? ORDER BY o.datum_invoer ASC, ${T}, o.nummer ASC LIMIT 500`).all(dag)
-      : db.prepare(`${SEL} WHERE o.datum_invoer > ? ORDER BY o.datum_invoer ASC, ${T}, o.nummer ASC LIMIT 500`).all(dag);
+      ? db.prepare(`${SEL} WHERE o.status = 'open' AND o.datum_invoer < ? AND o.vervolg_datum <= ? ORDER BY o.datum_invoer ASC, ${T}, o.nummer ASC LIMIT 500`).all(dag, dag)
+      : db.prepare(`${SEL} WHERE o.datum_invoer > ? OR (o.vervolg_datum > ? AND o.status IN ('open', 'wacht')) ORDER BY o.datum_invoer ASC, ${T}, o.nummer ASC LIMIT 500`).all(dag, dag);
     // Bij "nog open van eerder": wat op onderdelen wacht apart (staat niet in de teller, er kan nu niet aan worden gewerkt).
     const wachtRows = weergave === 'achterstand'
       ? db.prepare(`${SEL} WHERE o.status = 'wacht' AND o.datum_invoer < ? ORDER BY o.status_at ASC, o.nummer ASC LIMIT 500`).all(dag).map(withSummary) : [];
@@ -878,18 +870,18 @@ app.get('/werkopdrachten', (req, res) => {
     ...base, title: status === 'klaar' ? 'Facturatie' : 'Werkopdrachten', searchParts: sq ? sq.parts : [], nav, orders: rows.map(withSummary),
   });
 });
-const CARRY_FROM = '2026-12-07'; // werkopdrachten zonder Datum gereed die vanaf deze dag begonnen, blijven op de dag staan
+const CARRY_FROM = '2026-12-07'; // open werkopdrachten die vanaf deze dag begonnen, blijven op de dag staan
 function addDays(iso, n) { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
 /* ---------- dagblad: het werk van één dag op A4, om op te hangen in de werkplaats ---------- */
 app.get('/werkopdrachten/dagblad', (req, res) => {
   const today = orders.todayISO();
   const dag = orders.parseDate(req.query.dag) || today;
-  const GEREED = "COALESCE(json_extract(o.data, '$.datum_gereed'), '')";
   const TIJD = "COALESCE(json_extract(o.data, '$.tijd'), '')";
   // Wat er die dag nog gedaan moet worden: Open en Wacht op onderdelen van die dag, plus (t/m vandaag) wat van eerder nog niet klaar is.
   const rows = db.prepare(`SELECT o.* FROM orders o WHERE o.status IN ('open', 'wacht') AND (o.datum_invoer = ?
-      OR (o.datum_invoer < ? AND ? <= ? AND ${GEREED} = '' AND o.datum_invoer >= '${CARRY_FROM}'))
-    ORDER BY o.datum_invoer = ? DESC, ${TIJD} = '', ${TIJD}, o.datum_invoer, o.nummer`).all(dag, dag, dag, today, dag).map(withSummary)
+      OR (o.datum_invoer < ? AND ? <= ? AND o.datum_invoer >= '${CARRY_FROM}' AND o.vervolg_datum <= ?)
+      OR (o.datum_invoer < ? AND o.vervolg_datum = ?))
+    ORDER BY o.datum_invoer = ? DESC, ${TIJD} = '', ${TIJD}, o.datum_invoer, o.nummer`).all(dag, dag, dag, today, dag, dag, dag, dag).map(withSummary)
     .map((o) => ({ ...o, werk: String(o.d.werk_omschrijving || '').split('\n').map((l) => l.replace(/^[-–•\s]+/, '').trim()).filter(Boolean) }));
   const klaar = db.prepare("SELECT COUNT(*) AS n FROM orders WHERE datum_invoer = ? AND status IN ('klaar', 'gefactureerd')").get(dag).n;
   res.render('day-sheet', { title: `Dagblad · ${longDayLabel(dag)}`, dag, today, dagLabel: longDayLabel(dag), rows, klaar });
@@ -936,10 +928,12 @@ function dateSigns(row, data, car) {
     if (n < 0) out.push({ tone: 'bad', text: 'APK verlopen', title: `APK verlopen op ${fmtDate(car.apk)}` });
     else if (n <= 30) out.push({ tone: 'warn', text: n === 0 ? 'APK t/m vandaag' : `APK nog ${n} dag${n === 1 ? '' : 'en'}`, title: `APK geldig t/m ${fmtDate(car.apk)}` });
   }
-  if (data.datum_gereed) {
+  if (row.vervolg_at) {
+    out.push({ tone: 'info', text: 'Nieuwe afspraak' + (row.vervolg_datum ? ' ' + fmtDate(row.vervolg_datum).slice(0, 5) : ''), title: row.vervolg_tekst || 'Blijft open voor een nieuwe afspraak' });
+  } else if (data.datum_gereed) {
     const n = days(data.datum_gereed);
-    if (n < 0) out.push({ tone: 'bad', text: 'Te laat', title: `Datum gereed was ${fmtDate(data.datum_gereed)}` });
-    else if (n === 0) out.push({ tone: 'warn', text: 'Vandaag gereed', title: 'Datum gereed is vandaag' });
+    if (n < 0) out.push({ tone: 'bad', text: 'Te laat', title: `Had klaar moeten zijn op ${fmtDate(data.datum_gereed)}` });
+    else if (n === 0) out.push({ tone: 'warn', text: 'Moet vandaag klaar', title: 'Datum gereed is vandaag; nog niet klaar gemeld' });
   }
   return out;
 }
@@ -994,7 +988,7 @@ app.get('/werkopdracht/hulp', (req, res) => {
 });
 app.get('/werkopdracht/suggesties', (req, res) => {
   res.set('Cache-Control', 'no-store');
-  const kind = ['onderdeel', 'werk', 'bandmaat', 'bandmerk', 'klant', 'monteur'].includes(req.query.soort) ? req.query.soort : null;
+  const kind = ['onderdeel', 'werk', 'bandmaat', 'bandmerk', 'klant', 'monteur', 'olie'].includes(req.query.soort) ? req.query.soort : null;
   const af = autofill.state();
   if (!af.on.suggesties) return res.json({ items: [] }); // uitgezet bij Systeem → Automatisch invullen
   res.json({ items: kind ? assist.suggest(kind, String(req.query.q || ''), { stock: res.locals.feat.voorraad, eigen: af }) : [] });
@@ -1054,6 +1048,13 @@ function applyApkUitslag(req, data) {
   k.apk = true; k.goed = u === 'goed'; k.af = u === 'af';
   return u;
 }
+/* Nieuwe afspraak (gekozen bij het klaar melden): de werkopdracht blijft open. Geeft de tekst voor de melding, of ''. */
+function applyVervolg(req, id) {
+  if (req.body.vervolg !== '1' || req.body.next_status) return '';
+  const datum = orders.parseDate(req.body.vervolg_datum) || '';
+  orders.setVervolg(id, req.user, true, { datum, tekst: req.body.vervolg_tekst });
+  return ` Hij blijft open voor de nieuwe afspraak${datum ? ' op ' + fmtDate(datum) : ''}.`;
+}
 /** Klaar of gefactureerd melden kan bij een APK alleen met een uitslag (goedgekeurd of afgekeurd). */
 function apkUitslagError(data, next, fromStatus) {
   if (!['klaar', 'gefactureerd'].includes(next) || !['open', 'wacht'].includes(fromStatus)) return null;
@@ -1080,7 +1081,7 @@ app.post('/werkopdracht', (req, res) => {
   orders.logAction(id, req.user, 'aangemaakt');
   afterApkUitslag(id, req.user, uitslag);
   const next = req.body.next_status;
-  let msg = `Werkopdracht ${orders.fmtNr(nummer)} is opgeslagen.`;
+  let msg = `Werkopdracht ${orders.fmtNr(nummer)} is opgeslagen.` + applyVervolg(req, id);
   if (next) {
     orders.setStatus(id, next, req.user);
     msg = `Werkopdracht ${orders.fmtNr(nummer)} is opgeslagen en ${DONE_MSG[next]}.`;
@@ -1167,7 +1168,6 @@ app.get('/werkopdracht/:id/voorbeeld', (req, res) => {
     delen: delen.slice(0, 6), delenMeer: Math.max(0, delen.length - 6),
     notities: notities.slice(0, 4), notitiesMeer: Math.max(0, notities.length - 4),
     documenten: (nDocs && nDocs.n) || 0,
-    bekeken: order.bekeken_at ? { door: order.bekeken_by || '', op: order.bekeken_at } : null,
     apkAfgemeld: !!order.apk_afgemeld_at,
   });
 });
@@ -1178,17 +1178,6 @@ app.get('/werkopdracht/:id', (req, res) => {
   if (!req.get('X-Live-Refresh')) orders.touchOpened(order.id);
   renderOrder(res, { order, data: orders.parseOrderData(order.data), nummer: order.nummer });
 });
-// Bekeken (een monteur heeft de auto bekeken / is begonnen) aan of uit.
-app.post('/werkopdracht/:id/bekeken', (req, res) => {
-  const order = loadOrder(req.params.id);
-  if (!order) return res.redirect('/werkopdrachten');
-  const on = req.body.aan !== '0';
-  orders.setSeen(order.id, req.user, on);
-  announce(req, 'updated', { id: order.id, nummer: order.nummer, status: order.status });
-  if ((req.get('accept') || '').includes('application/json')) return res.json({ ok: true });
-  res.redirect(`/werkopdracht/${order.id}`);
-});
-
 app.post('/werkopdracht/:id/apk-afgemeld', (req, res) => {
   const order = loadOrder(req.params.id);
   if (!order) return res.redirect('/werkopdrachten');
@@ -1196,6 +1185,15 @@ app.post('/werkopdracht/:id/apk-afgemeld', (req, res) => {
   announce(req, 'updated', { id: order.id, nummer: order.nummer, status: order.status });
   if ((req.get('accept') || '').includes('application/json')) return res.json({ ok: true });
   res.redirect(`/werkopdracht/${order.id}`);
+});
+
+// Nieuwe afspraak wijzigen of weghalen (de werkopdracht blijft open).
+app.post('/werkopdracht/:id/vervolg', (req, res) => {
+  const order = loadOrder(req.params.id);
+  if (!order || !orders.canEdit(req.user, order) || !['open', 'wacht'].includes(order.status)) return res.status(400).json({ error: 'Deze werkopdracht is niet (meer) open.' });
+  orders.setVervolg(order.id, req.user, req.body.aan !== '0', { datum: orders.parseDate(req.body.datum) || '', tekst: req.body.tekst });
+  announce(req, 'updated', { id: order.id, nummer: order.nummer, status: order.status });
+  res.json({ ok: true });
 });
 
 app.post('/werkopdracht/:id', (req, res) => {
@@ -1227,7 +1225,7 @@ app.post('/werkopdracht/:id', (req, res) => {
   orders.saveOrder({ id: order.id, nummer, data, userId: req.user.id, datumInvoer: orders.parseDate(req.body.datum_invoer) || null });
   orders.logAction(order.id, req.user, 'gewijzigd');
   afterApkUitslag(order.id, req.user, uitslag);
-  let msg = `Werkopdracht ${orders.fmtNr(nummer)} is opgeslagen.`;
+  let msg = `Werkopdracht ${orders.fmtNr(nummer)} is opgeslagen.` + applyVervolg(req, order.id);
   if (next) {
     orders.setStatus(order.id, next, req.user);
     msg = next === 'klaar' ? `Werkopdracht ${orders.fmtNr(nummer)} is naar facturatie gestuurd.`

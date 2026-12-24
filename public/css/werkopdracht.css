@@ -74,6 +74,7 @@ table.grid th.center { text-align: center; }
 .c-partnr { width: 27%; }
 .c-qty { width: 62px; }
 .c-price { width: 104px; }
+.parts .c-price { width: 116px; }
 .c-liter { width: 64px; }
 .c-tire { width: 118px; }
 .c-prof { width: 112px; }
@@ -241,6 +242,8 @@ td.tread-warn { background: var(--tread-warn); }
 .order-fieldset:disabled .box input, .order-fieldset:disabled .janee label { cursor: default; }
 .status-bar { padding: .6rem 1rem; font-size: .92rem; border-bottom: 1px solid var(--border); text-align: center; }
 .status-bar-klaar { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+.status-bar-vervolg { background: color-mix(in srgb, #0a7ea4 11%, var(--surface)); border-color: color-mix(in srgb, #0a7ea4 35%, var(--border)); }
+.status-bar-vervolg .btn { margin-left: .6rem; }
 .status-bar-wacht { background: color-mix(in srgb, #7a5cff 12%, var(--surface)); border-color: color-mix(in srgb, #7a5cff 35%, var(--border)); }
 .head-grid .cell .date-time { display: flex; flex: 1 1 auto; gap: .3rem; align-items: center; min-width: 0; }
 .head-grid .cell .date-time input[type="date"] { flex: 1 1 auto; min-width: 0; font-size: .92em; }
@@ -318,8 +321,7 @@ table.grid td.center, table.grid th.center { text-align: center; }
 .cellbox input[type=radio] + span { border-radius: 50%; }
 .cellbox input:checked + span { background: var(--ink); border-color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--paper); }
 .cellbox input:focus-visible + span { outline: 2px dashed var(--ink); outline-offset: 2px; }
-table.grid.uren .c-dat { width: 92px; } table.grid.uren .c-tijd2 { width: 62px; } table.grid.uren .c-uren { width: 64px; }
-table.grid.uren .c-tarief { width: 72px; } table.grid.uren .c-bedrag { width: 84px; }
+table.grid.uren .c-dat { width: 116px; } table.grid.uren .c-tarief { width: 88px; } table.grid.uren .c-bedrag { width: 100px; }
 .back-blocks { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 12px; }
 table.grid.kv th { background: var(--form-grey-dark); }
 table.grid.kv td.rowlabel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -333,10 +335,13 @@ table.grid.kv td.unit { font-size: 12.5px; padding: 0 6px; color: var(--label); 
 .tpl-menu > summary { list-style: none; }
 .tpl-menu > summary::-webkit-details-marker { display: none; }
 .tpl-menu .nav-pop { min-width: 260px; top: calc(100% + 6px); }
-table.grid.advies .c-opt { width: 54px; }
-table.grid.advies .c-kost { width: 96px; }
-table.grid.advies th.vert { font-size: 10px; word-break: break-word; hyphens: auto; }
-table.grid.uren .c-uren { width: 78px; }
+table.grid.advies .c-opt { width: 64px; }
+table.grid.advies .c-kost { width: 112px; }
+table.grid.advies th.vert { font-size: 11px; }
+table.grid.uren .c-uren { width: 88px; }
+.oud-wrap { display: flex; align-items: center; min-width: 0; height: 100%; position: relative; }
+.oud-wrap > .ink { flex: 1 1 auto; min-width: 0; }
+.oud-tag { flex: 0 0 auto; margin: 0 5px; color: var(--muted); font: 11px/1.2 system-ui, sans-serif; white-space: nowrap; }
 table.grid.uren th { white-space: normal; line-height: 1.1; font-size: 12.5px; }
 .sign-row td.rowlabel { white-space: normal; line-height: 1.15; font-size: 12.5px; }
 table.grid.kv .sign-row td.rowlabel { white-space: normal; line-height: 1.15; font-size: 12.5px; padding: 2px 6px; }
@@ -408,8 +413,7 @@ table.grid.kv .sign-row td.rowlabel { white-space: normal; line-height: 1.15; fo
   margin-top: .45rem; padding-top: .4rem; border-top: 1px solid var(--border-soft, var(--border)); }
 .tb-sub .tb-status, .tb-sub .tb-tools { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; min-width: 0; }
 .tb-sub .tb-tools { margin-left: auto; }
-.tb-sub .seen-form { margin: 0; }
-.tb-sub .seen-toggle, .tb-sub .apk-chip-btn { min-height: 30px; font-family: inherit; font-size: .84rem; }
+.tb-sub .apk-chip-btn { min-height: 30px; font-family: inherit; font-size: .84rem; }
 .tb-sub .btn-small { min-height: 30px; }
 .tb-sub .co-bar { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; }
 .tb-sub .co-bar:not(:has(*:not(:empty))) { display: none; }
@@ -728,10 +732,15 @@ details.wom-fold:not([open]) { padding-bottom: 1rem; }
   color: #fff; background: var(--c); }
 .finish-opt-txt { display: flex; flex-direction: column; gap: .1rem; }
 .finish-opt-txt small { color: var(--muted); }
+.finish-opt.is-afspraak { --c: #0a7ea4; }
+.finish-opt.is-slim { margin-top: 1rem; padding-block: .55rem; }
+.finish-veld { display: flex; flex-direction: column; gap: .25rem; margin-bottom: .8rem; font-size: .85rem; color: var(--muted); }
+.finish-veld input, .finish-veld textarea { width: 100%; padding: .5rem .6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; }
+.finish-veld input { height: 2.6rem; max-width: 14rem; }
 .finish-foot { display: flex; align-items: center; gap: .5rem; margin-top: 1.1rem; flex-wrap: wrap; }
 .finish-gap { flex: 1; }
 .finish-uren { display: grid; gap: .5rem; margin-bottom: .4rem; }
-.finish-uur { display: grid; grid-template-columns: 9.5rem minmax(8rem, 1fr) 5rem 5rem 4.5rem 2rem; gap: .45rem; align-items: end;
+.finish-uur { display: grid; grid-template-columns: 10rem minmax(8rem, 1fr) 7rem 2rem; gap: .45rem; align-items: end;
   padding: .55rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
 .finish-uur label { display: flex; flex-direction: column; gap: .2rem; font-size: .74rem; color: var(--muted); min-width: 0; }
 .finish-uur input { height: 2.3rem; width: 100%; min-width: 0; padding: .45rem .5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: .92rem; }
@@ -741,11 +750,8 @@ details.wom-fold:not([open]) { padding-bottom: 1rem; }
 .finish-uren .finish-uur:only-child .finish-x { visibility: hidden; }
 .finish-total { margin: .5rem 0 0; font-weight: 600; min-height: 1.2em; }
 @media (max-width: 640px) {
-  .finish-uur { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .finish-uur label { grid-column: span 2; }
-  .finish-uur label:first-child { grid-column: 1 / span 5; }
-  .finish-uur label.wide { grid-column: 1 / -1; }
-  .finish-uur .finish-x { grid-column: 6; grid-row: 1; justify-self: end; }
+  .finish-uur { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 2rem; }
+  .finish-uur label.wide { grid-column: 1 / -1; grid-row: 2; }
   .finish-foot .btn { flex: 1 1 auto; justify-content: center; }
   .finish-gap { display: none; }
 }
@@ -765,10 +771,7 @@ details.wom-fold:not([open]) { padding-bottom: 1rem; }
   .cell[data-tone] input[type=date] { min-width: 8.1rem; padding-right: 2px; }
   .wom .tone-hint { margin: 0 0 0 .3rem; font-size: 10px; line-height: 14px; vertical-align: 1px; }
   .wom-field[data-tone] .wom-lbl { white-space: nowrap; }
-  /* Klant akkoord of niet, en de APK-uitslag: het vakje kleurt mee */
-  .sheet tr[data-line]:has(input[value="uitvoeren"]:checked) { background: color-mix(in srgb, #1e8e3e 13%, transparent); }
-  .sheet tr[data-line]:has(input[value="niet"]:checked) { background: color-mix(in srgb, #d3322d 12%, transparent); }
-  .sheet tr[data-line]:has(input[value="afspraak"]:checked) { background: color-mix(in srgb, #e08a00 14%, transparent); }
+  /* APK-uitslag: het vakje kleurt mee */
   .sheet label.box:has([name="d[achter][keuring][goed]"]:checked), .sheet label.box:has([name="d[achter][keuring][af]"]:checked) { font-weight: 700; border-radius: 4px; padding-inline: 5px; }
   .sheet label.box:has([name="d[achter][keuring][goed]"]:checked) { background: color-mix(in srgb, #1e8e3e 25%, transparent); }
   .sheet label.box:has([name="d[achter][keuring][af]"]:checked) { background: color-mix(in srgb, #d3322d 25%, transparent); }
@@ -803,3 +806,11 @@ details.wom-fold:not([open]) { padding-bottom: 1rem; }
   .wom-chip input[name="d[achter][keuring][goed]"]:checked + span { background: color-mix(in srgb, #1e8e3e 16%, var(--surface)); border-color: #1e8e3e; color: color-mix(in srgb, #1e8e3e 80%, var(--text)); }
   .wom-chip input[name="d[achter][keuring][af]"]:checked + span { background: color-mix(in srgb, #d3322d 14%, var(--surface)); border-color: #d3322d; color: color-mix(in srgb, #d3322d 85%, var(--text)); }
 }
+
+/* Verwijzing naar een eerdere werkopdracht met een nieuwe afspraak */
+.oa-vervolg { margin: 0; padding: .45rem .7rem; border-radius: 8px; background: color-mix(in srgb, #0a7ea4 12%, var(--surface)); }
+
+/* Regeltotaal ("2 × a12,40") klein links in het prijsvak, en het olietype */
+.price-cell { position: relative; }
+.line-sum { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); color: var(--muted); font: 10.5px/1 system-ui, sans-serif; pointer-events: none; }
+.wom-oil-in { display: flex; gap: .4rem; }

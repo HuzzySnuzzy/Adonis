@@ -32,7 +32,8 @@
     let adv = 0;
     wom.querySelectorAll('[data-advies] tr[data-line]').forEach((tr) => {
       const v = num(tr.querySelector('[data-advies-cost]').value);
-      if (!isNaN(v) && tr.querySelector('input[value="uitvoeren"]:checked')) adv += v;
+      const b = tr.querySelector('[data-besluit]');
+      if (!isNaN(v) && !(b && b.value === 'niet')) adv += v;
     });
     const m = wom.querySelector('[data-wom-total-mat]'); if (m) m.textContent = mat ? euro.format(mat) : '—';
     const a = wom.querySelector('[data-wom-total-adv]'); if (a) a.textContent = adv ? euro.format(adv) : '—';

@@ -55,7 +55,7 @@
         <% if (eerder.length) { %><a class="btn" href="/werkopdrachten/dagblad?dag=<%= dag %>">Dagblad afdrukken</a><% } %></div>
     <% } else { %>
       <nav class="day-sort small" aria-label="Volgorde">Volgorde:
-        <a href="?<%= dag === today ? 'weergave=dag' : 'dag=' + dag %>&volgorde=recent" class="<%= sortRecent ? 'active' : '' %>" title="Wat het laatst is gewijzigd, bekeken of geopend, bovenaan">Laatst bezig</a>
+        <a href="?<%= dag === today ? 'weergave=dag' : 'dag=' + dag %>&volgorde=recent" class="<%= sortRecent ? 'active' : '' %>" title="Wat het laatst is gewijzigd of geopend, bovenaan">Laatst bezig</a>
         <a href="?<%= dag === today ? 'weergave=dag' : 'dag=' + dag %>&volgorde=tijd" class="<%= sortRecent ? '' : 'active' %>" title="Op tijd van de afspraak">Tijd</a>
         <a class="day-print" href="/werkopdrachten/dagblad?dag=<%= dag %>" title="Het werk van deze dag op A4, om op te hangen in de werkplaats">Dagblad afdrukken</a></nav>
       <section class="day-sec" aria-label="Open">
@@ -79,8 +79,8 @@
     <% } %>
     <% if (eerder.length) { %>
       <section class="day-sec day-carry" aria-label="Van eerdere dagen">
-        <h3 class="day-h"><%= dag === today ? 'Van eerdere dagen, nog niet klaar' : 'Van eerdere dagen, op deze dag nog niet klaar' %> <span class="count"><%= eerder.length %></span></h3>
-        <p class="muted small day-carry-help">Staat er nog (geen Datum gereed). Ze blijven elke dag hier staan tot u ze klaar meldt of Datum gereed invult.<%= sortRecent ? ' Laatst bezig bovenaan.' : ' Op begindatum.' %></p>
+        <h3 class="day-h"><%= dag > today ? 'Van eerder, met een nieuwe afspraak op deze dag' : dag === today ? 'Van eerdere dagen, nog niet klaar' : 'Van eerdere dagen, op deze dag nog niet klaar' %> <span class="count"><%= eerder.length %></span></h3>
+        <p class="muted small day-carry-help"<%= dag > today ? ' hidden' : '' %>>Ze blijven elke dag hier staan tot u ze klaar meldt.<%= sortRecent ? ' Laatst bezig bovenaan.' : ' Op begindatum.' %></p>
         <%- include('/partials/orderlist', { orders: eerder, showPlate: true, groupByDate: !sortRecent }) %>
       </section>
     <% } %>

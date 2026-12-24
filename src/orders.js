@@ -3,6 +3,13 @@
 const { db, plateKey } = require('./db');
 
 const PART_ROWS = 22;
+const OIL_ROW = PART_ROWS - 1; // onderste regel van de onderdelen: daar schrijven de monteurs het olietype
+/** Staat op de onderste regel het olietype (en niet een gewoon onderdeel)? Leeg telt ook, zolang er nog plek is. */
+function isOilRow(parts) {
+  const has = (p) => !!(p && (p.nr || p.omschrijving || p.aantal || p.prijs));
+  const last = (parts || [])[OIL_ROW];
+  return !(last && (last.aantal || last.prijs)) && !has((parts || [])[OIL_ROW - 1]);
+}
 const WORK_LINES = 19;
 const UREN_ROWS = 6;
 const ADVIES_ROWS = 16;
@@ -310,27 +317,47 @@ const CUSTOMER_STATUS = { '': 'Actief', weg: 'Inactief', genegeerd: 'Geen herinn
   if (!cols.includes('anon_at')) db.exec('ALTER TABLE customers ADD COLUMN anon_at TEXT'); // geanonimiseerd (Systeem → Privacy)
   // Kleur van de auto zelf aangepast (bijv. overgespoten of gewrapt): gaat voor de kleur volgens de RDW.
   if (!cols.includes('kleur_eigen')) db.exec("ALTER TABLE customers ADD COLUMN kleur_eigen TEXT NOT NULL DEFAULT ''");
-  // Werkopdracht: "Bekeken" door een monteur (met tijd), en wanneer hij voor het laatst is geopend.
+  // Werkopdracht: wanneer hij voor het laatst is geopend. (bekeken_* wordt sinds 1.87 niet meer gebruikt.)
   const oc = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
   if (!oc.includes('bekeken_at')) db.exec('ALTER TABLE orders ADD COLUMN bekeken_at TEXT');
   if (!oc.includes('bekeken_by')) db.exec("ALTER TABLE orders ADD COLUMN bekeken_by TEXT NOT NULL DEFAULT ''");
   if (!oc.includes('apk_afgemeld_at')) db.exec('ALTER TABLE orders ADD COLUMN apk_afgemeld_at TEXT');
   if (!oc.includes('apk_afgemeld_by')) db.exec("ALTER TABLE orders ADD COLUMN apk_afgemeld_by TEXT NOT NULL DEFAULT ''");
   if (!oc.includes('geopend_at')) db.exec('ALTER TABLE orders ADD COLUMN geopend_at TEXT');
+  // Nieuwe afspraak: de werkopdracht blijft open en een nieuwe werkopdracht op dit kenteken verwijst ernaar.
+  if (!oc.includes('vervolg_at')) db.exec('ALTER TABLE orders ADD COLUMN vervolg_at TEXT');
+  if (!oc.includes('vervolg_by')) db.exec("ALTER TABLE orders ADD COLUMN vervolg_by TEXT NOT NULL DEFAULT ''");
+  if (!oc.includes('vervolg_datum')) db.exec("ALTER TABLE orders ADD COLUMN vervolg_datum TEXT NOT NULL DEFAULT ''");
+  // De dag waarop hij echt klaar is gemeld (Datum gereed is alleen de geplande datum). Bestaande werkopdrachten: uit het logboek.
+  if (!oc.includes('klaar_at')) {
+    db.exec("ALTER TABLE orders ADD COLUMN klaar_at TEXT NOT NULL DEFAULT ''");
+    const dag = (utc) => new Intl.DateTimeFormat('sv-SE', { timeZone: process.env.APP_TIMEZONE || 'Europe/Amsterdam' }).format(new Date(utc.replace(' ', 'T') + 'Z'));
+    const set = db.prepare('UPDATE orders SET klaar_at = ? WHERE id = ?');
+    db.exec('BEGIN');
+    for (const o of db.prepare(`SELECT id, datum_invoer, status_at, CASE WHEN json_valid(data) THEN json_extract(data, '$.datum_gereed') END AS gereed,
+        (SELECT MAX(created_at) FROM order_log l WHERE l.order_id = orders.id AND l.action IN ('naar facturatie gestuurd', 'direct gefactureerd (afgerond)')) AS gelogd
+        FROM orders WHERE status IN ('klaar', 'gefactureerd')`).all()) {
+      const op = o.gelogd || o.status_at; let d = '';
+      try { d = op ? dag(op) : ''; } catch { /* onleesbaar */ }
+      set.run((o.gelogd && d) || o.gereed || d || o.datum_invoer || '', o.id);
+    }
+    db.exec('COMMIT');
+  }
+  if (!oc.includes('vervolg_tekst')) db.exec("ALTER TABLE orders ADD COLUMN vervolg_tekst TEXT NOT NULL DEFAULT ''");
   if (!cols.includes('kleur_eigen_by')) db.exec("ALTER TABLE customers ADD COLUMN kleur_eigen_by TEXT NOT NULL DEFAULT ''");
   if (!cols.includes('kleur_eigen_at')) db.exec('ALTER TABLE customers ADD COLUMN kleur_eigen_at TEXT');
-}
-/** "Bekeken" aan- of uitzetten (wie en wanneer). */
-function setSeen(orderId, user, on) {
-  db.prepare("UPDATE orders SET bekeken_at = CASE WHEN ? THEN datetime('now') ELSE NULL END, bekeken_by = ? WHERE id = ?")
-    .run(on ? 1 : 0, on && user ? user.name : '', orderId);
-  logAction(orderId, user, on ? 'bekeken' : 'bekeken teruggezet');
 }
 /** APK afgemeld bij de RDW (aan/uit), met wie en wanneer. */
 function setApkAfgemeld(orderId, user, on) {
   db.prepare("UPDATE orders SET apk_afgemeld_at = CASE WHEN ? THEN datetime('now') ELSE NULL END, apk_afgemeld_by = ? WHERE id = ?")
     .run(on ? 1 : 0, on && user ? user.name : '', orderId);
   logAction(orderId, user, on ? 'APK afgemeld' : 'APK afgemeld teruggezet');
+}
+/** Nieuwe afspraak voor het vervolg (aan/uit), met eventueel de datum en wat er nog moet gebeuren. */
+function setVervolg(orderId, user, on, { datum = '', tekst = '' } = {}) {
+  db.prepare("UPDATE orders SET vervolg_at = CASE WHEN ? THEN datetime('now') ELSE NULL END, vervolg_by = ?, vervolg_datum = ?, vervolg_tekst = ? WHERE id = ?")
+    .run(on ? 1 : 0, on && user ? user.name : '', on ? datum || '' : '', on ? String(tekst || '').trim().slice(0, 500) : '', orderId);
+  logAction(orderId, user, on ? `nieuwe afspraak${datum ? ' op ' + datum.split('-').reverse().join('-') : ''} (blijft open)` : 'nieuwe afspraak weggehaald');
 }
 /** Hoort er een APK bij deze werkopdracht (vinkje APK/afmeldkosten/keuring, of "APK" in de werkzaamheden)? */
 function isApkOrder(data) {
@@ -342,8 +369,8 @@ function isApkOrder(data) {
 function touchOpened(orderId) {
   db.prepare("UPDATE orders SET geopend_at = datetime('now') WHERE id = ? AND (geopend_at IS NULL OR geopend_at < datetime('now', '-1 minute'))").run(orderId);
 }
-/** SQL: laatste activiteit (gewijzigd, bekeken of geopend). */
-const ACTIVITY_SQL = "MAX(o.updated_at, COALESCE(o.bekeken_at, ''), COALESCE(o.geopend_at, ''))";
+/** SQL: laatste activiteit (gewijzigd of geopend). */
+const ACTIVITY_SQL = "MAX(o.updated_at, COALESCE(o.geopend_at, ''))";
 /* Autokleuren waaruit een monteur kan kiezen (zelfde namen als de RDW). */
 const CAR_COLOURS = ['Zwart', 'Grijs', 'Zilver', 'Wit', 'Blauw', 'Rood', 'Groen', 'Geel', 'Oranje', 'Bruin', 'Beige', 'Crème', 'Paars', 'Roze', 'Brons', 'Goud'];
 /** Kleur aanpassen ('' = weer volgens de RDW). */
@@ -387,8 +414,10 @@ function setStatus(orderId, status, user) {
   const prev = (db.prepare('SELECT status FROM orders WHERE id = ?').get(orderId) || {}).status;
   db.prepare("UPDATE orders SET status = ?, status_at = datetime('now'), status_by = ?, updated_at = datetime('now') WHERE id = ?")
     .run(status, user.id, orderId);
-  // Klaar gemeld (of gefactureerd): Datum gereed wordt vandaag, tenzij die al is ingevuld.
+  if (status === 'open' || status === 'wacht') db.prepare("UPDATE orders SET klaar_at = '' WHERE id = ?").run(orderId);
+  // Klaar gemeld (of gefactureerd): de dag onthouden. Datum gereed wordt ook vandaag, tenzij die al is ingevuld.
   if ((status === 'klaar' || status === 'gefactureerd') && !['klaar', 'gefactureerd'].includes(prev)) {
+    db.prepare("UPDATE orders SET klaar_at = ?, vervolg_at = NULL, vervolg_by = '', vervolg_datum = '', vervolg_tekst = '' WHERE id = ?").run(todayISO(), orderId);
     const row = db.prepare('SELECT nummer, data FROM orders WHERE id = ?').get(orderId);
     let d = null;
     try { d = JSON.parse(row.data); } catch { /* laat staan */ }
@@ -625,9 +654,9 @@ function diffFields(before, after) {
 }
 
 module.exports = {
-  workRows, WORK_COLS, fmtNr, CUSTOMER_STATUS, setCustomerStatus, CAR_COLOURS, setCarColour, setSeen, setApkAfgemeld, isApkOrder, touchOpened, ACTIVITY_SQL,
+  workRows, WORK_COLS, fmtNr, CUSTOMER_STATUS, setCustomerStatus, CAR_COLOURS, setCarColour, setApkAfgemeld, setVervolg, isApkOrder, touchOpened, ACTIVITY_SQL,
   formFields, applyPatch, diffFields,
-  PART_ROWS, WORK_LINES, FLUIDS, TIRES, CUSTOMER_FIELDS, PAGE_TYPES, MAX_PAGES, emptyPage, UREN_ROWS, ADVIES_ROWS, migrateBack,
+  PART_ROWS, OIL_ROW, isOilRow, WORK_LINES, FLUIDS, TIRES, CUSTOMER_FIELDS, PAGE_TYPES, MAX_PAGES, emptyPage, UREN_ROWS, ADVIES_ROWS, migrateBack,
   emptyOrderData, normalizeOrderData, parseOrderData, flattenText, parseTime,
   nextOrderNumber, saveOrder, deleteOrder, todayISO, parseDate, updateCustomer, refreshCustomer,
   STATUSES, canEdit, allowedTransitions, setStatus, logAction, history, statusCounts,

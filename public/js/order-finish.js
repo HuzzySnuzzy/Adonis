@@ -63,6 +63,34 @@
   const steps = (n, total) => total > 1 ? `<ol class="finish-steps" aria-label="Stap ${n} van ${total}">${Array.from({ length: total }, (_, i) => `<li class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}"></li>`).join('')}</ol>` : '';
   const plate = () => { const k = (f('d[kenteken]') || {}).value || form.dataset.kenteken || ''; return k ? `<span class="finish-plate">${esc(k)}</span>` : ''; };
 
+  /* Nog niet klaar, maar er komt een nieuwe afspraak: knop in elke stap. */
+  const NIEUW = { afspraak: true };
+  const AFSPRAAK = (slim = '') => `<button type="button" class="finish-opt is-afspraak${slim}" data-afspraak>
+        <span class="finish-opt-ic" aria-hidden="true">↻</span>
+        <span class="finish-opt-txt"><b>Nieuwe afspraak maken</b><small>Nog niet klaar: de werkopdracht blijft open</small></span></button>`;
+  /** Stap nieuwe afspraak. Geeft { datum, tekst }, 'weg' (afspraak weghalen) of null (terug). */
+  function askAfspraak({ datum = '', tekst = '', bestaat = false } = {}) {
+    const n = new Date(); const min = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+    return show(`
+      <form method="dialog" class="finish-body">
+        <h2 id="finish-title">Nieuwe afspraak ${plate()}</h2>
+        <p class="muted">De werkopdracht blijft open. Maakt iemand later een nieuwe werkopdracht op dit kenteken, dan verwijst ADONIS naar deze.</p>
+        <label class="finish-veld"><span>Datum (als die al bekend is)</span><input type="date" data-a="datum" min="${min}" value="${esc(datum)}"></label>
+        <label class="finish-veld"><span>Wat moet er nog gebeuren? (niet verplicht)</span><textarea data-a="tekst" rows="2" maxlength="500">${esc(tekst)}</textarea></label>
+        <div class="finish-foot">
+          <button type="button" class="btn" data-terug>${bestaat ? 'Annuleren' : 'Terug'}</button>
+          <span class="finish-gap"></span>
+          ${bestaat ? '<button type="button" class="btn btn-ghost" data-weg>Afspraak weghalen</button>' : ''}
+          <button type="submit" class="btn btn-primary">${bestaat ? 'Opslaan' : 'Opslaan en open laten'}</button>
+        </div>
+      </form>`, (d) => {
+      d.querySelector('[data-terug]').addEventListener('click', () => close(null));
+      const weg = d.querySelector('[data-weg]'); if (weg) weg.addEventListener('click', () => close('weg'));
+      d.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); close({ datum: d.querySelector('[data-a=datum]').value, tekst: d.querySelector('[data-a=tekst]').value.trim() }); });
+      d.querySelector('[data-a=datum]').focus();
+    });
+  }
+
   /** Stap APK. Geeft 'goed', 'af', '' (nog geen uitslag; alleen vanuit de APK-knop) of null (terug). */
   function askApk({ n = 1, total = 1, standalone = false } = {}) {
     const cur = uitslag();
@@ -78,12 +106,14 @@
         <div class="finish-opts">
           ${opt('goed', 'is-goed', 'Goedgekeurd en afgemeld', 'De APK is goedgekeurd en bij de RDW afgemeld' + (afgemeld ? ' (staat al op afgemeld)' : ''))}
           ${opt('af', 'is-af', 'Afgekeurd', 'De auto is afgekeurd; niet afgemeld')}
+          ${standalone ? '' : AFSPRAAK()}
         </div>
         <div class="finish-foot">
           <button type="button" class="btn" data-terug>${standalone ? 'Annuleren' : 'Terug'}</button>
           ${standalone && cur ? '<button type="button" class="btn btn-ghost" data-v="">Uitslag wissen</button>' : ''}
         </div>
       </form>`, (d) => {
+      const na = d.querySelector('[data-afspraak]'); if (na) na.addEventListener('click', () => close(NIEUW));
       d.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => close(b.dataset.v)));
       d.querySelector('[data-terug]').addEventListener('click', () => close(null));
       (d.querySelector('.finish-opt.is-current') || d.querySelector('.finish-opt')).focus();
@@ -91,7 +121,7 @@
   }
 
   /* Uren: de rijen op de achterkant (d[achter][uren][i][...]). */
-  const UREN = ['datum', 'naam', 'van', 'tot', 'uren'];
+  const UREN = ['datum', 'naam', 'uren'];
   const urenRows = () => {
     const out = [];
     for (let i = 0; i < 40; i++) {
@@ -101,16 +131,14 @@
     }
     return out;
   };
-  const num = (v) => { const n = parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? NaN : n; };
+  const num = (v) => window.adonisHours(v); // ook "2 1/2" (order.js)
   const nl = (n) => n.toLocaleString('nl-NL', { maximumFractionDigits: 2 });
-  const t2h = (v) => { const m = /^(\d{1,2})[:.]?(\d{2})$/.exec(String(v || '').trim()); return m ? Number(m[1]) + Number(m[2]) / 60 : NaN; };
-  const fmtTime = (v) => { const m = /^(\d{1,2})[:.]?(\d{2})$/.exec(String(v || '').trim()); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? `${m[1].padStart(2, '0')}:${m[2]}` : String(v || '').trim(); };
   const today = () => { const d = new Date(); return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`; };
   const isoToNl = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('-') : iso;
   const nlToIso = (v) => { const m = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(String(v || '').trim()); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
 
   /** Stap uren. Geeft een lijst nieuwe regels ([] = overslaan) of null (terug). */
-  function askHours({ n = 1, total = 1, label = 'Klaar melden' } = {}) {
+  function askHours({ n = 1, total = 1, label = 'Klaar melden', start = [] } = {}) {
     const rows = urenRows();
     const filled = rows.filter((r) => UREN.some((k) => r[k].trim()));
     const free = rows.length - filled.length;
@@ -120,9 +148,7 @@
     const rowHtml = (r = {}) => `<div class="finish-uur" data-row>
         <label><span>Datum</span><input type="date" data-k="datum" value="${esc(nlToIso(r.datum || today()))}"></label>
         <label class="wide"><span>Monteur</span><input type="text" data-k="naam" value="${esc(r.naam || monteur)}" list="finish-names" autocomplete="off"></label>
-        <label><span>Van</span><input type="text" data-k="van" inputmode="numeric" placeholder="08:00" maxlength="5"></label>
-        <label><span>Tot</span><input type="text" data-k="tot" inputmode="numeric" placeholder="12:30" maxlength="5"></label>
-        <label><span>Uren</span><input type="text" data-k="uren" inputmode="decimal" placeholder="0"></label>
+        <label><span>Uren</span><input type="text" data-k="uren" value="${esc(r.uren || '')}" placeholder="bijv. 1,5" maxlength="12"></label>
         <button type="button" class="finish-x" data-del title="Regel weghalen" aria-label="Regel weghalen">×</button>
       </div>`;
     return show(`
@@ -131,9 +157,10 @@
         <h2 id="finish-title">Gewerkte uren ${plate()}</h2>
         <p class="muted">Hoeveel uur is er aan gewerkt? Niet verplicht, maar wel handig. ${filled.length ? `Al ingevuld op de werkopdracht: <b>${nl(already)} uur</b> (${filled.length} regel${filled.length === 1 ? '' : 's'}).` : ''}</p>
         <datalist id="finish-names">${names.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
-        <div class="finish-uren" data-rows>${free > 0 ? rowHtml() : ''}</div>
+        <div class="finish-uren" data-rows>${free > 0 ? (start.length ? start : [{}]).map((r) => rowHtml(r)).join('') : ''}</div>
         ${free > 0 ? `<button type="button" class="btn btn-small btn-ghost" data-add${free < 2 ? ' hidden' : ''}>+ Nog een regel</button>` : '<p class="muted small">Alle regels voor uren op de werkopdracht zijn al gebruikt.</p>'}
         <p class="finish-total" data-total></p>
+        ${AFSPRAAK(' is-slim')}
         <div class="finish-foot">
           <button type="button" class="btn" data-terug>Terug</button>
           <span class="finish-gap"></span>
@@ -146,34 +173,27 @@
       const read = () => [...box.querySelectorAll('[data-row]')].map((el) => {
         const r = {}; el.querySelectorAll('[data-k]').forEach((i) => { r[i.dataset.k] = i.value.trim(); }); return r;
       });
-      const calc = (el) => {
-        const van = t2h(el.querySelector('[data-k=van]').value); const tot = t2h(el.querySelector('[data-k=tot]').value);
-        const u = el.querySelector('[data-k=uren]');
-        const h = !isNaN(van) && !isNaN(tot) && tot > van ? Math.round((tot - van) * 4) / 4 : NaN;
-        u.placeholder = isNaN(h) ? '0' : nl(h);
-      };
       const sum = () => {
-        let s = 0; box.querySelectorAll('[data-row]').forEach((el) => { const u = el.querySelector('[data-k=uren]'); const v = num(u.value || (u.placeholder !== '0' ? u.placeholder : '')); if (!isNaN(v)) s += v; });
+        let s = 0; box.querySelectorAll('[data-k=uren]').forEach((u) => { const v = num(u.value); u.setCustomValidity(u.value.trim() && isNaN(v) ? 'Vul een aantal uren in, bijv. 1,5 of 2 1/2.' : ''); if (!isNaN(v)) s += v; });
         total.textContent = s ? `Samen ${nl(s)} uur${already ? ` · met wat er al stond ${nl(s + already)} uur` : ''}` : '';
-        return s;
       };
-      box.addEventListener('input', (e) => { const el = e.target.closest('[data-row]'); if (el) calc(el); sum(); });
-      box.addEventListener('change', (e) => { if (e.target.dataset.k === 'van' || e.target.dataset.k === 'tot') e.target.value = fmtTime(e.target.value); });
+      box.addEventListener('input', sum);
       box.addEventListener('click', (e) => { const x = e.target.closest('[data-del]'); if (x) { x.closest('[data-row]').remove(); sum(); upd(); } });
       const add = d.querySelector('[data-add]');
       const upd = () => { if (add) add.hidden = box.querySelectorAll('[data-row]').length >= free; };
-      if (add) add.addEventListener('click', () => { box.insertAdjacentHTML('beforeend', rowHtml()); upd(); box.lastElementChild.querySelector('[data-k=van]').focus(); });
+      if (add) add.addEventListener('click', () => { box.insertAdjacentHTML('beforeend', rowHtml()); upd(); box.lastElementChild.querySelector('[data-k=uren]').focus(); });
       d.querySelector('[data-terug]').addEventListener('click', () => close(null));
+      // Datum als dd-mm-jjjj; alleen regels met uren tellen.
+      const lees = () => read().map((r) => ({ ...r, datum: isoToNl(r.datum) })).filter((r) => r.uren);
       d.querySelector('[data-skip]').addEventListener('click', () => close([]));
+      d.querySelector('[data-afspraak]').addEventListener('click', () => close({ ...NIEUW, list: lees() }));
       d.querySelector('form').addEventListener('submit', (e) => {
         e.preventDefault();
-        const out = read().map((r, i) => {
-          const el = box.querySelectorAll('[data-row]')[i]; const ph = el.querySelector('[data-k=uren]').placeholder;
-          return { ...r, van: fmtTime(r.van), tot: fmtTime(r.tot), uren: r.uren || (ph !== '0' ? ph : ''), datum: isoToNl(r.datum) };
-        }).filter((r) => r.van || r.tot || r.uren);
+        const out = lees();
         close(out);
       });
-      const first = box.querySelector('[data-k=van]'); if (first) first.focus(); else d.querySelector('[data-ok]').focus();
+      upd(); sum();
+      const first = box.querySelector('[data-k=uren]'); if (first) first.focus(); else d.querySelector('[data-ok]').focus();
     });
   }
 
@@ -205,29 +225,52 @@
     const btn = e.submitter;
     if (!btn || btn.name !== 'next_status' || !['klaar', 'gefactureerd'].includes(btn.value) || !['open', 'wacht'].includes(status)) return;
     e.preventDefault(); e.stopImmediatePropagation();
+    for (const n of ['vervolg', 'vervolg_datum', 'vervolg_tekst']) { const x = form.querySelector(`input[name=${n}]`); if (x) x.remove(); }
     const apk = isApk();
     const total = apk ? 2 : 1;
     const label = btn.value === 'klaar' ? 'Klaar voor facturatie' : 'Gefactureerd afronden';
-    let step = apk ? 'apk' : 'uren';
-    let gekozen = '';
+    let step = apk ? 'apk' : 'uren'; let vorige = step;
+    let gekozen = ''; let list = []; let afspraak = null;
     for (;;) {
       if (step === 'apk') {
         const u = await askApk({ n: 1, total });
         if (!u) { hide(); return; }
+        if (u === NIEUW) { gekozen = ''; vorige = 'apk'; step = 'afspraak'; continue; }
         gekozen = u; setUitslag(u); step = 'uren';
+      } else if (step === 'uren') {
+        const r = await askHours({ n: total, total, label, start: list });
+        if (r === null) { if (apk) { step = 'apk'; continue; } hide(); return; }
+        if (r.afspraak) { list = r.list; vorige = 'uren'; step = 'afspraak'; continue; }
+        list = r; break;
       } else {
-        const list = await askHours({ n: total, total, label });
-        if (list === null) { if (apk) { step = 'apk'; continue; } hide(); return; }
-        writeHours(list);
+        afspraak = await askAfspraak();
+        if (!afspraak) { step = vorige; continue; }
         break;
       }
     }
+    writeHours(list);
     hide();
-    let h = form.querySelector('input[name=apk_uitslag]');
-    if (gekozen) { if (!h) { h = document.createElement('input'); h.type = 'hidden'; h.name = 'apk_uitslag'; form.append(h); } h.value = gekozen; }
+    const put = (name, value) => { let h = form.querySelector(`input[name=${name}]`); if (!h) { h = document.createElement('input'); h.type = 'hidden'; h.name = name; form.append(h); } h.value = value; };
+    if (gekozen) put('apk_uitslag', gekozen);
+    if (afspraak) { put('vervolg', '1'); put('vervolg_datum', afspraak.datum); put('vervolg_tekst', afspraak.tekst); }
     passing = true;
-    try { form.requestSubmit(btn); } finally { passing = false; }
+    // Nieuwe afspraak: gewoon opslaan (zonder statusknop), de werkopdracht blijft open.
+    try { if (afspraak) form.requestSubmit(); else form.requestSubmit(btn); } finally { passing = false; }
   }, true);
+
+  /* ---------- nieuwe afspraak wijzigen of weghalen (balk bovenaan) ---------- */
+  const vb = document.querySelector('[data-vervolg-edit]');
+  if (vb) vb.addEventListener('click', async () => {
+    const r = await askAfspraak({ datum: vb.dataset.datum, tekst: vb.dataset.tekst, bestaat: true });
+    hide();
+    if (!r) return;
+    try {
+      const res = await fetch(`/werkopdracht/${liveId}/vervolg`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+        body: new URLSearchParams(r === 'weg' ? { _csrf: csrf, aan: '0' } : { _csrf: csrf, aan: '1', datum: r.datum, tekst: r.tekst }) });
+      if (!res.ok) throw new Error();
+      location.reload();
+    } catch { window.alert('Dit lukte niet. Probeer het opnieuw.'); }
+  });
 
   /* ---------- de APK-knop bovenaan ---------- */
   window.adonisApk = {

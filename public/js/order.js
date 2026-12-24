@@ -49,17 +49,37 @@
     else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // "1.250" = duizend tweehonderdvijftig
     return parseFloat(s);
   }
+  /* Uren zoals ze worden opgeschreven: "2,5", "2 1/2", "2½", "1:30", "45 min". Geen getal: NaN. */
+  window.adonisHours = (v) => {
+    const s = String(v || '').trim().toLowerCase();
+    let m = /^(\d+)?\s*(?:([½¼¾])|(\d)\s*\/\s*(\d))\s*(?:u|uur)?$/.exec(s);
+    if (m && m[4] !== '0') return Number(m[1] || 0) + (m[2] ? { '½': 0.5, '¼': 0.25, '¾': 0.75 }[m[2]] : Number(m[3]) / Number(m[4]));
+    m = /^(\d{1,3}):([0-5]\d)$/.exec(s); if (m) return Number(m[1]) + Number(m[2]) / 60;
+    m = /^(\d{1,4})\s*min(?:uten)?\.?$/.exec(s); if (m) return Math.round(Number(m[1]) / 60 * 100) / 100;
+    return num(s);
+  };
   const euro = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' });
+  const dec = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Prijs per stuk wordt vaak met een a geschreven ("a12,40"). Bij meer dan één stuk daarom het gewone toetsenbord op de telefoon.
+  form.addEventListener('focusin', (e) => {
+    if (!e.target.matches('[data-stuk]')) return;
+    const q = e.target.closest('tr').querySelector('[data-qty]'); const n = q ? num(q.value) : NaN;
+    e.target.inputMode = (n > 1 || /[a-zà]/i.test(e.target.value)) ? 'text' : 'decimal';
+  });
   const totalsEl = document.getElementById('totals');
   function updateTotals() {
     let total = 0;
     form.querySelectorAll('[data-price]').forEach((p) => {
       const price = num(p.value);
+      const cell = p.parentElement.querySelector('[data-line-sum]'); if (cell) { cell.textContent = ''; cell.title = ''; }
       if (isNaN(price)) return;
       const q = p.closest('tr').querySelector('[data-qty]');
       let qty = q ? num(q.value) : 1;
       if (isNaN(qty) || qty === 0) qty = 1;
       total += price * qty;
+      // "2 × a12,40": klein links in het vak wat dat samen is (als er plek is).
+      const s = qty === 1 ? '' : '= ' + dec.format(price * qty);
+      if (cell && s.length + p.value.trim().length <= 16) { cell.textContent = s; cell.title = `${String(qty).replace('.', ',')} × ${euro.format(price)} per stuk`; }
     });
     if (totalsEl) totalsEl.textContent = total ? 'Totaal materiaal: ' + euro.format(total) : '';
   }
@@ -123,7 +143,7 @@
     const live = !!form.dataset.liveEdit;
     const keyNow = () => 'adonis-concept:' + new URL(form.action, location.href).pathname;
     const KEY = keyNow();
-    const SKIP = /^(_csrf|versie|zonder_factuurnr|nummer|weergave|apk_uitslag)$/; // nummer niet: dat kan intussen door een ander zijn gebruikt
+    const SKIP = /^(_csrf|versie|zonder_factuurnr|nummer|weergave|apk_uitslag|vervolg|vervolg_datum|vervolg_tekst)$/; // nummer niet: dat kan intussen door een ander zijn gebruikt
     const MAX_AGE = 7 * 24 * 3600 * 1000;
     const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* vol of geblokkeerd */ } };
@@ -203,11 +223,12 @@
     const t2h = (v) => { const m = /^(\d{1,2})[:.]?(\d{2})$/.exec(String(v || '').trim()); return m ? Number(m[1]) + Number(m[2]) / 60 : NaN; };
     const nl = (n, d = 2) => n.toLocaleString('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d });
     function uur(row) {
-      const van = t2h(row.querySelector('[data-van]').value); const tot = t2h(row.querySelector('[data-tot]').value);
+      // Van/Tot: alleen nog bij oude werkopdrachten (verborgen).
+      const van = t2h((row.querySelector('[data-van]') || {}).value); const tot = t2h((row.querySelector('[data-tot]') || {}).value);
       const uIn = row.querySelector('[data-uren-n]'); const tIn = row.querySelector('[data-uren-tarief]'); const bIn = row.querySelector('[data-uren-bedrag]');
       const h = !isNaN(van) && !isNaN(tot) && tot > van ? Math.round((tot - van) * 4) / 4 : NaN;
       uIn.placeholder = isNaN(h) ? '' : nl(h, h % 1 ? 2 : 0);
-      const hours = num(uIn.value || uIn.placeholder); const rate = num(tIn.value);
+      const hours = window.adonisHours(uIn.value || uIn.placeholder); const rate = num(tIn.value);
       bIn.placeholder = !isNaN(hours) && !isNaN(rate) ? nl(hours * rate) : '';
     }
     function begroot() {
@@ -215,7 +236,7 @@
       let sum = 0;
       form.querySelectorAll('[data-advies] tr[data-line]').forEach((tr) => {
         const v = num(tr.querySelector('[data-advies-cost]').value);
-        const niet = tr.querySelector('input[value="niet"]:checked');
+        const b = tr.querySelector('[data-besluit]'); const niet = b && b.value === 'niet';
         if (!isNaN(v) && !niet) sum += v;
       });
       total.placeholder = sum ? nl(sum) : '';

@@ -13,17 +13,23 @@ const txt = (v) => String(v ?? '').trim();
 const fold = (s) => txt(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /* ---------- index van alle werkopdrachten (opnieuw opgebouwd als er iets veranderde) ---------- */
-let cache = { stamp: null, parts: [], work: [], tyreSizes: [], tyreBrands: [], tarief: '' };
+let cache = { stamp: null, oils: [], parts: [], work: [], tyreSizes: [], tyreBrands: [], tarief: '' };
 function index() {
   const s = db.prepare('SELECT COUNT(*) AS n, MAX(updated_at) AS u FROM orders').get();
   const stamp = `${s.n}|${s.u}`;
   if (cache.stamp === stamp) return cache;
-  const parts = new Map(); const work = new Map(); const sizes = new Map(); const brands = new Map();
+  const parts = new Map(); const work = new Map(); const sizes = new Map(); const brands = new Map(); const oils = new Map();
   let tarief = ''; let tariefAt = '';
   for (const row of db.prepare('SELECT data, datum_invoer, updated_at FROM orders ORDER BY datum_invoer, id').iterate()) {
     let d; try { d = JSON.parse(row.data); } catch { continue; }
     const pages = (Array.isArray(d.paginas) ? d.paginas : []).filter((pg) => pg && pg.soort === 'voor');
-    for (const p of [...(d.onderdelen || []), ...pages.flatMap((pg) => pg.onderdelen || [])]) {
+    let list = d.onderdelen || [];
+    if (orders.isOilRow(list)) { // onderste regel: het olietype, geen onderdeel
+      const o = list[orders.OIL_ROW] || {}; const t = [txt(o.nr), txt(o.omschrijving)].filter(Boolean).join(' ');
+      if (t.length > 1) { const k = fold(t); const e = oils.get(k) || { text: t, n: 0 }; e.n++; e.text = t; oils.set(k, e); }
+      list = list.slice(0, orders.OIL_ROW);
+    }
+    for (const p of [...list, ...pages.flatMap((pg) => pg.onderdelen || [])]) {
       const nr = txt(p.nr); const oms = txt(p.omschrijving);
       if (!nr && !oms) continue;
       const key = (inv.numberKey(nr) || '') + '|' + fold(oms);
@@ -44,6 +50,7 @@ function index() {
   }
   cache = {
     stamp,
+    oils: [...oils.values()].sort((a, b) => b.n - a.n),
     parts: [...parts.values()].sort((a, b) => b.n - a.n),
     work: [...work.values()].sort((a, b) => b.n - a.n),
     tyreSizes: [...sizes.entries()].sort((a, b) => b[1] - a[1]).map(([t, n]) => ({ text: t, n })),
@@ -75,6 +82,7 @@ function suggest(kind, q, { stock = true, eigen = null } = {}) {
     return users.filter(hit).sort((a, b) => Number(!fold(a.name).startsWith(f)) - Number(!fold(b.name).startsWith(f)))
       .slice(0, 12).map((u) => ({ text: u.name.trim(), note: ROLE[u.role] || '' }));
   }
+  if (kind === 'olie') { const hit = matcher(q); return index().oils.filter((o) => !q || hit(o.text)).slice(0, 8).map((o) => ({ text: o.text, note: `${o.n}×` })); }
   if (q.length < 2) return [];
   const ok = matcher(q);
   const out = [];
@@ -143,7 +151,7 @@ function vehicle(kenteken, { exceptOrderId = null, tyres = true } = {}) {
       .all(c.id, exceptOrderId || 0);
     res.orders = rows.length;
     // Staat er al een werkopdracht open voor deze auto? (dubbel aangemaakt)
-    res.open = db.prepare("SELECT id, nummer, datum_invoer AS datum, status FROM orders WHERE customer_id = ? AND id <> ? AND status IN ('open', 'wacht') ORDER BY datum_invoer DESC, id DESC LIMIT 5")
+    res.open = db.prepare("SELECT id, nummer, datum_invoer AS datum, status, vervolg_at IS NOT NULL AS vervolg, vervolg_datum, vervolg_tekst FROM orders WHERE customer_id = ? AND id <> ? AND status IN ('open', 'wacht') ORDER BY vervolg_at IS NULL, datum_invoer DESC, id DESC LIMIT 5")
       .all(c.id, exceptOrderId || 0);
     if (rows.length) {
       const last = rows[0];
