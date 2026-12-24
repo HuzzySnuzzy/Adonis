@@ -29,6 +29,7 @@ const carimage = require('./carimage');
 const backup = require('./backup');
 const registerInventory = require('./inventory-routes');
 const features = require('./features');
+const clock = require('./clock');
 const assist = require('./order-assist');
 const trash = require('./trash');
 const templates = require('./templates');
@@ -365,6 +366,8 @@ app.use((req, res, next) => {
   res.locals.feat = on;
   // Monteurs: kort menu en meteen de auto's van vandaag. Ze zien wel alle werkopdrachten, ook die van collega's.
   res.locals.monteur = req.user.role === 'monteur';
+  res.locals.klok = clock.status(req.user); // knop om in en uit te klokken (null = staat uit)
+  res.locals.klokOverzicht = !!req.user.is_admin && clock.inGebruik();
   res.locals.newAction = features.newAction(on);
   res.locals.newActions = features.newActions(on);
   if (features.allowed(req.path, on)) return next();
@@ -946,6 +949,7 @@ function dateSigns(row, data, car) {
 /* ---------- werkopdracht formulier ---------- */
 /* Soort werkopdrachtformulier (Systeem → Werkopdracht, eigenaar): 'auto' (modern op de telefoon, klassiek op de pc en op
  * papier), 'klassiek' (altijd zoals het papieren formulier) of 'modern' (altijd voor het scherm).
+ * Wie zelf wisselt (onder Meer) houdt die keuze: apart voor de telefoon en de pc (voorkeuren wo_tel en wo_pc).
  * ?weergave=klassiek|modern kiest het voor één keer (bijv. om het papieren formulier af te drukken). */
 const WO_LAYOUTS = { auto: 'Automatisch', klassiek: 'Klassiek', modern: 'Modern' };
 function woLayoutSetting() { const v = require('./settings').get('werkopdracht-formulier', 'auto'); return WO_LAYOUTS[v] ? v : 'auto'; }
@@ -959,9 +963,9 @@ function woLayout(req) {
   if (req && req.method === 'POST' && req.body && req.body.d) return req.body.weergave === 'modern' ? 'modern' : 'klassiek';
   const q = String((req && req.query && req.query.weergave) || '');
   if (q === 'klassiek' || q === 'modern') return q;
-  const v = woLayoutSetting();
-  return v === 'auto' ? (isPhone(req) ? 'modern' : 'klassiek') : v;
+  return (req && req.user && req.user.prefs[isPhone(req) ? 'wo_tel' : 'wo_pc']) || woLayoutDefault(req);
 }
+function woLayoutDefault(req) { const v = woLayoutSetting(); return v === 'auto' ? (isPhone(req) ? 'modern' : 'klassiek') : v; }
 function kennisFor(order, data) {
   const c = order && order.customer_id ? db.prepare('SELECT * FROM customers WHERE id = ?').get(order.customer_id)
     : data && plateKey(data.kenteken || '') ? db.prepare('SELECT * FROM customers WHERE plate_key = ?').get(plateKey(data.kenteken)) : null;
@@ -1197,6 +1201,12 @@ app.get('/werkopdracht/:id/voorbeeld', (req, res) => {
   });
 });
 
+// Zelf een ander formulier kiezen: onthouden voor dit soort apparaat. Kiest iemand de standaard, dan volgt hij die weer.
+app.get('/werkopdracht/:id/formulier/:soort', (req, res) => {
+  const v = req.params.soort;
+  if (v === 'klassiek' || v === 'modern') auth.savePrefs(req.user.id, { [isPhone(req) ? 'wo_tel' : 'wo_pc']: v === woLayoutDefault(req) ? '' : v });
+  res.redirect('/werkopdracht/' + encodeURIComponent(req.params.id));
+});
 app.get('/werkopdracht/:id', (req, res) => {
   const order = loadOrder(req.params.id);
   if (!order) return res.status(404).render('error', { title: 'Niet gevonden', message: 'Deze werkopdracht bestaat niet.' });
@@ -1476,6 +1486,7 @@ require('./quick-note-routes')(app, { flash });
 registerInventory(app, { flash, wrap });
 require('./portal-routes')(app, { flash, wrap });
 require('./notes')(app);
+require('./clock-routes')(app, { flash });
 require('./car-knowledge-routes')(app, { flash });
 require('./ai-routes')(app, { flash, wrap });
 
@@ -1623,6 +1634,7 @@ app.post('/instellingen', (req, res) => {
     carimg: [].concat(req.body.carimg || []).includes('on') ? 'on' : 'off',
     partimg: [].concat(req.body.partimg || []).includes('on') ? 'on' : 'off',
     desktop: [].concat(req.body.desktop || []).includes('on') ? 'on' : 'off',
+    klok: [].concat(req.body.klok || []).includes('on') ? 'on' : 'off',
     feest: [].concat(req.body.feest || []).includes('on') ? 'on' : 'off',
     links: req.body.links,
     layout: req.body.layout,
@@ -2039,6 +2051,15 @@ app.post('/gebruikers/:id/eenvoudig', auth.requireAdmin, (req, res) => {
   const on = req.body.simple === 'on';
   auth.savePrefs(target.id, on ? { simple: 'on', start: '/start' } : { simple: 'off' });
   flash(req, 'ok', `Eenvoudige weergave staat ${on ? 'aan' : 'uit'} voor ${target.name}.${on ? ' Bij het inloggen opent het startscherm met grote knoppen.' : ''}`);
+  res.redirect('/gebruikers');
+});
+// In- en uitklokken aan/uit voor een gebruiker (kan de gebruiker ook zelf bij Instellingen).
+app.post('/gebruikers/:id/klok', auth.requireAdmin, (req, res) => {
+  const target = auth.findUserById(req.params.id);
+  if (!target) return res.redirect('/gebruikers');
+  const on = req.body.klok === 'on';
+  auth.savePrefs(target.id, { klok: on ? 'on' : 'off' });
+  flash(req, 'ok', on ? `${target.name} kan nu in- en uitklokken. De tijden staan bij Kloktijden.` : `In- en uitklokken staat uit voor ${target.name}. Eerdere tijden blijven bewaard.`);
   res.redirect('/gebruikers');
 });
 // AI-toegang aan/uit: Claude-functies kosten geld, dus de beheerder bepaalt wie ze mag starten.

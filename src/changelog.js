@@ -5,6 +5,16 @@
  */
 module.exports = [
   {
+    version: '1.91.0', date: '2026-12-24', title: 'Uw eigen formulier onthouden, en in- en uitklokken',
+    items: [
+      'Werkopdracht: wisselt u onder Meer naar de papieren of de moderne weergave, dan blijft dat zo. ADONIS onthoudt het per persoon, apart voor de telefoon en de pc. Monteurs hebben de wisselknop weer terug.',
+      'Nieuw: in- en uitklokken. Standaard uit; aan te zetten per persoon bij Gebruikers, of zelf bij Instellingen.',
+      'Inklokken met één tik op de klok bovenin, afgerond op een kwartier. Vergeten? Wie tussen 7:45 en 8:45 iets doet in ADONIS, wordt vanzelf ingeklokt (maandag t/m zaterdag).',
+      'Uitklokken met dezelfde knop, of vanzelf om 18:30. Dat laatste is te zien in het overzicht en met één klik op sluitingstijd te zetten (17:00, zaterdag 16:00).',
+      'Kloktijden: per week de uren per persoon, met totalen. Beheerders zien en verbeteren alles, anderen alleen hun eigen tijden.',
+    ],
+  },
+  {
     version: '1.90.0', date: '2026-12-24', title: 'Autokennis: naslag per auto',
     items: [
       'Nieuw onder Hulpmiddelen (monteurs: Meer): Autokennis. Een index per merk en model die zichzelf vult uit uw eigen werkopdrachten: welke olie en hoeveel liter, veelgebruikte onderdelen, wat er vaak gedaan is en wat er eerder is gevonden.',

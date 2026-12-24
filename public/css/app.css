@@ -3315,3 +3315,56 @@ html.in-window .hc { display: none !important; }
   .ak-grid { grid-template-columns: 1fr 1fr; }
 }
 .ak-form :is(select, textarea) { min-height: 2.6rem; padding: .5rem .65rem; font: inherit; color: var(--text); background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; }
+
+/* =====================================================================
+   In- en uitklokken (1.91): knop in de menubalk en het weekoverzicht
+   ===================================================================== */
+.klok-menu { position: relative; }
+.klok-btn { display: inline-flex; align-items: center; gap: .45rem; padding: .38rem .7rem; border: 1px solid color-mix(in srgb, var(--topbar-text) 45%, transparent); border-radius: var(--radius);
+  color: var(--topbar-text); font-weight: 600; font-size: .92rem; line-height: 1.2; white-space: nowrap; cursor: pointer; list-style: none; position: relative; transition: background .18s, border-color .18s; }
+.klok-btn::-webkit-details-marker { display: none; }
+.klok-btn:hover, .klok-menu[open] > .klok-btn { background: color-mix(in srgb, var(--topbar-text) 14%, transparent); }
+.klok-btn svg { flex: 0 0 auto; }
+.klok-dot { display: none; width: 9px; height: 9px; border-radius: 50%; background: #2fb36a; flex: 0 0 auto; }
+.klok-menu.is-in .klok-dot { display: block; }
+.klok-pop { min-width: 230px; padding: .75rem; gap: .55rem; }
+.klok-pop p, .klok-pop form { margin: 0; }
+.klok-stand { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .2rem .6rem; }
+.klok-pop .btn { display: block; width: 100%; text-align: center; }
+:root .nav-pop.klok-pop .btn-primary { background: var(--primary) !important; color: var(--primary-text, #fff) !important; padding: .6rem .8rem; font-weight: 600; }
+:root[data-theme="neon"] .nav-pop.klok-pop .btn-primary { color: #1a0f00 !important; }
+:root .nav-pop.klok-pop .btn-primary:hover { filter: brightness(1.08); }
+.klok-pop > a { text-align: center; }
+@media (max-width: 760px) {
+  .klok-btn { padding: 0; width: 36px; height: 36px; justify-content: center; }
+  .klok-txt { display: none; }
+  .usernav:has(.klok-menu) .theme-wrap { display: none; } /* anders past de bovenbalk niet op één regel; het thema staat ook bij Instellingen */
+  .klok-dot { position: absolute; top: -3px; right: -3px; box-shadow: 0 0 0 2px var(--topbar-bg, #23272c); }
+}
+@media (min-width: 1000px) {
+  :root[data-layout="side"] .klok-menu { order: 2; }
+  :root[data-layout="side"] .klok-btn { display: flex; justify-content: center; margin-bottom: .6rem; padding: .48rem .7rem; }
+  :root[data-layout="side"] .klok-pop { position: static; margin: -.3rem 0 .7rem; min-width: 0; box-shadow: none; }
+  :root[data-layout="side"] .klok-pop a { white-space: normal; }
+  :root[data-layout="side"].side-narrow .klok-txt { display: none; }
+  :root[data-layout="side"].side-narrow .klok-dot { position: absolute; top: 4px; right: 4px; }
+  :root[data-layout="side"].side-narrow .klok-pop { position: fixed; left: calc(var(--side-w) + 8px); top: 90px; min-width: 230px; }
+}
+.klok-week .is-today { text-decoration: underline; text-underline-offset: 4px; }
+.klok-nu { color: var(--ok-text); font-weight: 600; }
+.klok-mens h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .3rem; }
+.klok-dag { display: grid; grid-template-columns: 210px 1fr; gap: .4rem 1rem; padding: .6rem 0; border-top: 1px solid var(--border-soft, var(--border)); }
+.klok-dag-naam { display: flex; flex-direction: column; }
+.klok-dag-naam b::first-letter { text-transform: uppercase; }
+.klok-rijen { display: grid; gap: .35rem; justify-items: start; }
+.klok-rij { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; width: 100%; }
+.klok-rij.is-check { background: var(--warn-bg); color: var(--warn-text); padding: .35rem .6rem; border-radius: var(--radius); }
+.klok-rij.is-check .muted { color: inherit; }
+.klok-tijd { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 7.2rem; }
+.klok-doe { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; justify-content: flex-end; }
+.klok-edit > summary { list-style: none; cursor: pointer; }
+.klok-edit > summary::-webkit-details-marker { display: none; }
+.klok-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; padding: .5rem 0 .2rem; }
+.klok-form form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; }
+.klok-form label { display: inline-flex; align-items: center; gap: .4rem; }
+@media (max-width: 760px) { .klok-dag { grid-template-columns: 1fr; } .klok-dag-naam { flex-direction: row; justify-content: space-between; } }

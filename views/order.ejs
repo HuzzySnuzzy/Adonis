@@ -56,7 +56,7 @@
 <%
   // Telefoon (compact): bovenaan alleen kenteken, auto en Klaar melden; al het andere staat onder Meer.
   const compact = !!locals.compact;
-  const otherView = order && !locals.monteur ? (layout === 'modern' ? ['klassiek', 'Papieren weergave'] : ['modern', 'Moderne weergave']) : null;
+  const otherView = order ? (layout === 'modern' ? ['klassiek', 'Papieren weergave'] : ['modern', 'Moderne weergave']) : null;
 %>
 <div class="order-toolbar no-print<%= compact ? ' tb-compact' : '' %>" data-order-toolbar>
   <div class="tb-main">

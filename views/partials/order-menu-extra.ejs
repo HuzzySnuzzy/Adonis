@@ -1,6 +1,6 @@
-<%# Onderste deel van "Meer" op de werkopdracht: andere weergave (niet voor monteurs) en op de telefoon ook afdrukken en sjablonen. %>
+<%# Onderste deel van "Meer" op de werkopdracht: andere weergave (wordt onthouden) en op de telefoon ook afdrukken en sjablonen. %>
 <div class="tb-menu-sec">
 <% if (compact) { %><button type="button" id="printBtn" role="menuitem">Afdrukken</button><% } %>
-<% if (otherView) { %><a role="menuitem" href="?weergave=<%= otherView[0] %>"><%= otherView[1] %></a><% } %>
+<% if (otherView) { %><a role="menuitem" href="/werkopdracht/<%= order.id %>/formulier/<%= otherView[0] %>"><%= otherView[1] %></a><% } %>
 </div>
 <% if (compact && editable) { %><div class="tb-menu-sec"><%- include('/partials/tpl-items') %></div><% } %>

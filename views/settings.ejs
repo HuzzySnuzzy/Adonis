@@ -142,6 +142,18 @@
       <% if (p.desktop === 'on') { %><p><a class="btn btn-small" href="/bureaublad">Bureaublad openen</a></p><% } %>
     </section>
 
+    <section class="card" id="klok">
+      <h2>In- en uitklokken</h2>
+      <label class="check big-check">
+        <input type="hidden" name="klok" value="off">
+        <input type="checkbox" name="klok" value="on" <%= p.klok === 'on' ? 'checked' : '' %>>
+        <span><b>Mijn werktijden bijhouden</b><br><span class="muted small">Met een knop in het menu klokt u in en uit, afgerond op een kwartier. Vergeten in te klokken?
+          Dat gaat vanzelf zodra u ADONIS tussen 7:45 en 8:45 gebruikt (maandag t/m zaterdag). Vergeten uit te klokken? Om 18:30 gaat het vanzelf.
+          Beheerders kunnen uw tijden zien, collega's niet.</span></span>
+      </label>
+      <% if (p.klok === 'on') { %><p><a class="btn btn-small" href="/kloktijden">Mijn kloktijden</a></p><% } %>
+    </section>
+
     <section class="card" id="links">
       <h2>Links naar andere websites</h2>
       <p class="muted small">Bijvoorbeeld het Portaal, "Opzoeken met …" bij een kenteken of "Bekijken op rdw.nl". Werkt in de ADONIS-app;

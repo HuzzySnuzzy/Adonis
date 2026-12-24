@@ -11,7 +11,9 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   werkopdracht als context. Claude kan zoeken en een pagina openen, maar niets veranderen.
 - **Eén werkwijze op pc en telefoon.** Op de pc, tablet en op papier het klassieke werkopdrachtformulier; op de telefoon dezelfde
   werkopdracht in blokken (kenteken, auto en Klaar melden bovenaan, dan het werk, onderdelen en advies; de rest ingeklapt). De
-  ADONIS-beheerder kan bij Systeem → Werkopdracht ook altijd klassiek of altijd modern kiezen; afdrukken geeft altijd het papieren formulier.
+  ADONIS-beheerder kan bij Systeem → Werkopdracht ook altijd klassiek of altijd modern kiezen; wie zelf wisselt (onder Meer) houdt die keuze, apart voor telefoon en pc; afdrukken geeft altijd het papieren formulier.
+- **In- en uitklokken.** Per gebruiker, standaard uit (Gebruikers of eigen Instellingen). Knop in de menubalk, afgerond op een kwartier;
+  vanzelf in bij gebruik tussen 7:45 en 8:45 (ma t/m za), vanzelf uit om 18:30. Weekoverzicht bij Kloktijden (`src/clock.js`, daar staan ook de openingstijden).
 - **Autokennis.** Naslag per merk, model en motor: olie, onderdelen, werkzaamheden en bevindingen uit de eigen werkopdrachten, plus
   oplossingen die monteurs zelf opschrijven (foutcode, klachten, oorzaken, oplossing). Claude kan vloeistoffen en bekende problemen
   opzoeken met bronnen; die staan pas op de werkopdracht als iemand ze heeft goedgekeurd. Naar Claude gaan alleen merk, model,

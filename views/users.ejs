@@ -8,11 +8,12 @@
     <p><strong>AI-functies</strong>: Claude laten analyseren, opzoeken of foto's uitlezen kost geld per keer. Alleen wie hier toegang heeft kan dat starten;
       beheerders altijd. Opgeslagen resultaten (aandachtspunten, AI-analyses) kan iedereen bekijken.</p>
     <p><strong>Eenvoudige weergave</strong>: voor wie niet zo handig is met computers. Grote knoppen, een startscherm en alleen het belangrijkste in het menu. Dezelfde rechten als de rol.</p>
+    <p><strong>Inklokken</strong>: werktijden bijhouden met een knop in het menu. Standaard uit; iedereen kan het ook zelf aanzetten bij Instellingen.</p>
   </div>
   <% if (error) { %><div class="alert"><%= error %></div><% } %>
   <div class="table-wrap">
   <table class="list">
-    <thead><tr><th>Naam</th><th>Gebruikersnaam</th><th>Rol</th><th>AI-functies</th><th>Eenvoudige weergave</th><th>Nieuw wachtwoord instellen</th><th></th></tr></thead>
+    <thead><tr><th>Naam</th><th>Gebruikersnaam</th><th>Rol</th><th>AI-functies</th><th>Eenvoudige weergave</th><th>Inklokken</th><th>Nieuw wachtwoord instellen</th><th></th></tr></thead>
     <tbody>
     <% for (const u of users) { %>
       <tr>
@@ -48,6 +49,15 @@
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <label class="check" title="Grote knoppen, startscherm, alleen het belangrijkste in het menu">
               <input type="checkbox" name="simple" value="on" <%= u.prefs.simple === 'on' ? 'checked' : '' %> data-autosubmit> <%= u.prefs.simple === 'on' ? 'Aan' : 'Uit' %>
+            </label>
+            <noscript><button class="btn btn-small" type="submit">Opslaan</button></noscript>
+          </form>
+        </td>
+        <td>
+          <form method="post" action="/gebruikers/<%= u.id %>/klok" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <label class="check" title="Werktijden bijhouden met een knop om in en uit te klokken">
+              <input type="checkbox" name="klok" value="on" <%= u.prefs.klok === 'on' ? 'checked' : '' %> data-autosubmit aria-label="In- en uitklokken voor <%= u.name %>"> <%= u.prefs.klok === 'on' ? 'Aan' : 'Uit' %>
             </label>
             <noscript><button class="btn btn-small" type="submit">Opslaan</button></noscript>
           </form>

@@ -16,6 +16,7 @@
     <a href="#aandachtspunten">Aandachtspunten (Claude)</a>
     <a href="#fout">Iets fout gedaan?</a>
     <% if (user.is_owner) { %><a href="#backup">Backups</a><% } %>
+    <a href="#klok">In- en uitklokken</a>
     <a href="#groter">Alles groter maken</a>
   </nav>
 
@@ -50,8 +51,8 @@
     <p class="help-tip"><b>Pc en telefoon:</b> op de pc, tablet en op papier ziet u de vertrouwde papieren werkopdracht. Op de telefoon opent dezelfde
       werkopdracht in blokken: bovenaan kenteken, auto en <%- B('Klaar melden') %>, daaronder meteen het werk, de onderdelen en het advies. Klant, planning,
       uren en de rest zijn ingeklapt; tik op een blok om het te openen. Afdrukken, sjablonen en <i>Nu opslaan</i> staan onder <%- B('Meer') %>.
-      De ADONIS-beheerder kan bij <%- B('Systeem') %> → <%- B('Werkopdracht') %> ook één formulier voor alles kiezen. Kantoor en beheerders kunnen onder
-      <%- B('Meer') %> even wisselen; <%- B('Afdrukken') %> geeft altijd het papieren formulier. Vervolgbladen bewerkt u in de papieren weergave.</p>
+      De ADONIS-beheerder kan bij <%- B('Systeem') %> → <%- B('Werkopdracht') %> ook één formulier voor alles kiezen. Werkt u zelf liever met de andere
+      weergave? Kies die onder <%- B('Meer') %>; ADONIS onthoudt het, apart voor uw telefoon en de pc. <%- B('Afdrukken') %> geeft altijd het papieren formulier. Vervolgbladen bewerkt u in de papieren weergave.</p>
     <p class="help-tip" id="autokennis"><b>Autokennis:</b> een naslag per merk, model en motor (Hulpmiddelen, of <%- B('Meer') %>). De olie, onderdelen en eerdere bevindingen
       komen vanzelf uit uw eigen werkopdrachten. Een lastige storing opgelost? Klik op de werkopdracht op <%- B('+ Tip') %> en schrijf op wat het was en wat hielp.
       Zoeken kan op foutcode, klacht, kenteken of model. Met <%- B('Laat Claude opzoeken') %> haalt u ontbrekende gegevens van internet, met bron. Controleer
@@ -278,6 +279,18 @@
       <li>Een PDF of ander bestand erbij (factuur van de leverancier, diagnoserapport, offerte, e-mail)? Onder de foto's staat <b>Documenten</b>: klik op <%- B('Bestand toevoegen') %> of sleep het bestand erheen (maximaal 25 MB per bestand). Een PDF of foto opent in de browser, de rest wordt gedownload. Ze gaan mee in de backup.</li>
       <li>Bij <%- B('Rekenhulp') %> rekent u banden om, leest u een DOT-code of last-/snelheidsindex af en zet u bar om in psi, Nm in lbf·ft en meer.</li>
     </ul>
+  </section>
+
+  <section class="card help-sec" id="klok">
+    <h2>In- en uitklokken</h2>
+    <p class="help-tip">Staat standaard uit. Zet het voor uzelf aan bij <%- B('Instellingen') %>, of een beheerder doet het bij <%- B('Gebruikers') %>.</p>
+    <ol class="help-steps">
+      <li>Tik op de klok bovenin (op de pc: <%- B('Inklokken') %> in het menu). De tijd wordt op een kwartier afgerond; een groen bolletje betekent dat u ingeklokt bent.</li>
+      <li>Vergeten? Wie tussen 7:45 en 8:45 iets doet in ADONIS, wordt vanzelf ingeklokt (maandag t/m zaterdag). Toch niet op het werk? Kies <%- B('Ik ben niet op het werk') %>.</li>
+      <li>Naar huis: tik weer op de klok en kies <%- B('Uitklokken') %>. Vergeten? Dan gebeurt het om 18:30, en zet u het bij <%- B('Mijn kloktijden') %> met één klik op sluitingstijd (17:00, zaterdag 16:00).</li>
+    </ol>
+    <p class="help-tip">Uw eigen tijden kunt u tot een week terug verbeteren; daarna kan een beheerder het. Beheerders zien de tijden en totalen van iedereen per week
+      bij <%- B('Kloktijden') %>, anderen alleen die van zichzelf. Pauzes worden niet afgetrokken.</p>
   </section>
 
   <section class="card help-sec" id="groter">

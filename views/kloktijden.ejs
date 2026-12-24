@@ -1,0 +1,57 @@
+<%- include('/partials/head') %>
+<%
+  const F = (iso, o) => new Intl.DateTimeFormat('nl-NL', { timeZone: 'UTC', ...o }).format(new Date(iso + 'T00:00:00Z'));
+  const kort = (d) => F(d, { weekday: 'short', day: 'numeric' }); const lang = (d) => F(d, { weekday: 'long', day: 'numeric', month: 'long' });
+%>
+<main class="page klok-page">
+  <div class="page-head">
+    <div><h1>Kloktijden</h1><p class="muted small"><%= F(w.ma, { day: 'numeric', month: 'long' }) %> t/m <%= F(w.zo, { day: 'numeric', month: 'long', year: 'numeric' }) %></p></div>
+    <div class="head-buttons">
+      <a class="btn" href="/kloktijden?week=<%= w.vorige %>" aria-label="Vorige week">‹ Vorige</a>
+      <% if (!w.dezeWeek) { %><a class="btn" href="/kloktijden">Deze week</a><a class="btn" href="/kloktijden?week=<%= w.volgende %>" aria-label="Volgende week">Volgende ›</a><% } %>
+    </div>
+  </div>
+  <% if (!w.mensen.length) { %><div class="empty"><p>Geen kloktijden in deze week.</p>
+    <p class="muted small">Inklokken staat standaard uit. <%= user.is_admin ? 'Zet het per persoon aan bij' : 'U zet het aan bij' %> <a href="<%= user.is_admin ? '/gebruikers' : '/instellingen#klok' %>"><%= user.is_admin ? 'Gebruikers' : 'Instellingen' %></a>.</p></div>
+  <% } else { %>
+  <% if (w.mensen.length > 1) { %>
+  <div class="table-wrap"><table class="list no-cards klok-week">
+    <thead><tr><th>Naam</th><% for (const d of w.dagen) { %><th class="num<%= d === w.vandaag ? ' is-today' : '' %>"><%= kort(d) %></th><% } %><th class="num">Totaal</th></tr></thead>
+    <tbody><% for (const m of w.mensen) { %><tr><td><a href="#klok-<%= m.id %>"><%= m.name %></a></td>
+      <% for (const d of m.dagen) { const bezig = d.rows.some((r) => !r.tot); %><td class="num"><% if (bezig) { %><span class="klok-nu">binnen</span><% } else if (d.rows.length) { %><%= d.uren %><%= d.rows.some((r) => r.naSluit) ? ' !' : '' %><% } else { %><span class="muted">–</span><% } %></td><% } %>
+      <td class="num"><b><%= m.totaal %></b></td></tr><% } %></tbody>
+  </table></div>
+  <p class="muted small no-print">Uren, zonder aftrek van pauze.<%= w.mensen.some((m) => m.dagen.some((d) => d.rows.some((r) => r.naSluit))) ? ' Een ! betekent: vergeten uit te klokken, even nakijken.' : '' %></p>
+  <% } %>
+  <% for (const m of w.mensen) { %>
+  <section class="card klok-mens" id="klok-<%= m.id %>">
+    <h2><%= m.name %> <span class="muted small"><%= m.totaal %> uur<%= w.mensen.length > 1 ? '' : ', zonder aftrek van pauze' %></span></h2>
+    <% for (const d of m.dagen) { if (!d.rows.length && !d.mag) continue; %>
+    <div class="klok-dag">
+      <div class="klok-dag-naam"><b><%= lang(d.dag) %></b><% if (d.rows.some((r) => r.tot)) { %><span class="muted small"><%= d.uren %> uur</span><% } %></div>
+      <div class="klok-rijen">
+      <% for (const r of d.rows) { %>
+        <div class="klok-rij<%= r.naSluit ? ' is-check' : '' %>">
+          <span class="klok-tijd"><%= r.van %> – <%= r.tot || 'nu' %></span>
+          <span class="muted small"><%= [r.van_auto ? 'automatisch ingeklokt' : '', r.tot_auto ? 'automatisch uitgeklokt' : '', r.aangepast_door ? 'aangepast door ' + r.aangepast_door : ''].filter(Boolean).join(' · ') %></span>
+          <% if (r.mag) { %><span class="klok-doe no-print">
+            <% if (r.naSluit) { %><form method="post" action="/kloktijden/<%= r.id %>" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="week" value="<%= w.ma %>"><input type="hidden" name="van" value="<%= r.van %>"><input type="hidden" name="tot" value="<%= r.sluit %>"><button class="btn btn-small btn-primary" type="submit">Zet op <%= r.sluit %></button></form><% } %>
+            <details class="klok-edit"><summary class="btn btn-small btn-ghost">Aanpassen</summary>
+              <div class="klok-form"><form method="post" action="/kloktijden/<%= r.id %>" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="week" value="<%= w.ma %>">
+                <label>Van <input type="time" step="900" name="van" value="<%= r.van %>" required></label> <label>Tot <input type="time" step="900" name="tot" value="<%= r.tot || '' %>"></label>
+                <button class="btn btn-small btn-primary" type="submit">Opslaan</button></form>
+              <form method="post" action="/kloktijden/<%= r.id %>/verwijderen" class="inline" data-confirm="Deze tijd van <%= m.name %> verwijderen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="week" value="<%= w.ma %>"><button class="btn btn-small btn-ghost" type="submit">Verwijderen</button></form></div>
+            </details></span><% } %>
+        </div>
+      <% } %>
+      <% if (d.mag) { %><details class="klok-edit no-print"><summary class="btn btn-small btn-ghost">+ Tijd</summary>
+        <form method="post" action="/kloktijden/nieuw" class="klok-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="week" value="<%= w.ma %>"><input type="hidden" name="wie" value="<%= m.id %>"><input type="hidden" name="dag" value="<%= d.dag %>">
+          <label>Van <input type="time" step="900" name="van" required></label> <label>Tot <input type="time" step="900" name="tot"></label><button class="btn btn-small btn-primary" type="submit">Toevoegen</button></form></details><% } %>
+      </div>
+    </div>
+    <% } %>
+  </section>
+  <% } } %>
+</main>
+<script src="/static/js/common.js?v=<%= assetVersion %>"></script>
+<%- include('/partials/foot') %>

@@ -1,0 +1,15 @@
+<%# Knop om in en uit te klokken. Verwacht: klok (clock.status). common.js/klok.js vervangen alleen de inhoud. %>
+<% const o = klok.open; const l = klok.laatste; %>
+<details class="nav-menu klok-menu<%= o ? ' is-in' : '' %>" data-nav-menu data-klok<%= !o && !l ? ' data-klok-direct' : '' %><%= klok.auto ? ' data-klok-auto' : '' %>>
+  <summary class="klok-btn" title="<%= o ? 'Ingeklokt sinds ' + o.van : 'Inklokken' %>" aria-label="<%= o ? 'Ingeklokt sinds ' + o.van + ', uitklokken' : 'Inklokken' %>">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.8"/><path d="M12 7v5l3.2 2"/></svg>
+    <span class="klok-dot" aria-hidden="true"></span><span class="klok-txt"><%= o ? 'Ingeklokt ' + o.van : 'Inklokken' %></span></summary>
+  <div class="nav-pop nav-pop-right klok-pop">
+    <p class="klok-stand"><% if (o) { %><b>Ingeklokt sinds <%= o.van %></b><% if (o.van_auto) { %><span class="muted small">Automatisch</span><% } %><% } else if (l) { %><b>Uitgeklokt om <%= l.tot %></b><% } else { %><b>U bent nog niet ingeklokt</b><% } %></p>
+    <form method="post" action="/klok/<%= o ? 'uit' : 'in' %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="next" value="<%= String(locals.url || '').startsWith('/klok/') ? '/' : locals.url || '/' %>">
+      <button class="btn btn-primary" type="submit"><%= o ? 'Uitklokken' : l ? 'Weer inklokken' : 'Inklokken' %></button></form>
+    <% if (o && o.van_auto) { %><form method="post" action="/klok/niet"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Ik ben niet op het werk</button></form><% } %>
+    <% if (o) { %><p class="muted small">Vergeten? Om <%= klok.autoUit %> gaat het vanzelf.</p><% } %>
+    <a href="/kloktijden">Mijn kloktijden</a>
+  </div>
+</details>
