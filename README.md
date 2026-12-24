@@ -12,6 +12,10 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
 - **Eén werkwijze op pc en telefoon.** Op de pc, tablet en op papier het klassieke werkopdrachtformulier; op de telefoon dezelfde
   werkopdracht in blokken (kenteken, auto en Klaar melden bovenaan, dan het werk, onderdelen en advies; de rest ingeklapt). De
   ADONIS-beheerder kan bij Systeem → Werkopdracht ook altijd klassiek of altijd modern kiezen; afdrukken geeft altijd het papieren formulier.
+- **Autokennis.** Naslag per merk, model en motor: olie, onderdelen, werkzaamheden en bevindingen uit de eigen werkopdrachten, plus
+  oplossingen die monteurs zelf opschrijven (foutcode, klachten, oorzaken, oplossing). Claude kan vloeistoffen en bekende problemen
+  opzoeken met bronnen; die staan pas op de werkopdracht als iemand ze heeft goedgekeurd. Naar Claude gaan alleen merk, model,
+  motor en bouwjaren, geen klantgegevens.
 - **Kort menu voor monteurs.** Zij beginnen bij de werkopdrachten van vandaag (van iedereen, om werk over te nemen) en houden vier
   onderdelen in het menu; de rest staat onder "Meer". Facturatie en beheerders houden het volledige menu.
 - **Achterkant zoals het papieren formulier.** Aantekeningen/APK-advies met keuzes en begroting, uren, banden, keuringen en leenauto.

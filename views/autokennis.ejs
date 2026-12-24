@@ -1,0 +1,30 @@
+<%- include('/partials/head') %>
+<main class="page ak-page">
+  <div class="page-head">
+    <div><h1><% if (gekozen) { %><a class="ak-up" href="/autokennis">Autokennis</a> <%= gekozen.naam %><% } else { %>Autokennis<% } %></h1>
+      <% if (!gekozen && !q) { %><p class="muted small">Olie, onderdelen, bekende problemen en oplossingen per auto.</p><% } %></div>
+    <form class="search" action="/autokennis" method="get" role="search">
+      <input type="search" name="q" value="<%= q %>" placeholder="Foutcode, klacht, kenteken of model…" aria-label="Zoeken in Autokennis">
+      <button class="btn" type="submit">Zoeken</button>
+    </form>
+    <div class="head-buttons"><a class="btn btn-primary" href="/autokennis/nieuw<%= gekozen ? '?merk=' + encodeURIComponent(gekozen.naam) : '' %>">+ Oplossing</a></div>
+  </div>
+
+  <% if (q) { %>
+    <% if (types.length) { %><h2>Auto's</h2>
+    <div class="ak-grid"><% for (const m of types) { %><a class="ak-type" href="<%= typeUrl(m) %>"><b><%= m.merkNaam %> <%= m.naam %></b><span class="muted small"><%= m.autos %> auto<%= m.autos === 1 ? '' : "'s" %><%= m.tips ? ` · ${m.tips} oplossing${m.tips === 1 ? '' : 'en'}` : '' %></span></a><% } %></div><% } %>
+    <h2>Oplossingen <span class="muted small">(<%= tips.length %>)</span></h2>
+    <% if (tips.length) { %><%- include('/partials/kennis-tips', { tips, mayRemove, toonAuto: true }) %><% } else { %>
+      <p class="muted">Nog geen oplossing met "<%= q %>".<% if (feat.werkopdrachten) { %> <a href="/werkopdrachten?q=<%= encodeURIComponent(q) %>">Zoek het in de werkopdrachten</a>.<% } %></p><% } %>
+  <% } else if (gekozen) { %>
+    <div class="ak-grid"><% for (const m of gekozen.modellen) { %><a class="ak-type" href="<%= typeUrl({ merk: gekozen.merk, model: m.model }) %>"><b><%= m.naam %></b><span class="muted small"><%= m.autos %> auto<%= m.autos === 1 ? '' : "'s" %><%= m.tips ? ` · ${m.tips} oplossing${m.tips === 1 ? '' : 'en'}` : '' %></span></a><% } %></div>
+    <% if (tips.length) { %><h2>Oplossingen voor <%= gekozen.naam %></h2><%- include('/partials/kennis-tips', { tips, mayRemove, toonAuto: true }) %><% } %>
+  <% } else { %>
+    <% if (!merken.length) { %><div class="empty"><p>Nog geen auto's met een bekend merk en model. Zodra er klanten zijn, vult de index zichzelf.</p></div><% } %>
+    <div class="ak-grid ak-merken"><% for (const b of merken) { %><a class="ak-type" href="/autokennis?merk=<%= encodeURIComponent(b.merk) %>"><b><%= b.naam %></b><span class="muted small"><%= b.modellen.length %> model<%= b.modellen.length === 1 ? '' : 'len' %><%= b.tips ? ` · ${b.tips} oplossing${b.tips === 1 ? '' : 'en'}` : '' %></span></a><% } %></div>
+    <% if (tips.length) { %><h2>Laatst toegevoegd</h2><%- include('/partials/kennis-tips', { tips, mayRemove, toonAuto: true }) %><% } %>
+  <% } %>
+</main>
+<script src="/static/js/common.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/ai.js?v=<%= assetVersion %>"></script>
+<%- include('/partials/foot') %>

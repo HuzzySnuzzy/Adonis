@@ -1,0 +1,31 @@
+<%# Oplossingen uit Autokennis. Verwacht: tips, mayRemove, toonAuto (merk/model erbij zetten) %>
+<% const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+   const L = (t) => String(t || '').split('\n').filter(Boolean); %>
+<div class="ak-tips">
+<% for (const t of tips) { const open = t.status === 'controle'; %>
+  <details class="ak-tip<%= open ? ' is-open' : '' %>" id="tip-<%= t.id %>" data-anchor-open>
+    <summary>
+      <span class="ak-tip-title"><b><%= t.titel %></b>
+        <% if (t.foutcodes) { for (const c of t.foutcodes.split(', ')) { %><code class="ak-code"><%= c %></code><% } } %></span>
+      <span class="ak-tip-sub muted small"><%= [locals.toonAuto ? [t.merk_naam, t.model_naam || 'alle modellen'].join(' ') : (t.model ? '' : 'alle modellen'), t.motor_naam ? t.motor_naam.split(' · ')[0] : '', t.systeemNaam,
+        t.jaar_van || t.jaar_tot ? `${t.jaar_van || '…'}–${t.jaar_tot || 'nu'}` : ''].filter(Boolean).join(' · ') %></span>
+      <% if (open) { %><span class="ak-check">Nog controleren</span><% } %>
+    </summary>
+    <div class="ak-tip-body">
+      <% if (t.klachten) { %><section><h4>Klachten</h4><ul><% for (const l of L(t.klachten)) { %><li><%= l %></li><% } %></ul></section><% } %>
+      <% if (t.oorzaken) { %><section><h4>Mogelijke oorzaken</h4><ul><% for (const l of L(t.oorzaken)) { %><li><%= l %></li><% } %></ul></section><% } %>
+      <% if (t.oplossing) { %><section class="ak-fix"><h4>Oplossing</h4><ul><% for (const l of L(t.oplossing)) { %><li><%= l %></li><% } %></ul></section><% } %>
+      <p class="muted small ak-meta">
+        <% if (t.herkomst === 'claude') { %>Gevonden door Claude<%= t.checked_name ? ', nagekeken door ' + t.checked_name : '' %><% } else { %>Geschreven door <%= t.by_name || 'onbekend' %><% } %> · <%= fmtDateTime(t.updated_at) %>
+        <% if (t.order_id) { %> · <a href="/werkopdracht/<%= t.order_id %>">werkopdracht</a><% } %>
+        <% t.bronnen.forEach((u, i) => { %><%= i ? ', ' : ' · bron: ' %><a href="<%= u %>" target="_blank" rel="noopener noreferrer"><%= host(u) %></a><% }) %>
+      </p>
+      <div class="ak-actions no-print">
+        <% if (open) { %><form method="post" action="/autokennis/oplossing/<%= t.id %>/klopt" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-primary" type="submit">Klopt</button></form><% } %>
+        <a class="btn btn-small" href="/autokennis/oplossing/<%= t.id %>/aanpassen">Aanpassen</a>
+        <% if (mayRemove(user, t)) { %><form method="post" action="/autokennis/oplossing/<%= t.id %>/verwijderen" class="inline" data-confirm="&quot;<%= t.titel %>&quot; verwijderen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Verwijderen</button></form><% } %>
+      </div>
+    </div>
+  </details>
+<% } %>
+</div>

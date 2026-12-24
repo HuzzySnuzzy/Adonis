@@ -20,8 +20,8 @@ CREATE INDEX IF NOT EXISTS trash_kind ON trash(kind, ref_id);
 `);
 
 const KEEP_DAYS = 30;
-const TABLE = { order: 'orders', tyre: 'tyre_storage', stock: 'stock_items' };
-const KIND_LABEL = { order: 'Werkopdracht', tyre: 'Bandenset', stock: 'Voorraad' };
+const TABLE = { order: 'orders', tyre: 'tyre_storage', stock: 'stock_items', kennis: 'car_tips' };
+const KIND_LABEL = { order: 'Werkopdracht', tyre: 'Bandenset', stock: 'Voorraad', kennis: 'Autokennis' };
 
 /** Bewaar een rij in de prullenbak (vóór het echte DELETE aanroepen). */
 function put(kind, row, { label = '', user = null, extra = {} } = {}) {

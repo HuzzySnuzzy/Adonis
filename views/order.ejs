@@ -162,6 +162,7 @@
   <% if (orderBulletins.bl.open.length && feat.ai) { %><%- include('/partials/bulletins', { bl: orderBulletins.bl, aiOn: false, customer: orderBulletins.customer, compact: true }) %><% } %>
   <% if (feat.ai) { %><%- include('/partials/model-apk', { modelApk: orderBulletins.modelApk, aiOn: false, customer: orderBulletins.customer, compact: true }) %><% } %>
 </div><% } %>
+<%- include('/partials/kennis-line', { kennis: locals.kennis, kennisOrder: order ? order.id : '' }) %>
 <% if (order) { %><span hidden id="live-order" data-id="<%= order.id %>"></span><% } %>
 <form id="orderForm" method="post" action="<%= draft ? '/importeren/' + draft.id + '/bevestigen' : order ? '/werkopdracht/' + order.id : '/werkopdracht' %>" autocomplete="off" data-autofill="<%= locals.autofillFlags || '' %>" data-status="<%= order ? order.status : 'open' %>" data-user-name="<%= user.name %>" data-kenteken="<%= data.kenteken %>"<% if (!draft && !error) { %> data-live-edit="<%= order ? order.id : 'nieuw' %>" data-rev="<%= order ? order.rev : '' %>"<% } %>>
   <input type="hidden" name="_csrf" value="<%= csrf %>">

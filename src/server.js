@@ -668,6 +668,7 @@ app.get('/klant/:id', wrap(async (req, res) => {
     title: [customer.kenteken, customer.naam].filter(Boolean).join(' · '), customer, q, searchParts: sq ? sq.parts : [], orders: rows.map(withSummary), rdwData,
     bulletinData: bulletins.forCustomer(customer.id), aiConfigured: importer.isConfigured(),
     plateLinks: require('./portal').plateLinks(customer.kenteken),
+    kennis: features.state().autokennis ? require('./car-knowledge').summary(customer) : null,
     modelApk: require('./model-bulletins').get(customer), tyres: inv.tyresForPlate(customer.plate_key), fotos: require('./photos').firstPhotos('tyre'),
     ...carPhoto(req, customer, rdwData),
     editing: req.query.bewerken === '1', editError: null, editValues: null, swapTarget: inv.swapTarget(),
@@ -961,6 +962,11 @@ function woLayout(req) {
   const v = woLayoutSetting();
   return v === 'auto' ? (isPhone(req) ? 'modern' : 'klassiek') : v;
 }
+function kennisFor(order, data) {
+  const c = order && order.customer_id ? db.prepare('SELECT * FROM customers WHERE id = ?').get(order.customer_id)
+    : data && plateKey(data.kenteken || '') ? db.prepare('SELECT * FROM customers WHERE plate_key = ?').get(plateKey(data.kenteken)) : null;
+  try { return c ? require('./car-knowledge').summary(c) : null; } catch (err) { console.error('Autokennis:', err.message); return null; }
+}
 function renderOrder(res, { order, data, nummer, error, status, draft, datumInvoer }) {
   const user = res.locals.user;
   const layout = draft ? 'klassiek' : woLayout(res.req);
@@ -992,6 +998,8 @@ function renderOrder(res, { order, data, nummer, error, status, draft, datumInvo
       const modelApk = require('./model-bulletins').get(cust);
       return bl.open.length || (modelApk.data && modelApk.data.items.length) ? { bl, customer: cust, modelApk } : null;
     })(),
+    // Autokennis: één regel met de olie en het aantal oplossingen voor precies deze auto.
+    kennis: draft || !features.state().autokennis ? null : kennisFor(order, data),
     autofillFlags: autofill.flags(),
     // Portaal-websites die met het kenteken zoeken (bijv. onderdelen of olie opzoeken tijdens het werk).
     plateLinks: data && data.kenteken ? require('./portal').plateLinks(data.kenteken) : [],
@@ -1451,10 +1459,10 @@ app.post('/prullenbak/:id/terugzetten', auth.requireAdmin, (req, res) => {
     orders.logAction(r.id, req.user, 'teruggezet uit de prullenbak');
     announce(req, 'created', { id: o.id, nummer: o.nummer, kenteken: o.kenteken, customerId: o.customer_id, status: null });
   } else {
-    events.broadcast({ type: 'data', area: r.kind === 'tyre' ? 'bandenhotel' : 'voorraad', by: req.user.name, byId: req.user.id });
+    events.broadcast({ type: 'data', area: { tyre: 'bandenhotel', kennis: 'autokennis' }[r.kind] || 'voorraad', by: req.user.name, byId: req.user.id });
   }
   flash(req, 'ok', 'Teruggezet.' + (r.note ? ' ' + r.note : ''));
-  res.redirect({ order: '/werkopdracht/', tyre: '/bandenhotel/', stock: '/voorraad/' }[r.kind] + r.id);
+  res.redirect({ order: '/werkopdracht/', tyre: '/bandenhotel/', stock: '/voorraad/', kennis: '/autokennis/oplossing/' }[r.kind] + r.id);
 });
 app.post('/prullenbak/:id/verwijderen', auth.requireAdmin, (req, res) => {
   if (trash.purge(Number(req.params.id))) flash(req, 'ok', 'Definitief verwijderd.');
@@ -1468,6 +1476,7 @@ require('./quick-note-routes')(app, { flash });
 registerInventory(app, { flash, wrap });
 require('./portal-routes')(app, { flash, wrap });
 require('./notes')(app);
+require('./car-knowledge-routes')(app, { flash });
 require('./ai-routes')(app, { flash, wrap });
 
 /* ---------- foto-import ---------- */

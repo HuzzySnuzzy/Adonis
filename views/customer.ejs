@@ -68,6 +68,7 @@
   <% } %>
 
   <% if (feat.portaal) { %><%- include('/partials/plate-sites', { plateLinks, kenteken: customer.kenteken }) %><% } %>
+  <%- include('/partials/kennis-line', { kennis: locals.kennis }) %>
   <% if (feat.ai) { %>
   <p class="va-link no-print"><a class="btn btn-small" href="/ai-analyse?kenteken=<%= encodeURIComponent(customer.kenteken) %>"><%- include('/partials/ai-icon') %> AI-analyse van deze auto</a></p>
   <div id="live-bulletins" class="bl-boxes" data-live>

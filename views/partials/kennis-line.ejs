@@ -1,0 +1,8 @@
+<%# Eén regel Autokennis op de werkopdracht en bij de klant. Verwacht: kennis (car-knowledge summary), kennisOrder (id of leeg) %>
+<% if (locals.kennis) { const k = kennis; %>
+<div class="ak-line no-print">
+  <a class="ak-line-main" href="<%= k.url %>"><b>Autokennis</b>
+    <span><%= k.olie ? 'Olie: ' + k.olie : k.car.merkNaam + ' ' + k.car.modelNaam %></span><% if (k.aantal) { %><span class="ak-line-n"><%= k.aantal %> oplossing<%= k.aantal === 1 ? '' : 'en' %></span><% } %></a>
+  <a class="ak-line-add" href="/autokennis/nieuw?<%= locals.kennisOrder ? 'werkopdracht=' + kennisOrder : new URLSearchParams({ merk: k.car.merk, model: k.car.model, motor: k.car.motor }) %>" title="Schrijf op wat het probleem was en hoe u het heeft opgelost">+ Tip</a>
+</div>
+<% } %>

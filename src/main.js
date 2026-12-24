@@ -263,6 +263,7 @@ function startServer() {
       try { if (require('./backup').isRunning()) return 'een backup'; } catch { /* geen backup */ }
       try { const j = require('./bulletins').jobStatus(); if (j && j.running) return 'Claude (aandachtspunten)'; } catch { /* geen */ }
       try { const j = require('./model-bulletins').jobStatus(); if (j && j.running) return 'Claude (APK-punten)'; } catch { /* geen */ }
+      try { if (require('./car-knowledge').busy()) return 'Claude (Autokennis)'; } catch { /* geen */ }
       return null;
     };
     const until = Date.now() + 15 * 60 * 1000;

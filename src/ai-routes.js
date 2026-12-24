@@ -69,6 +69,9 @@ module.exports = function register(app, { flash, wrap }) {
       levels = e.levels;
       detail = `Claude haalt uit ${e.n} notitie${e.n === 1 ? '' : 's'}${e.photos ? ` (met ${e.photos} foto${e.photos === 1 ? '' : "'s"})` : ''} het kenteken, de meldcode, de km-stand en de bevindingen. `
         + 'Daarna controleert u alles voordat het op de werkopdrachten komt.';
+    } else if (taak === 'autokennis') {
+      levels = require('./car-knowledge').estimate();
+      detail = 'Claude zoekt op internet de vloeistoffen, maten en bekende problemen van dit automodel op, met bronnen. Alleen het merk, model, de motor en de bouwjaren gaan mee. Daarna kijkt u na of het klopt.';
     } else if (taak === 'apkvraag') {
       levels = apkVraag.estimate();
       detail = 'Claude zoekt het antwoord op in de keuringseisen van de RDW (het online APK-handboek) en geeft het oordeel, de uitleg, de eis zelf en de bron.';

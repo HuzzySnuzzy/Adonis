@@ -1,0 +1,30 @@
+<%- include('/partials/head') %>
+<% const t = tip; const v = (k) => t[k] ?? ''; %>
+<main class="page ak-page ak-form-page">
+  <div class="page-head"><div><h1><%= t.id ? 'Oplossing aanpassen' : 'Nieuwe oplossing' %></h1>
+    <p class="muted small">Kort is goed: wat was er, en wat hielp?</p></div></div>
+  <% if (error) { %><p class="alert"><%= error %></p><% } %>
+  <form class="card ak-form" method="post" action="<%= t.id ? '/autokennis/oplossing/' + t.id : '/autokennis/nieuw' %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="order_id" value="<%= v('order_id') %>">
+    <label class="field ak-wide"><span>Wat is het probleem?</span><input name="titel" required maxlength="140" value="<%= v('titel') %>" placeholder="bijv. Tikt bij koude start"></label>
+    <label class="field ak-wide"><span>Wat was de oplossing?</span><textarea name="oplossing" rows="4" placeholder="Eén stap per regel"><%= v('oplossing') %></textarea></label>
+    <label class="field"><span>Merk</span><input name="merk" required maxlength="40" value="<%= v('merk_naam') %>" list="ak-merken" autocomplete="off"></label>
+    <label class="field"><span>Model <span class="muted small">(leeg = alle modellen)</span></span><input name="model" maxlength="60" value="<%= v('model_naam') %>" list="ak-modellen" autocomplete="off"></label>
+    <datalist id="ak-merken"><% for (const b of merken) { %><option value="<%= b.naam %>"></option><% } %></datalist>
+    <datalist id="ak-modellen"><% for (const m of (merken.find((b) => b.naam === v('merk_naam')) || { modellen: [] }).modellen) { %><option value="<%= m.naam %>"></option><% } %></datalist>
+    <% if (motoren.length) { %><label class="field"><span>Motor</span><select name="motor"><option value="">Alle motoren</option><% for (const m of motoren) { %><option value="<%= m.key %>"<%= m.key === v('motor') ? ' selected' : '' %>><%= m.naam %></option><% } %></select></label><% } %>
+    <label class="field"><span>Onderdeel van de auto</span><select name="systeem"><% for (const [k, n] of Object.entries(SYSTEMEN)) { %><option value="<%= k %>"<%= k === v('systeem') ? ' selected' : '' %>><%= n %></option><% } %></select></label>
+    <details class="ak-wide ak-more"<%= v('foutcodes') || v('klachten') || v('oorzaken') || v('jaar_van') || v('jaar_tot') ? ' open' : '' %>><summary>Foutcodes, klachten, oorzaken en bouwjaar</summary>
+      <div class="ak-form-in">
+        <label class="field ak-wide"><span>Foutcodes</span><input name="foutcodes" maxlength="160" value="<%= v('foutcodes') %>" placeholder="bijv. P0011, 17748" autocapitalize="characters"></label>
+        <label class="field"><span>Klachten</span><textarea name="klachten" rows="3" placeholder="Eén per regel"><%= v('klachten') %></textarea></label>
+        <label class="field"><span>Mogelijke oorzaken</span><textarea name="oorzaken" rows="3" placeholder="Eén per regel, waarschijnlijkste eerst"><%= v('oorzaken') %></textarea></label>
+        <label class="field"><span>Bouwjaar van</span><input name="jaar_van" inputmode="numeric" maxlength="4" value="<%= v('jaar_van') %>"></label>
+        <label class="field"><span>Bouwjaar tot en met</span><input name="jaar_tot" inputmode="numeric" maxlength="4" value="<%= v('jaar_tot') %>"></label>
+      </div></details>
+    <% if (order) { %><div class="ak-wide ak-hint"><b>Op werkopdracht <%= order.nummer %> (<%= order.kenteken %>) staat:</b><% if (order.regels.length) { %><ul><% for (const r of order.regels) { %><li><%= r %></li><% } %></ul><% } else { %> nog niets.<% } %></div><% } %>
+    <div class="ak-wide ak-actions"><button class="btn btn-primary" type="submit">Opslaan</button> <a class="btn" href="<%= order ? '/werkopdracht/' + order.id : t.id ? '/autokennis/oplossing/' + t.id : '/autokennis' %>">Annuleren</a></div>
+  </form>
+</main>
+<script src="/static/js/common.js?v=<%= assetVersion %>"></script>
+<%- include('/partials/foot') %>

@@ -42,6 +42,7 @@ function pages(F, user) {
     F.portaal && { url: '/portaal', label: 'Portaal', words: ['portaal'] },
     F.rekenhulp && { url: '/rekenhulp', label: 'Rekenhulp', words: ['rekenhulp', 'rekenen'] },
     { url: '/verkenner', label: "Foto's (Verkenner)", words: ['fotos', "foto's", 'verkenner'] },
+    F.autokennis && { url: '/autokennis', label: 'Autokennis', words: ['autokennis', 'kennis', 'oplossingen'] },
     F.ai && { url: '/apk-vraag', label: 'APK-vraag', words: ['apk-vraag', 'apk vraag'] },
     F.ai && { url: '/ai-analyse', label: 'AI-analyse van een auto', words: ['ai-analyse', 'ai analyse'] },
     { url: '/zoeken', label: 'Zoeken', words: ['zoeken'] },
@@ -109,6 +110,12 @@ function search(q, soort = 'alles', F = {}, limit = 8) {
         ORDER BY beschikbaar DESC, id DESC LIMIT ?`).all(term, term, term, term, term, limit)) {
       out.push({ soort: 'onderdeel', url: `/voorraad/${s.id}`, titel: clean([s.merk, s.omschrijving || s.type].filter(Boolean).join(' '), 80) || 'Onderdeel',
         info: [s.nummer ? `nr ${s.nummer}` : '', `${s.aantal} op voorraad`, s.locatie ? `locatie ${clean(s.locatie, 30)}` : ''].filter(Boolean).join(' · ') });
+    }
+  }
+  if (want('autokennis') && F.autokennis) {
+    for (const t of require('./car-knowledge').searchTips(q, limit)) {
+      out.push({ soort: 'autokennis', url: `/autokennis/oplossing/${t.id}`, titel: t.titel,
+        info: [`${t.merk_naam} ${t.model_naam || '(alle modellen)'}`, t.foutcodes, t.status === 'controle' ? 'nog niet gecontroleerd' : '', clean(t.oplossing || t.oorzaken, 160)].filter(Boolean).join(' · ') });
     }
   }
   return out;
@@ -181,6 +188,7 @@ Twee soorten vragen:
 
 Regels:
 - Antwoord in het Nederlands, kort: meestal 1 tot 6 zinnen of een korte opsomming. Geen kopjes. Spreek de gebruiker aan met "u".
+- Bij een storing of foutcode: kijk eerst met "zoeken" (soort "autokennis", op foutcode of trefwoord) of de garage het al eens heeft opgelost, en noem dat dan eerst.
 - Verzin geen klanten, werkopdrachten of documenten: alleen wat "zoeken" teruggeeft bestaat.
 - Kentekens schrijf je met streepjes (bijv. 57-LJB-P).
 - Is de vraag over "deze auto" of "deze werkopdracht", gebruik dan wat er over de geopende pagina staat.`;
@@ -188,12 +196,12 @@ Regels:
 const TOOLS = [
   {
     name: 'zoeken', strict: true,
-    description: 'Zoek in de gegevens van de garage. Geeft hooguit 8 resultaten met soort, titel, info en url. Zoek op kenteken, naam, werkopdrachtnummer, bestandsnaam, bandenmaat, label of artikelnummer.',
+    description: 'Zoek in de gegevens van de garage. Geeft hooguit 8 resultaten met soort, titel, info en url. Zoek op kenteken, naam, werkopdrachtnummer, bestandsnaam, bandenmaat, label, artikelnummer, foutcode of klacht. Soort "autokennis" = eigen oplossingen van de garage.',
     input_schema: {
       type: 'object', additionalProperties: false, required: ['vraag', 'soort'],
       properties: {
         vraag: { type: 'string', description: 'Zoekterm, bijv. "57-LJB-P", "Jansen", "6184", "factuur", "205/55R16"' },
-        soort: { type: 'string', enum: ['alles', 'klanten', 'werkopdrachten', 'documenten', 'banden', 'onderdelen'] },
+        soort: { type: 'string', enum: ['alles', 'klanten', 'werkopdrachten', 'documenten', 'banden', 'onderdelen', 'autokennis'] },
       },
     },
   },
@@ -248,7 +256,7 @@ async function askClaude({ history, text, F, user, path, effort }) {
       if (b.type !== 'tool_use') continue;
       const input = b.input && typeof b.input === 'object' ? b.input : {};
       if (b.name === 'zoeken' && typeof input.vraag === 'string') {
-        const items = search(input.vraag, ['alles', 'klanten', 'werkopdrachten', 'documenten', 'banden', 'onderdelen'].includes(input.soort) ? input.soort : 'alles', F);
+        const items = search(input.vraag, ['alles', 'klanten', 'werkopdrachten', 'documenten', 'banden', 'onderdelen', 'autokennis'].includes(input.soort) ? input.soort : 'alles', F);
         for (const it of items) { allowed.add(it.url); if (!found.some((x) => x.url === it.url)) found.push(it); }
         results.push({ type: 'tool_result', tool_use_id: b.id, content: items.length ? JSON.stringify(items) : 'Niets gevonden.' });
       } else if (b.name === 'pagina_openen' && typeof input.url === 'string') {

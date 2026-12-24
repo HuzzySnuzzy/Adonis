@@ -5,6 +5,16 @@
  */
 module.exports = [
   {
+    version: '1.90.0', date: '2026-12-24', title: 'Autokennis: naslag per auto',
+    items: [
+      'Nieuw onder Hulpmiddelen (monteurs: Meer): Autokennis. Een index per merk en model die zichzelf vult uit uw eigen werkopdrachten: welke olie en hoeveel liter, veelgebruikte onderdelen, wat er vaak gedaan is en wat er eerder is gevonden.',
+      'Schrijf zelf oplossingen op: het probleem, foutcodes, klachten, mogelijke oorzaken en wat hielp. Collega\'s vinden het terug op foutcode, klacht, kenteken of model, ook via de hulp rechtsonder.',
+      'Op de werkopdracht en bij de klant staat één regel met de olie en het aantal oplossingen voor precies die auto, met "+ Tip" om er meteen een toe te voegen.',
+      'Claude kan per motor vloeistoffen, maten en bekende problemen opzoeken, alleen met bron. Dat blijft een voorstel tot iemand op "Klopt" drukt; tot dan staat het niet op de werkopdracht.',
+      'Autokennis is uit te zetten bij Systeem → Onderdelen.',
+    ],
+  },
+  {
     version: '1.89.0', date: '2026-12-24', title: 'Rustiger voor monteurs en een nieuwe garagestijl',
     items: [
       'Monteurs komen na het inloggen meteen bij de werkopdrachten van vandaag, ook die van collega\'s, zodat ze werk van elkaar kunnen overnemen.',

@@ -1,0 +1,88 @@
+<%- include('/partials/head') %>
+<%
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+  const T = { merk: info.merk, model: info.model }; const mk = motor ? motor.key : '';
+  const goed = tips.filter((t) => t.status === 'goed'); const teDoen = tips.filter((t) => t.status === 'controle');
+  const bezig = lookup && lookup.status === 'bezig';
+  const wo = (e) => e.orders.slice(0, 3);
+%>
+<main class="page ak-page">
+  <div class="page-head">
+    <div>
+      <h1><a class="ak-up" href="/autokennis?merk=<%= encodeURIComponent(info.merk) %>"><%= info.merkNaam %></a> <%= info.modelNaam %></h1>
+      <p class="muted small"><%= info.autos %> auto<%= info.autos === 1 ? '' : "'s" %> in uw klantenbestand<%= info.van ? ` · bouwjaar ${info.van === info.tot ? info.van : info.van + '–' + info.tot}` : '' %> · <%= hist.aantal %> werkopdracht<%= hist.aantal === 1 ? '' : 'en' %><%= motor && info.motoren.length > 1 ? ' met deze motor' : '' %></p>
+    </div>
+    <div class="head-buttons">
+      <% if (claude && canAi) { %><button class="btn" type="button" data-ak-lookup data-merk="<%= info.merk %>" data-model="<%= info.model %>" data-motor="<%= mk %>"<%= bezig ? ' disabled' : '' %>><%- include('/partials/ai-icon') %> <%= lookup && lookup.status === 'klaar' ? 'Opnieuw opzoeken' : 'Laat Claude opzoeken' %></button><% } %>
+      <a class="btn btn-primary" href="/autokennis/nieuw?<%= new URLSearchParams({ ...T, motor: mk }) %>">+ Oplossing</a>
+    </div>
+  </div>
+
+  <% if (info.motoren.length > 1 || (info.motoren.length && !motor)) { %>
+  <nav class="ak-motoren" aria-label="Motor">
+    <a class="<%= motor ? '' : 'active' %>" href="<%= typeUrl(T) %>"<%= motor ? '' : ' aria-current=true' %>>Alle motoren</a>
+    <% for (const m of info.motoren) { %><a class="<%= mk === m.key ? 'active' : '' %>" href="<%= typeUrl({ ...T, motor: m.key }) %>"<%= mk === m.key ? ' aria-current=true' : '' %>><%= m.naam %></a><% } %>
+  </nav>
+  <% } else if (motor) { %><p class="ak-motor"><%= motor.naam %></p><% } %>
+  <% if (jaar) { %><p class="muted small">Getoond voor bouwjaar <%= jaar %>. <a href="<%= typeUrl({ ...T, motor: mk }) %>">Alle bouwjaren</a></p><% } %>
+
+  <p class="ak-busy" data-ak-busy<%= bezig ? '' : ' hidden' %>>Claude zoekt dit op internet op. Dat duurt meestal één tot drie minuten; u kunt gewoon doorwerken. Deze pagina ververst vanzelf.</p>
+  <p class="alert" data-ak-error<%= lookup && lookup.status === 'mislukt' ? '' : ' hidden' %>><%= lookup && lookup.status === 'mislukt' ? lookup.error : '' %></p>
+  <% if (lookup && lookup.status === 'klaar' && !lookup.gevonden && !teDoen.length) { %><p class="muted small">Claude vond op <%= fmtDateTime(lookup.at) %> niets nieuws met een betrouwbare bron.</p><% } %>
+
+  <section class="card" id="oplossingen">
+    <h2>Problemen en oplossingen <span class="muted small">(<%= goed.length %>)</span></h2>
+    <% if (goed.length) { %><%- include('/partials/kennis-tips', { tips: goed, mayRemove }) %><% } else { %><p class="muted">Nog niets opgeschreven. Een lastige storing opgelost? Zet hem hier met "+ Oplossing", dan vindt een collega hem de volgende keer.</p><% } %>
+    <% if (teDoen.length) { %>
+      <h3 class="ak-sub">Voorstellen van Claude <span class="muted small">(<%= teDoen.length %>)</span></h3>
+      <p class="muted small">Van internet, met bron. Klopt het, druk dan op "Klopt". Tot die tijd staat het niet op de werkopdracht.</p>
+      <%- include('/partials/kennis-tips', { tips: teDoen, mayRemove }) %>
+    <% } %>
+  </section>
+
+  <section class="card" id="gegevens">
+    <h2>Vloeistoffen en maten</h2>
+    <% if (hist.olie.length) { %>
+    <p class="ak-olie"><b>Olie in uw eigen werkopdrachten:</b> <%= hist.olie.slice(0, 4).map((o) => `${o.type}${o.liter ? `, meestal ${o.liter} liter` : ''} (${o.n}×)`).join(' · ') %></p><% } %>
+    <% if (!motor) { %><p class="muted"><%= info.motoren.length ? 'Kies hierboven eerst de motor: vloeistoffen en maten verschillen per motor.' : 'De motor van deze auto\'s is niet bekend. Haal bij de klant de RDW-gegevens op, dan kunt u hier vloeistoffen en maten invullen.' %></p>
+    <% } else { %>
+    <div class="ak-specs">
+      <% for (const [soort, naam] of Object.entries(SPECS)) { const g = specs[soort]; %>
+      <div class="ak-spec<%= g && g.status === 'controle' ? ' is-open' : '' %>">
+        <div class="ak-spec-main"><span class="ak-spec-name"><%= naam %></span>
+          <span class="ak-spec-val"><% if (g) { %><b><%= [g.waarde, g.hoeveelheid].filter(Boolean).join(' · ') %></b>
+            <% if (g.opmerking) { %><span class="small"><%= g.opmerking %></span><% } %>
+            <span class="muted small"><%= g.status === 'controle' ? 'Gevonden door Claude, nog controleren' : g.herkomst === 'claude' ? 'Gevonden door Claude, nagekeken door ' + g.by_name : 'Ingevuld door ' + g.by_name %><% g.bronnen.forEach((u, i) => { %><%= i ? ', ' : ' · bron: ' %><a href="<%= u %>" target="_blank" rel="noopener noreferrer"><%= host(u) %></a><% }) %></span>
+          <% } else { %><span class="muted">nog niet ingevuld</span><% } %></span></div>
+        <% if (g && g.status === 'controle') { %><form method="post" action="/autokennis/gegeven" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><% for (const [n, v] of Object.entries({ ...T, motor: mk, soort, waarde: g.waarde, hoeveelheid: g.hoeveelheid, opmerking: g.opmerking })) { %><input type="hidden" name="<%= n %>" value="<%= v %>"><% } %><button class="btn btn-small btn-primary" type="submit">Klopt</button></form><% } %>
+        <details class="ak-edit no-print"><summary class="btn btn-small btn-ghost"><%= g ? 'Aanpassen' : 'Invullen' %></summary>
+          <form method="post" action="/autokennis/gegeven" class="ak-edit-form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><% for (const [n, v] of Object.entries({ ...T, motor: mk, soort })) { %><input type="hidden" name="<%= n %>" value="<%= v %>"><% } %>
+            <label class="field"><span>Soort of norm</span><input name="waarde" maxlength="160" value="<%= g ? g.waarde : '' %>"></label>
+            <label class="field"><span>Hoeveelheid of moment</span><input name="hoeveelheid" maxlength="60" value="<%= g ? g.hoeveelheid : '' %>"></label>
+            <label class="field"><span>Opmerking</span><input name="opmerking" maxlength="300" value="<%= g ? g.opmerking : '' %>"></label>
+            <button class="btn btn-small btn-primary" type="submit">Opslaan</button><% if (g) { %><span class="muted small">Beide eerste vakken leeg = verwijderen.</span><% } %>
+          </form></details>
+      </div>
+      <% } %>
+    </div>
+    <% } %>
+  </section>
+
+  <% const blok = [['Vaak gebruikte onderdelen', hist.onderdelen], ['Wat er vaak gedaan is', hist.werk], ['Eerder gevonden', hist.bevindingen]].filter(([, r]) => r.length); %>
+  <% if (blok.length) { %>
+  <section class="card" id="historie">
+    <h2>Uit uw eigen werkopdrachten</h2>
+    <div class="ak-hist">
+      <% for (const [kop, rows] of blok) { %>
+      <div><h3 class="ak-sub"><%= kop %></h3><ul><% for (const e of rows) { %><li><span><%= e.tekst %><% if (e.nr) { %> <code class="ak-code"><%= e.nr %></code><% } %></span>
+        <span class="muted small ak-wo"><%= e.n > 1 ? e.n + '× · ' : '' %><% wo(e).forEach((o, i) => { %><%= i ? ', ' : '' %><a href="/werkopdracht/<%= o.id %>"><%= fmtNr(o.nummer) %></a><% }) %><%= e.orders.length > 3 ? '…' : '' %></span></li><% } %></ul></div>
+      <% } %>
+    </div>
+  </section>
+  <% } %>
+</main>
+<script src="/static/js/common.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/ai.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/autokennis.js?v=<%= assetVersion %>"></script>
+<%- include('/partials/foot') %>
