@@ -8,7 +8,9 @@
   const B = (cls, attrs, label, title) => `<button class="btn ${cls}" type="submit" ${attrs}${title ? ` title="${title}"` : ''}>${label}</button>`;
   const M = (attrs, label, title) => `<button type="submit" role="menuitem" ${attrs}${title ? ` title="${title}"` : ''}>${label}</button>`;
   if (editable) {
-    main.push(B(top ? 'btn-save' : 'btn-primary', `form="orderForm"${top ? ' id="saveBtn"' : ''}`, 'Opslaan', 'Opslaan (Ctrl+S). Wijzigingen worden ook automatisch opgeslagen.'));
+    // Op de telefoon wordt een bestaande werkopdracht vanzelf opgeslagen: Opslaan staat daar onder Meer.
+    if (top && locals.compact && order) more.push(M('form="orderForm" id="saveBtn"', 'Nu opslaan', 'Wijzigingen worden ook automatisch opgeslagen.'));
+    else main.push(B(top ? 'btn-save' : 'btn-primary', `form="orderForm"${top ? ' id="saveBtn"' : ''}`, 'Opslaan', 'Opslaan (Ctrl+S). Wijzigingen worden ook automatisch opgeslagen.'));
     if (['open', 'wacht'].includes(st) && can('klaar')) {
       main.push(B(top ? 'btn-primary btn-finish' : 'btn-ok', 'form="orderForm" name="next_status" value="klaar"', top ? '✓ Klaar melden' : 'Klaar voor facturatie', 'Klaar melden: APK-uitslag en uren invullen, opslaan en naar facturatie sturen'));
     }
@@ -21,9 +23,9 @@
   if (order && st === 'gefactureerd' && can('klaar')) main.push(B('', 'form="statusReopen"', 'Heropenen'));
 %>
 <%- main.join('\n') %>
-<% if (more.length) { %>
-  <details class="nav-menu tb-more" data-nav-menu>
+<% if (more.length || locals.menuExtra) { %>
+  <details class="nav-menu tb-more" data-nav-menu<%- locals.compact && editable ? ' data-tpl-menu' : '' %>>
     <summary class="btn btn-ghost" title="Meer acties" aria-label="Meer acties">Meer <span aria-hidden="true">▾</span></summary>
-    <div class="nav-pop nav-pop-right" role="menu"><%- more.join('') %></div>
+    <div class="nav-pop nav-pop-right" role="menu"><%- more.join('') %><%- locals.menuExtra || '' %></div>
   </details>
 <% } %>

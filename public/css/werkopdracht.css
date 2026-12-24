@@ -814,3 +814,48 @@ details.wom-fold:not([open]) { padding-bottom: 1rem; }
 
 /* Keuringen heeft nog maar één regel: niet uitrekken tot de hoogte van Banden. */
 .back-blocks .keuring-kv { align-self: start; }
+
+/* ---------- Telefoon (compact): bovenaan kenteken, auto en Klaar melden; het werk meteen daaronder ---------- */
+.tb-menu-sec { display: grid; border-top: 1px solid var(--border-soft, var(--border)); margin-top: 4px; padding-top: 4px; }
+.tb-menu-sec:empty, .tb-more .nav-pop > .tb-menu-sec:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+.tb-compact .tb-main { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "back car more" "main main main"; gap: .55rem .5rem; align-items: center; }
+.tb-compact .tb-back-ico { grid-area: back; display: grid; place-items: center; width: 40px; height: 44px; margin-left: -.5rem; padding: 0; color: var(--text); }
+.tb-compact .tb-back-ico::before { display: none; }
+.tb-compact .tb-car, .tb-compact .tb-title { grid-area: car; min-width: 0; }
+.tb-compact .tb-car { display: flex; align-items: center; gap: .7rem; }
+.tb-compact .tb-car .plate { font-size: 27px; }
+.tb-car-txt { display: grid; min-width: 0; line-height: 1.25; }
+.tb-car-txt > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-compact .tb-title-small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tb-compact .totals { display: none; }
+.tb-compact .tb-actions { display: contents; }
+.tb-compact .tb-actions > .btn { grid-row: 2; width: 100%; min-height: 48px; justify-content: center; font-size: 1.05rem; }
+.tb-compact .tb-actions > .btn:first-child:nth-last-child(2), .tb-compact .tb-actions > .btn:only-child { grid-column: 1 / -1; }
+.tb-compact .tb-main:has(.tb-actions > .btn:nth-child(2)) .tb-actions > .btn:first-child { grid-column: 1 / 2; min-width: 7rem; }
+.tb-compact .tb-main:has(.tb-actions > .btn:nth-child(2)) .tb-actions > .btn:nth-child(2) { grid-column: 2 / -1; }
+.tb-compact .tb-more { grid-area: more; }
+.tb-compact .tb-sub { margin-top: .5rem; padding-top: .45rem; flex-wrap: nowrap; }
+.tb-compact .tb-sub .tb-status { flex: 1 1 auto; } .tb-compact .live-state { font-size: .78rem; }
+.tb-compact .tb-sub .tb-tools { width: auto; flex: 0 0 auto; margin-left: auto; }
+.tb-compact .tb-sub .apk-chip-btn { min-height: 34px; }
+.tb-compact .pen-pick { padding: 1px; }
+.order-compact .order-assist { margin-top: .5rem; }
+.wom-compact .wom-km { padding-bottom: .1rem; }
+.wom-compact .wom-service .wom-inline { justify-content: flex-start; } .wom-compact .wom-service .wom-lbl { flex: 1 1 auto; }
+.wom-compact .wom-sum-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+.wom-compact .wom-fold > summary { flex-wrap: nowrap; min-height: 30px; }
+@media screen {
+  /* Werkblokken eerst (0), daarna uren, klant, planning, afspraken en kosten; zonder kenteken komt het autoblok juist bovenaan. */
+  .wom.wom-compact { display: flex; flex-direction: column; align-items: stretch; }
+  .wom-compact > .wom-main, .wom-compact > .wom-side { display: contents; }
+  .wom.wom-compact > .wom-main > *, .wom.wom-compact > .wom-side > * { order: 0; }
+  .wom.wom-compact > * > .wom-hours { order: 1; }
+  .wom.wom-compact > * > .wom-car { order: 2; }
+  .wom.wom-compact > * > .wom-plan { order: 3; }
+  .wom.wom-compact > * > .wom-agree { order: 4; }
+  .wom.wom-compact > * > .wom-costs { order: 5; }
+  .wom.wom-compact.wom-car-first > * > .wom-car { order: -2; }
+  .wom.wom-compact.wom-car-first > * > .wom-plan { order: -1; }
+}
+/* Alleen "Bekende klant ..." zegt op de telefoon niets nieuws: de klant staat al bovenaan. */
+.order-compact .order-assist:not(:has(.oa-chip:nth-of-type(2), .oa-warns > *, .oa-actions > *)) { display: none; }

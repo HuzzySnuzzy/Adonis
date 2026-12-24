@@ -126,7 +126,7 @@ document.addEventListener('error', (e) => {
     if (!prev) return;
     const target = new URL(a.href, location.href);
     if (target.pathname + target.search === prev) return; // gaat al naar de vorige pagina
-    a.textContent = 'Terug';
+    if (!a.querySelector('svg')) a.textContent = 'Terug';
     a.title = 'Terug naar de vorige pagina';
   });
   document.addEventListener('click', (e) => {

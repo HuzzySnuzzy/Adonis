@@ -74,19 +74,24 @@
   <section class="card wo-layout-card" id="werkopdracht">
     <h2>Werkopdracht</h2>
     <p class="muted small">Welk formulier ADONIS gebruikt voor werkopdrachten, voor iedereen. De gegevens zijn bij allebei hetzelfde:
-      u kunt altijd terugwisselen, en vanuit een werkopdracht kunt u hem ook even in de andere weergave openen (bijv. om het papieren formulier af te drukken).</p>
+      u kunt altijd terugwisselen. Afdrukken gaat altijd op het papieren formulier. Alleen kantoor en beheerders kunnen een werkopdracht even in de andere weergave openen (onder Meer).</p>
     <form method="post" action="/systeem/werkopdracht" class="stack">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <div class="wo-layout-pick" role="radiogroup" aria-label="Soort werkopdracht">
         <label class="wo-layout-opt">
+          <input type="radio" name="weergave" value="auto" <%= woLayout === 'auto' ? 'checked' : '' %>>
+          <span class="wo-layout-prev wo-prev-auto" aria-hidden="true"><i></i><b></b></span>
+          <span class="wo-layout-txt"><b>Automatisch (aanbevolen)</b><span class="muted small">Modern op de telefoon, klassiek op de pc, tablet en op papier.</span></span>
+        </label>
+        <label class="wo-layout-opt">
           <input type="radio" name="weergave" value="klassiek" <%= woLayout === 'klassiek' ? 'checked' : '' %>>
           <span class="wo-layout-prev wo-prev-paper" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b></span>
-          <span class="wo-layout-txt"><b>Klassiek</b><span class="muted small">Zoals het papieren formulier: voor- en achterkant, vervolgbladen, rode en blauwe pen. Drukt af op A4 liggend.</span></span>
+          <span class="wo-layout-txt"><b>Altijd klassiek</b><span class="muted small">Zoals het papieren formulier: voor- en achterkant, vervolgbladen, rode en blauwe pen. Drukt af op A4 liggend.</span></span>
         </label>
         <label class="wo-layout-opt">
           <input type="radio" name="weergave" value="modern" <%= woLayout === 'modern' ? 'checked' : '' %>>
           <span class="wo-layout-prev wo-prev-modern" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></span>
-          <span class="wo-layout-txt"><b>Modern</b><span class="muted small">Gemaakt voor het scherm (computer, tablet en telefoon): overzichtelijke blokken, afvinklijst met voortgang, regeltotalen, kosten en planning altijd in beeld.</span></span>
+          <span class="wo-layout-txt"><b>Altijd modern</b><span class="muted small">Gemaakt voor het scherm (computer, tablet en telefoon): overzichtelijke blokken, afvinklijst met voortgang, regeltotalen, kosten en planning altijd in beeld.</span></span>
         </label>
       </div>
       <div><button class="btn btn-primary" type="submit">Opslaan</button></div>

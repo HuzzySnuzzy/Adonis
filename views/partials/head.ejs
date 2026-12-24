@@ -18,6 +18,7 @@
   <link rel="apple-touch-icon" href="/static/img/adonis-icon.svg"><% } %>
   <script src="/static/js/early.js?v=<%= assetVersion %>"></script>
   <link rel="stylesheet" href="/static/css/app.css?v=<%= assetVersion %>">
+  <% if (['system', 'light', 'dark'].includes(prefs.theme)) { %><link rel="stylesheet" href="/static/css/garage.css?v=<%= assetVersion %>"><% } %>
   <% if (B.css) { %><link rel="stylesheet" href="/huisstijl.css?v=<%= B.v %>"><% } %>
   <% if (typeof extraCss !== 'undefined') { %><link rel="stylesheet" href="/static/css/<%= extraCss %>?v=<%= assetVersion %>"><% } %>
   <script src="/static/js/theme-menu.js?v=<%= assetVersion %>" defer></script>
@@ -65,12 +66,15 @@
 <header class="topbar no-print">
   <% const simple = prefs.simple === 'on'; const F = locals.feat || {}; const importHref = F.werkopdrachten && user.can_ai ? '/importeren' : (user.is_admin && (F.bandenhotel || F.voorraad)) ? '/importeren/excel' : null; %>
   <% if (locals.inApp) { %><button class="iconbtn app-back" type="button" data-history-back title="Terug naar de vorige pagina (Alt + ←)" aria-label="Terug"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><% } %>
-  <a class="brand" href="<%= simple ? '/start' : '/' %>" title="<%= B.name %> – naar het begin"><%- include('/partials/logo') %></a>
+  <a class="brand" href="<%= simple ? '/start' : locals.monteur && F.werkopdrachten ? '/werkopdrachten' : '/' %>" title="<%= B.name %> – naar het begin"><%- include('/partials/logo') %></a>
   <%
     const on = (cond) => cond ? 'active' : '';
     const isOrders = path === '/werkopdrachten' || path.startsWith('/werkopdracht/');
     // Minder vaak gebruikt: onder "Meer" en (beheerders) "Beheer", zodat de menubalk rustig blijft.
+    // Monteurs houden vier onderdelen over (werkopdrachten, klanten, APK, bandenhotel); al het andere staat onder Meer.
+    const kort = !!locals.monteur && !simple;
     const MORE = [
+      kort && F.voorraad && ['/voorraad', 'Voorraad'],
       F.werkopdrachten && ['/sjablonen', 'Sjablonen'],
       F.portaal && ['/portaal', 'Portaal'],
       F.rekenhulp && ['/rekenhulp', 'Rekenhulp'],
@@ -115,20 +119,28 @@
     const KEY = { klanten: 'Alt+1', werkopdrachten: 'Alt+2', apk: 'Alt+3', bandenhotel: 'Alt+4', voorraad: 'Alt+5' };
     const tip = (k) => KEY[k] ? ` title="${KEY[k]}" data-key="${KEY[k].slice(-1)}"` : '';
   %>
-  <nav class="mainnav" aria-label="Hoofdmenu">
+  <nav class="mainnav<%= kort ? ' nav-kort' : '' %>" aria-label="Hoofdmenu">
     <span class="nav-section">Werkplaats</span>
     <% if (simple) { %><a href="/start" class="<%= on(path === '/start') %>"><%- ico('start') %><span>Start</span></a><% } %>
-    <a href="/" class="<%= on(path === '/' || path.startsWith('/klant')) %>"<%- tip('klanten') %>><%- ico('klanten') %><span>Klanten</span></a>
+    <% const navKlanten = () => { %><a href="/" class="<%= on(path === '/' || path.startsWith('/klant')) %>"<%- tip('klanten') %>><%- ico('klanten') %><span>Klanten</span></a><% }; %>
+    <% if (!kort) navKlanten(); %>
     <% if (F.werkopdrachten) { %><a href="/werkopdrachten" class="<%= on(isOrders) %>"<%- tip('werkopdrachten') %>><%- ico('werkopdrachten') %><span>Werkopdrachten</span><% if (user.can_invoice) { %><span id="live-nav-count" data-live><% if (locals.invoiceCount) { %><span class="nav-count" title="Klaar om te factureren"><%= invoiceCount %></span><% } %></span><% } %></a><% } %>
+    <% if (kort) navKlanten(); %>
     <% if (F.apk) { %><a href="/apk" class="<%= on(path === '/apk') %>"<%- tip('apk') %>><%- ico('apk') %><span>APK</span></a><% } %>
     <% if (F.bandenhotel) { %><a href="/bandenhotel" class="<%= on(path.startsWith('/bandenhotel')) %>"<%- tip('bandenhotel') %>><%- ico('bandenhotel') %><span>Bandenhotel</span></a><% } %>
-    <% if (F.voorraad) { %><a href="/voorraad" class="<%= on(path.startsWith('/voorraad')) %>"<%- tip('voorraad') %>><%- ico('voorraad') %><span>Voorraad</span></a><% } %>
+    <% if (F.voorraad && !kort) { %><a href="/voorraad" class="<%= on(path.startsWith('/voorraad')) %>"<%- tip('voorraad') %>><%- ico('voorraad') %><span>Voorraad</span></a><% } %>
     <% for (const [label, list] of [['Meer', MORE], ['Beheer', ADMIN]]) { if (!list.length) continue; %>
     <%# Menubalk bovenaan: uitklapmenu. Zijbalk: een vaste groep met kopje (de andere vorm is dan verborgen). %>
     <details class="nav-menu" data-nav-menu>
       <summary class="<%= on(inList(list)) %>"><%= label %></summary>
       <div class="nav-pop" role="menu"><% for (const [h, t] of list) { %><a role="menuitem" href="<%= h %>" class="<%= on(path === h.split('?')[0] || path.startsWith(h.split('?')[0] + '/')) %>"><%= t %></a><% } %></div>
     </details>
+    <% if (kort) { %>
+    <details class="nav-group nav-fold"<%= inList(list) ? ' open' : '' %>>
+      <summary><svg class="nav-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span><%= label %></span></summary>
+      <% for (const [h, t] of list) { %><a href="<%= h %>" class="<%= on(path === h.split('?')[0] || path.startsWith(h.split('?')[0] + '/')) %>"><%- ico(h === '/voorraad' ? 'voorraad' : h) %><span><%= t %></span></a><% } %>
+    </details>
+    <% continue; } %>
     <div class="nav-group" role="group" aria-label="<%= label === 'Meer' ? 'Hulpmiddelen' : label %>">
       <span class="nav-section"><%= label === 'Meer' ? 'Hulpmiddelen' : label %></span>
       <% for (const [h, t] of list) { %><a href="<%= h %>" class="<%= on(path === h.split('?')[0] || path.startsWith(h.split('?')[0] + '/')) %>"><%- ico(h) %><span><%= t %></span></a><% } %>

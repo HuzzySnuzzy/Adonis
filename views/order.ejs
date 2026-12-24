@@ -1,4 +1,4 @@
-<%- include('/partials/head', { extraCss: 'werkopdracht.css', bodyClass: 'order-page' + (locals.layout === 'modern' ? ' order-modern' : '') }) %>
+<%- include('/partials/head', { extraCss: 'werkopdracht.css', bodyClass: 'order-page' + (locals.layout === 'modern' ? ' order-modern' : '') + (locals.compact ? ' order-compact' : '') }) %>
 <%
   const d = data;
   const lined = (field, extra = '') =>
@@ -53,14 +53,27 @@
   const apkState = kk.af ? 'af' : kk.goed ? (order && order.apk_afgemeld_at ? 'afgemeld' : 'goed') : (order && order.apk_afgemeld_at ? 'afgemeld' : 'leeg');
   const APK_LABEL = { leeg: 'APK-uitslag invullen', goed: 'APK goedgekeurd · nog afmelden', afgemeld: 'APK goedgekeurd en afgemeld', af: 'APK afgekeurd' };
 %>
-<div class="order-toolbar no-print" data-order-toolbar>
+<%
+  // Telefoon (compact): bovenaan alleen kenteken, auto en Klaar melden; al het andere staat onder Meer.
+  const compact = !!locals.compact;
+  const otherView = order && !locals.monteur ? (layout === 'modern' ? ['klassiek', 'Papieren weergave'] : ['modern', 'Moderne weergave']) : null;
+%>
+<div class="order-toolbar no-print<%= compact ? ' tb-compact' : '' %>" data-order-toolbar>
   <div class="tb-main">
-    <% if (order) { %>
+    <% if (compact) { %>
+      <a class="tb-back tb-back-ico" href="/werkopdrachten" data-back-link title="Terug" aria-label="Terug"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <% } else if (order) { %>
       <a class="btn btn-ghost tb-back" href="/klant/<%= order.customer_id %>" data-back-link title="Naar de klant">Klant</a>
     <% } else { %>
       <a class="btn btn-ghost tb-back" href="/" data-back-link>Terug</a>
     <% } %>
-    <div class="tb-title">
+    <% if (compact && order) { %>
+      <div class="tb-car">
+        <%- include('/partials/plate', { kenteken: data.kenteken }) %>
+        <span class="tb-car-txt"><b><%= data.merk_type || 'Auto nog invullen' %></b><span class="muted small"><%= data.naam || 'Klant nog invullen' %></span></span>
+      </div>
+    <% } %>
+    <div class="tb-title<%= compact && order ? ' tb-title-small' : '' %>">
       <strong><%= order ? 'Werkopdracht ' + fmtNr(order.nummer) : 'Nieuwe werkopdracht' %>
         <% if (order) { %><span class="status-badge status-<%= order.status %>"><%= STATUSES[order.status] %></span><% } %></strong>
       <% if (order) { %>
@@ -68,7 +81,7 @@
       <% } %>
     </div>
     <span class="totals muted small" id="totals" title="Som van aantal × prijs p.eenh. van onderdelen, vloeistoffen en diversen"></span>
-    <div class="tb-actions"><%- include('/partials/order-actions', { where: 'top' }) %></div>
+    <div class="tb-actions"><%- include('/partials/order-actions', { where: 'top', compact, menuExtra: compact || otherView ? include('/partials/order-menu-extra', { compact, otherView }) : '' }) %></div>
   </div>
   <div class="tb-sub">
     <div class="tb-status">
@@ -84,21 +97,15 @@
       <button type="button" class="pen pen-rood" data-pen="rood" role="radio" aria-checked="false" aria-label="Rode pen"><span aria-hidden="true"></span></button>
       <button type="button" class="pen pen-zwart" data-pen="zwart" role="radio" aria-checked="false" aria-label="Zwarte pen"><span aria-hidden="true"></span></button>
     </div>
+    <% if (!compact) { %>
     <details class="nav-menu tpl-menu" data-nav-menu data-tpl-menu>
       <summary class="btn btn-ghost btn-small">Sjabloon</summary>
-      <div class="nav-pop nav-pop-right" role="menu">
-        <% if (templates.length) { %><p class="bell-head">Invullen met</p><% } %>
-        <% for (const t of templates) { %><button type="button" role="menuitem" data-tpl-apply="<%= t.id %>"><%= t.naam %></button><% } %>
-        <div class="nav-pop-form">
-          <button type="button" role="menuitem" data-tpl-save>Opslaan als sjabloon…</button>
-          <a role="menuitem" href="/sjablonen">Sjablonen beheren</a>
-        </div>
-      </div>
+      <div class="nav-pop nav-pop-right" role="menu"><%- include('/partials/tpl-items') %></div>
     </details>
     <% } %>
+    <% } %>
     <% if (layout !== 'modern') { %><a class="btn btn-ghost btn-small" href="#achterkant">Achterkant</a><% } %>
-    <% if (order) { %><a class="btn btn-ghost btn-small wom-switch" href="?weergave=<%= layout === 'modern' ? 'klassiek' : 'modern' %>" title="<%= layout === 'modern' ? 'Deze werkopdracht in het klassieke (papieren) formulier bekijken, bijv. om dat af te drukken' : 'Deze werkopdracht in het moderne formulier bekijken' %>"><%= layout === 'modern' ? 'Papieren weergave' : 'Moderne weergave' %></a><% } %>
-    <button class="btn btn-ghost btn-small" type="button" id="printBtn">Afdrukken</button>
+    <% if (!compact) { %><button class="btn btn-ghost btn-small" type="button" id="printBtn">Afdrukken</button><% } %>
     </div>
   </div>
 </div>
@@ -166,7 +173,7 @@
 
   <fieldset class="order-fieldset"<%= editable ? '' : ' disabled' %>>
   <% if (layout === 'modern') { %>
-  <%- include('/partials/order-modern', { d, dv }) %>
+  <%- include('/partials/order-modern', { d, dv, compact: !!locals.compact }) %>
   <% } else { %>
   <!-- ===================== VOORKANT ===================== -->
   <div class="sheet-scroll">

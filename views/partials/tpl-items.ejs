@@ -1,0 +1,7 @@
+<%# Sjablonen invullen of bewaren: in het menu Sjabloon (pc) of onder Meer (telefoon). %>
+<% if (templates.length) { %><p class="bell-head">Invullen met</p><% } %>
+<% for (const t of templates) { %><button type="button" role="menuitem" data-tpl-apply="<%= t.id %>"><%= t.naam %></button><% } %>
+<div class="nav-pop-form">
+  <button type="button" role="menuitem" data-tpl-save>Opslaan als sjabloon…</button>
+  <a role="menuitem" href="/sjablonen">Sjablonen beheren</a>
+</div>

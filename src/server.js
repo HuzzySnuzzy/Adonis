@@ -363,6 +363,8 @@ app.use(auth.requireLogin);
 app.use((req, res, next) => {
   const on = features.state();
   res.locals.feat = on;
+  // Monteurs: kort menu en meteen de auto's van vandaag. Ze zien wel alle werkopdrachten, ook die van collega's.
+  res.locals.monteur = req.user.role === 'monteur';
   res.locals.newAction = features.newAction(on);
   res.locals.newActions = features.newActions(on);
   if (features.allowed(req.path, on)) return next();
@@ -407,6 +409,8 @@ app.get('/', (req, res) => {
   const q = String(req.query.q || '').trim();
   // ADONIS (de app of de browser) wordt geopend: naar de gekozen startpagina.
   if (req.firstPage && !q && req.user.prefs.desktop === 'on') return res.redirect('/bureaublad');
+  // Monteurs beginnen bij de werkopdrachten van vandaag, tenzij ze zelf een andere startpagina kozen.
+  if (req.firstPage && !q && res.locals.monteur && req.user.prefs.start === '/' && req.user.prefs.simple !== 'on' && res.locals.feat.werkopdrachten) return res.redirect('/werkopdrachten');
   if (req.firstPage && !q && req.user.prefs.start && req.user.prefs.start !== '/' && features.allowed(req.user.prefs.start, res.locals.feat)) return res.redirect(req.user.prefs.start);
   let rows;
   const base = `
@@ -939,11 +943,24 @@ function dateSigns(row, data, car) {
 }
 
 /* ---------- werkopdracht formulier ---------- */
-/* Soort werkopdrachtformulier (Systeem → Werkopdracht, eigenaar): 'klassiek' (zoals het papieren formulier) of
- * 'modern' (voor het scherm). ?weergave=klassiek|modern kiest het voor één keer (bijv. om het papieren formulier af te drukken). */
-const WO_LAYOUTS = { klassiek: 'Klassiek', modern: 'Modern' };
-function woLayoutSetting() { const v = require('./settings').get('werkopdracht-weergave', 'klassiek'); return WO_LAYOUTS[v] ? v : 'klassiek'; }
-function woLayout(req) { const q = String((req && req.query && req.query.weergave) || ''); return WO_LAYOUTS[q] ? q : woLayoutSetting(); }
+/* Soort werkopdrachtformulier (Systeem → Werkopdracht, eigenaar): 'auto' (modern op de telefoon, klassiek op de pc en op
+ * papier), 'klassiek' (altijd zoals het papieren formulier) of 'modern' (altijd voor het scherm).
+ * ?weergave=klassiek|modern kiest het voor één keer (bijv. om het papieren formulier af te drukken). */
+const WO_LAYOUTS = { auto: 'Automatisch', klassiek: 'Klassiek', modern: 'Modern' };
+function woLayoutSetting() { const v = require('./settings').get('werkopdracht-formulier', 'auto'); return WO_LAYOUTS[v] ? v : 'auto'; }
+/** Een telefoon (geen tablet: daar past het gewone formulier op). */
+function isPhone(req) {
+  if (!req || /iPad|Tablet/i.test(req.get('user-agent') || '')) return false;
+  return req.get('sec-ch-ua-mobile') === '?1' || /iPhone|iPod|Windows Phone|Android.+Mobile|Mobile;.+Firefox/i.test(req.get('user-agent') || '');
+}
+function woLayout(req) {
+  // Terug op het formulier na een fout: hetzelfde formulier als waarin het is ingevuld.
+  if (req && req.method === 'POST' && req.body && req.body.d) return req.body.weergave === 'modern' ? 'modern' : 'klassiek';
+  const q = String((req && req.query && req.query.weergave) || '');
+  if (q === 'klassiek' || q === 'modern') return q;
+  const v = woLayoutSetting();
+  return v === 'auto' ? (isPhone(req) ? 'modern' : 'klassiek') : v;
+}
 function renderOrder(res, { order, data, nummer, error, status, draft, datumInvoer }) {
   const user = res.locals.user;
   const layout = draft ? 'klassiek' : woLayout(res.req);
@@ -957,7 +974,7 @@ function renderOrder(res, { order, data, nummer, error, status, draft, datumInvo
   res.status(status || 200).render('order', {
     title: draft ? 'Import controleren' : [order ? (data.kenteken || 'Geen kenteken') : data.kenteken, data.naam,
       order ? `Werkopdracht ${orders.fmtNr(order.nummer)}` : 'Nieuwe werkopdracht'].map((x) => String(x || '').trim()).filter(Boolean).join(' · '),
-    order, data, nummer, error, draft: draft || null, layout, layoutSetting: woLayoutSetting(),
+    order, data, nummer, error, draft: draft || null, layout, layoutSetting: woLayoutSetting(), compact: layout === 'modern' && isPhone(res.req),
     STATUSES: orders.STATUSES, PAGE_TYPES: orders.PAGE_TYPES, MAX_PAGES: orders.MAX_PAGES, emptyPage: orders.emptyPage,
     photoList: order ? require('./photos').list('order', order.id) : [],
     docList: order ? require('./documents').list('order', order.id).map(require('./documents').view) : [],
@@ -1733,9 +1750,9 @@ app.get('/mijn-werk', (req, res) => {
 
 /* ---------- automatisch invullen (alleen ADONIS-beheerder) ---------- */
 app.post('/systeem/werkopdracht', auth.requireOwner, (req, res) => {
-  const v = WO_LAYOUTS[req.body.weergave] ? req.body.weergave : 'klassiek';
-  require('./settings').set('werkopdracht-weergave', v);
-  flash(req, 'ok', `Werkopdrachten openen nu ${v === 'modern' ? 'in het moderne formulier' : 'in het klassieke (papieren) formulier'}.`);
+  const v = WO_LAYOUTS[req.body.weergave] ? req.body.weergave : 'auto';
+  require('./settings').set('werkopdracht-formulier', v);
+  flash(req, 'ok', `Werkopdrachten openen nu ${v === 'modern' ? 'altijd in het moderne formulier' : v === 'klassiek' ? 'altijd in het klassieke (papieren) formulier' : 'modern op de telefoon en klassiek op de pc'}.`);
   res.redirect('/systeem#werkopdracht');
 });
 app.post('/systeem/claude', auth.requireOwner, (req, res) => {

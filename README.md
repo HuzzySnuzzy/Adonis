@@ -9,9 +9,11 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
 - **Hulp rechtsonder.** Een klein knopje dat meeschuift: typ een kenteken, nummer, naam of pagina en ADONIS gaat er
   meteen naartoe (zonder Claude); technische vragen (motoren, storingen, foutcodes) beantwoordt Claude, met de geopende
   werkopdracht als context. Claude kan zoeken en een pagina openen, maar niets veranderen.
-- **Klassiek of modern.** De ADONIS-beheerder kiest bij Systeem → Werkopdracht of werkopdrachten openen als het papieren
-  formulier of in een moderne schermweergave (blokken voor voertuig en klant, werk met afvinkrondjes, onderdelen, advies,
-  banden, keuring, uren; planning en kosten ernaast). Per werkopdracht even wisselen kan; afdrukken geeft altijd het papieren formulier.
+- **Eén werkwijze op pc en telefoon.** Op de pc, tablet en op papier het klassieke werkopdrachtformulier; op de telefoon dezelfde
+  werkopdracht in blokken (kenteken, auto en Klaar melden bovenaan, dan het werk, onderdelen en advies; de rest ingeklapt). De
+  ADONIS-beheerder kan bij Systeem → Werkopdracht ook altijd klassiek of altijd modern kiezen; afdrukken geeft altijd het papieren formulier.
+- **Kort menu voor monteurs.** Zij beginnen bij de werkopdrachten van vandaag (van iedereen, om werk over te nemen) en houden vier
+  onderdelen in het menu; de rest staat onder "Meer". Facturatie en beheerders houden het volledige menu.
 - **Achterkant zoals het papieren formulier.** Aantekeningen/APK-advies met keuzes en begroting, uren, banden, keuringen en leenauto.
 - **Zakelijke indeling.** Zijbalk met pictogrammen (smal te maken), statusbalk met verbinding en klok, sneltoetsen
   Alt+1–5, F2 (nieuw) en F3 (zoeken); de menubalk bovenaan blijft te kiezen bij Instellingen.

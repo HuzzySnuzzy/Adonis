@@ -5,6 +5,17 @@
  */
 module.exports = [
   {
+    version: '1.89.0', date: '2026-12-24', title: 'Rustiger voor monteurs en een nieuwe garagestijl',
+    items: [
+      'Monteurs komen na het inloggen meteen bij de werkopdrachten van vandaag, ook die van collega\'s, zodat ze werk van elkaar kunnen overnemen.',
+      'Kort menu voor monteurs: Werkopdrachten, Klanten, APK en Bandenhotel. Al het andere staat onder Meer. Kantoor en beheerders houden alles.',
+      'Werkopdracht op de telefoon: bovenaan kenteken, auto en Klaar melden, daaronder meteen het werk, de onderdelen en het advies. Klant, planning, uren en de rest zijn ingeklapt.',
+      'Eén vaste keuze voor iedereen: modern op de telefoon, klassiek op de pc, tablet en op papier. De ADONIS-beheerder kan dit wijzigen bij Systeem → Werkopdracht.',
+      'Werkopdrachten op de telefoon: het kenteken staat nu vooraan, met daaronder auto, klant, werk en monteur. Is er nog geen monteur, dan staat dat erbij.',
+      'Nieuwe stijl bij de thema\'s Systeem, Licht en Donker: betongrijs, grafiet en het geel van de kentekenplaat, met strakke lijnen en soepele menu\'s. Uw eigen logo en kleuren blijven gelden.',
+    ],
+  },
+  {
     version: '1.88.0', date: '2026-12-24', title: 'Klantnummers vanzelf en minder oude vakken',
     items: [
       'Elke klant krijgt vanzelf een uniek klantnummer. Nummers die er al waren, blijven. Heeft iemand meer auto\'s (zelfde naam met hetzelfde telefoonnummer of adres), dan krijgen die hetzelfde nummer.',

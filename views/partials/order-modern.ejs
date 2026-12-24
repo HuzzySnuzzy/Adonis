@@ -12,20 +12,30 @@
   const showUpTo = (rows, spare) => { let last = -1; rows.forEach((r, i) => { if (filled(r)) last = i; }); return Math.min(rows.length, last + 1 + spare); };
   const wr = workRows(d, 1);
   const wrUsed = (() => { let last = -1; wr.forEach((r, i) => { if (filled(r)) last = i; }); return last + 1; })();
-  const wrCount = Math.max(wrUsed + 3, 6);
+  const small = !!locals.compact; // telefoon: minder lege regels; met + komt er een bij
+  const wrCount = small ? Math.max(wrUsed + 1, 3) : Math.max(wrUsed + 3, 6);
   // De onderste regel van de onderdelen is voor het olietype; dat staat hier bij de vloeistoffen.
   const oil = d.onderdelen[21] || {}; const oilRow = isOilRow(d.onderdelen);
-  const partsShown = showUpTo(oilRow ? d.onderdelen.slice(0, 21) : d.onderdelen, 3);
-  const adviesShown = showUpTo(a.advies, 2);
+  const partsShown = showUpTo(oilRow ? d.onderdelen.slice(0, 21) : d.onderdelen, small ? 1 : 3);
+  const adviesShown = showUpTo(a.advies, small ? 1 : 2);
   const urenShown = showUpTo(a.uren, 1);
   const fluidFilled = FLUIDS.some((f) => filled(d.vloeistoffen[f.key])) || (oilRow && filled(oil));
   const dvFilled = filled(dv);
   const leenFilled = filled(l);
   const keuringFilled = filled(k);
   const nPages = (d.paginas || []).length;
+  // Telefoon (compact): eerst het werk; klant, planning, uren enz. zijn ingeklapt met een korte samenvatting.
+  const phone = !!locals.compact;
+  const carOpen = !order || !String(d.kenteken || '').trim(); // nog geen auto: dan staat dat blok juist open, bovenaan
+  const join = (...x) => x.map((v) => String(v || '').trim()).filter(Boolean).join(' · ');
+  const uurSum = a.uren.reduce((t, u) => t + (parseFloat(String(u.uren || '').replace(',', '.')) || 0), 0);
+  const open = (id, title, { cls = '', isOpen = false, sum = '', extra = '' } = {}) => phone
+    ? `<details class="wom-card wom-fold ${cls}"${isOpen ? ' open' : ''}><summary class="wom-card-head"><h2 id="${id}">${title}</h2><span class="muted small wom-sum-txt">${esc(sum)}</span></summary>`
+    : `<section class="wom-card ${cls}" aria-labelledby="${id}"><div class="wom-card-head"><h2 id="${id}">${title}</h2>${extra}</div>`;
+  const close = phone ? '</details>' : '</section>';
 %>
 <input type="hidden" name="weergave" value="modern">
-<div class="wom" data-wom>
+<div class="wom<%= phone ? ' wom-compact' : '' %><%= phone && carOpen ? ' wom-car-first' : '' %>" data-wom>
   <% if (nPages) { %>
   <div class="wom-note no-print">Deze werkopdracht heeft <%= nPages %> extra blad<%= nPages === 1 ? '' : 'en' %> (vervolgblad). Die ziet en bewerkt u in de
     <a href="?weergave=klassiek">klassieke weergave</a>; ze blijven gewoon bewaard.</div>
@@ -33,8 +43,7 @@
   <div class="wom-main">
 
     <!-- ===== Voertuig en klant ===== -->
-    <section class="wom-card wom-car" aria-labelledby="wom-h-car">
-      <div class="wom-card-head"><h2 id="wom-h-car">Voertuig en klant</h2></div>
+    <%- open('wom-h-car', 'Voertuig en klant', { cls: 'wom-car', isOpen: carOpen, sum: join(d.naam, d.tel_prive || d.tel_zaak) }) %>
       <div class="wom-car-grid">
         <div class="wom-plate-row">
           <label class="wom-plate"><span class="wom-lbl">Kenteken</span>
@@ -44,7 +53,7 @@
         <div class="wom-cols wom-cols-3">
           <%- field('Merk / type', inp('merk_type', d.merk_type), 'wom-span-2') %>
           <%- field('Chassisnummer', inp('chassisnummer', d.chassisnummer, 'class="ink upper"')) %>
-          <%- field('Km-stand in', inp('km_in', d.km_in, 'inputmode="numeric"')) %>
+          <% if (!phone) { %><%- field('Km-stand in', inp('km_in', d.km_in, 'inputmode="numeric"')) %><% } %>
           <%- field('Km-stand uit', inp('km_uit', d.km_uit, 'inputmode="numeric"')) %>
           <%- field('Alarmcode', inp('alarmcode', d.alarmcode)) %>
           <%- field('Datum deel I', inp('datum_deel1', d.datum_deel1, 'type="date"')) %>
@@ -60,12 +69,13 @@
           <%- field('Tel. zaak', inp('tel_zaak', d.tel_zaak, 'type="tel"')) %>
         </div>
       </div>
-    </section>
+    <%- close %>
 
     <!-- ===== Werkzaamheden ===== -->
-    <section class="wom-card" aria-labelledby="wom-h-werk" id="wom-werk">
+    <section class="wom-card" aria-labelledby="wom-h-werk" id="wom-werk" data-sec="werk">
       <div class="wom-card-head"><h2 id="wom-h-werk">Werkzaamheden</h2>
         <span class="wom-progress" data-wom-progress hidden><span class="wom-progress-bar"><i></i></span><span class="wom-progress-txt"></span></span></div>
+      <% if (phone) { %><div class="wom-service wom-km"><%- field('Km-stand', inp('km_in', d.km_in, 'class="ink right" inputmode="numeric"') + '<span class="wom-unit">km</span>', 'wom-inline') %></div><% } %>
       <div class="wom-service"><%- field('Servicebeurt bij', inp('servicebeurt_km', d.servicebeurt_km, 'class="ink right" inputmode="numeric"') + '<span class="wom-unit">km</span>', 'wom-inline') %></div>
       <div class="wom-work" data-work-rows data-wom-work>
         <div class="wom-work-head" aria-hidden="true"><span></span><span>Omschrijving</span><span>Code</span><span>Tijd</span></div>
@@ -130,8 +140,7 @@
 
     <div class="wom-pair">
       <!-- ===== Banden ===== -->
-      <section class="wom-card" aria-labelledby="wom-h-tyres">
-        <div class="wom-card-head"><h2 id="wom-h-tyres">Banden</h2></div>
+      <%- open('wom-h-tyres', 'Banden', { sum: join(a.band_merk, a.band_maat) }) %>
         <div class="wom-cols wom-cols-3">
           <%- field('Merk', inp('achter.band_merk', a.band_merk)) %>
           <%- field('Type', inp('achter.band_type', a.band_type)) %>
@@ -145,11 +154,10 @@
               <td><span>RA</span><%- inp('achter.banden.ra.profiel', a.banden.ra.profiel, 'class="ink center" inputmode="decimal" data-tread aria-label="Profiel rechtsachter"') %></td></tr>
           <tr><td colspan="3" class="wom-tread-spare"><span>Reservewiel</span><%- inp('achter.banden.reserve.profiel', a.banden.reserve.profiel, 'class="ink center" inputmode="decimal" data-tread aria-label="Profiel reservewiel"') %></td></tr>
         </tbody></table>
-      </section>
+      <%- close %>
 
       <!-- ===== Keuring ===== -->
-      <section class="wom-card" aria-labelledby="wom-h-keur">
-        <div class="wom-card-head"><h2 id="wom-h-keur">Keuring</h2></div>
+      <%- open('wom-h-keur', 'Keuring', { sum: k.af ? 'Afgekeurd' : k.goed ? 'Goedgekeurd' : '' }) %>
         <div class="wom-chips">
           <%- chip('d[achter][keuring][apk]', k.apk, 'APK') %><%- chip('d[achter][keuring][goed]', k.goed, 'Goedkeuring') %><%- chip('d[achter][keuring][af]', k.af, 'Afkeuring') %>
           <%- chip('d[achter][keuring][roet]', k.roet, 'Roetmeting') %><%- chip('d[achter][keuring][viergas]', k.viergas, 'Viergastest') %>
@@ -167,7 +175,7 @@
             <%- field('Max. K-waarde', inp('achter.keuring.k_waarde', k.k_waarde), 'wom-span-2') %>
           </div>
         </details>
-      </section>
+      <%- close %>
     </div>
 
     <!-- ===== Vloeistoffen ===== -->
@@ -219,8 +227,7 @@
     </details>
 
     <!-- ===== Uren ===== -->
-    <section class="wom-card" aria-labelledby="wom-h-uren">
-      <div class="wom-card-head"><h2 id="wom-h-uren">Uren</h2></div>
+    <%- open('wom-h-uren', 'Uren', { cls: 'wom-hours', sum: uurSum ? String(uurSum).replace('.', ',') + ' uur' : '' }) %>
       <div class="wom-table-wrap">
       <table class="wom-table wom-uren" data-uren data-wom-rows>
         <thead><tr><th>Datum</th><th>Monteur</th><th class="wom-c-qty">Uren</th><th class="wom-c-price">Tarief</th><th class="wom-c-price">Bedrag</th></tr></thead>
@@ -238,7 +245,7 @@
       </table>
       </div>
       <% if (editable) { %><button type="button" class="wom-add no-print" data-wom-add-row>+ Uren</button><% } %>
-    </section>
+    <%- close %>
 
     <!-- ===== Leenauto ===== -->
     <details class="wom-card wom-fold"<%= leenFilled ? ' open' : '' %>>
@@ -263,8 +270,7 @@
 
   <!-- ===== Zijkant: planning, afspraken, kosten ===== -->
   <aside class="wom-side">
-    <section class="wom-card wom-card-tight">
-      <div class="wom-card-head"><h2>Planning</h2></div>
+    <%- open('wom-h-plan', 'Planning', { cls: 'wom-card-tight wom-plan', sum: join(fmtDate(datumInvoer), d.tijd, d.monteur) }) %>
       <div class="wom-cols wom-cols-2">
         <label class="wom-field"><span class="wom-lbl">Werkopdracht nr.</span><input class="ink red-nr-modern" name="nummer" value="<%= fmtNr(nummer) %>" inputmode="numeric" required placeholder="nr." aria-label="Werkopdrachtnummer" autocomplete="off"></label>
         <label class="wom-field"><span class="wom-lbl">Tijd</span><%- inp('tijd', d.tijd, 'class="ink tijd-in" inputmode="numeric" maxlength="5" placeholder="08:30" title="Tijd van de afspraak (optioneel)" aria-label="Tijd van de afspraak"') %></label>
@@ -272,15 +278,13 @@
         <%- field('Datum gereed', inp('datum_gereed', d.datum_gereed, 'type="date" title="Wanneer de auto klaar moet zijn"')) %>
         <%- field('Monteur', inp('monteur', d.monteur), 'wom-span-2') %>
       </div>
-    </section>
-    <section class="wom-card wom-card-tight">
-      <div class="wom-card-head"><h2>Afspraken met de klant</h2></div>
+    <%- close %>
+    <%- open('wom-h-agree', 'Afspraken met de klant', { cls: 'wom-card-tight wom-agree', sum: d.alle_reparaties === 'ja' ? 'Alles uitvoeren' : d.contact_boven ? 'Bellen boven € ' + d.contact_boven : '' }) %>
       <div class="wom-field"><span class="wom-lbl">Alle noodzakelijke reparaties uitvoeren</span>
         <span class="wom-seg" role="radiogroup" aria-label="Alle noodzakelijke reparaties uitvoeren"><%- seg('d[alle_reparaties]', 'ja', d.alle_reparaties, 'Ja', 'is-ok') %><%- seg('d[alle_reparaties]', 'nee', d.alle_reparaties, 'Nee', 'is-no') %></span></div>
       <%- field('Contact opnemen boven €', inp('contact_boven', d.contact_boven, 'class="ink right" inputmode="decimal"')) %>
-    </section>
-    <section class="wom-card wom-card-tight wom-costs">
-      <div class="wom-card-head"><h2>Kosten en factuur</h2></div>
+    <%- close %>
+    <%- open('wom-h-costs', 'Kosten en factuur', { cls: 'wom-card-tight wom-costs', sum: d.faktuurnr }) %>
       <dl class="wom-sums" aria-live="polite">
         <div><dt>Materiaal</dt><dd data-wom-total-mat>—</dd></div>
         <div><dt>Advies</dt><dd data-wom-total-adv>—</dd></div>
@@ -291,6 +295,6 @@
         <%- field('Bedrag', inp('bedrag', d.bedrag, 'class="ink right" inputmode="decimal"')) %>
       </div>
       <%- field('Factuurnummer', inp('faktuurnr', d.faktuurnr)) %>
-    </section>
+    <%- close %>
   </aside>
 </div>

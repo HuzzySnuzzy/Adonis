@@ -55,7 +55,7 @@
     check('.theme-item', 'themeValue', theme);
     try { await save({ theme }); } catch { check('.theme-item', 'themeValue', before); return; }
     // Neon, Black Ice en VCDS hebben een eigen stijlblad of achtergrondlagen: dan de pagina even herladen.
-    if (['neon', 'ice', 'vcds', 'adonis', 'aero', 'w98'].includes(theme) || ['neon', 'ice', 'vcds', 'adonis', 'aero', 'w98'].includes(before)) {
+    if (['oled', 'neon', 'ice', 'vcds', 'adonis', 'aero', 'w98'].includes(theme) || ['oled', 'neon', 'ice', 'vcds', 'adonis', 'aero', 'w98'].includes(before)) {
       window.adonisLeaving = true; // geen "niet opgeslagen"-waarschuwing; ingevulde gegevens blijven staan in het formulier
       location.reload();
       return;

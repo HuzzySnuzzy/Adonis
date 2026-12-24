@@ -2950,7 +2950,7 @@ table.list tr:has(> td > .row-lines) { position: relative; }
 .tp-fields input, .tp-fields select { width: 100%; min-width: 0; }
 
 /* ---------- dagblad en historie van de auto (afdrukken / PDF) ---------- */
-.day-sort .day-print { margin-left: .6rem; color: var(--accent); }
+.day-sort .day-print { margin-left: .6rem; color: var(--link, var(--primary)); }
 .print-doc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .6rem; }
 .print-doc-bar .btn-primary { margin-left: auto; }
 .print-doc-bar .check-inline { display: inline-flex; align-items: center; gap: .35rem; }
@@ -3202,3 +3202,53 @@ html.in-window .hc { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .hc-panel { animation: none; } .hc-typing i { animation: none; opacity: .6; } }
 :root:is([data-theme="w98"], [data-theme="vcds"]) :is(.hc-panel, .hc-msg, .hc-item, .hc-form textarea, .hc-send, .hc-chip) { border-radius: 0; }
 @media print { .hc { display: none !important; } }
+
+/* ---------- Monteursmenu: "Meer" als inklapbare groep in de zijbalk ---------- */
+.nav-fold > summary { list-style: none; cursor: pointer; }
+.nav-fold > summary::-webkit-details-marker { display: none; }
+@media (min-width: 1000px) {
+  :root[data-layout="side"] .nav-fold { display: block; margin-top: 1px; }
+  :root[data-layout="side"] .nav-fold > summary { display: flex; align-items: center; gap: .7rem; padding: .48rem .65rem; border-radius: 5px; font-size: .95rem; color: var(--topbar-text); }
+  :root[data-layout="side"] .nav-fold > summary::after { content: ""; width: .4em; height: .4em; margin-left: auto; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-.1em) rotate(45deg); transition: transform .16s; opacity: .7; }
+  :root[data-layout="side"] .nav-fold[open] > summary::after { transform: translateY(.1em) rotate(225deg); }
+  :root[data-layout="side"] .nav-fold > summary:hover { background: var(--topbar-hover); color: #fff; }
+  :root[data-layout="side"].side-narrow .nav-fold > summary { justify-content: center; padding: .55rem 0; }
+  :root[data-layout="side"].side-narrow .nav-fold > summary > span, :root[data-layout="side"].side-narrow .nav-fold > summary::after { display: none; }
+}
+
+/* ---------- Werkopdrachten op de telefoon: kenteken eerst, daaronder auto, klant, werk en monteur ---------- */
+@media (max-width: 760px) {
+  table.list.cards.orders > tbody > tr:not(.day-row) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "plate date" "car nr" "name name" "work work" "stat mon"; gap: .3rem .8rem; padding: .85rem .9rem .8rem 1.05rem; }
+  table.list.cards.orders:not(.has-plate) > tbody > tr:not(.day-row) { grid-template-areas: "date nr" "work work" "stat mon"; }
+  table.list.cards.orders > tbody > tr:not(.day-row) > td { grid-column: auto; font-size: .95rem; font-weight: 400; }
+  table.list.cards.orders > tbody > tr:not(.day-row) > td::before { display: none; }
+  table.list.cards.orders > tbody > tr:not(.day-row) > td.is-empty:not(.c-mon) { display: none; }
+  table.list.cards.orders .c-plate { grid-area: plate; } table.list.cards.orders .c-plate .plate { font-size: 28px; }
+  table.list.cards.orders > tbody > tr > td.c-date { grid-area: date; align-self: center; text-align: right; color: var(--muted); }
+  table.list.cards.orders:not(.has-plate) > tbody > tr > td.c-date { text-align: left; }
+  table.list.cards.orders > tbody > tr > td.c-car { grid-area: car; font-weight: 600; font-size: 1.02rem; }
+  table.list.cards.orders > tbody > tr > td.c-nr { grid-area: nr; text-align: right; }
+  table.list.cards.orders .c-name { grid-area: name; }
+  table.list.cards.orders > tbody > tr > td.c-work { grid-area: work; color: var(--text); -webkit-line-clamp: 2; }
+  table.list.cards.orders .c-stat { grid-area: stat; display: flex !important; flex-wrap: wrap; gap: .3rem; align-items: center; margin-top: .2rem; }
+  table.list.cards.orders .c-stat .status-badge { margin: 0; }
+  table.list.cards.orders > tbody > tr > td.c-mon { grid-area: mon; align-self: center; text-align: right; font-size: .88rem; color: var(--muted); margin-top: .2rem; }
+  table.list.cards.orders > tbody > tr > td.c-mon.is-empty::after { content: "Nog geen monteur"; opacity: 1; }
+  table.list.cards.orders .c-km { display: none !important; }
+}
+.wo-prev-auto { grid-template-columns: 1fr 14px; background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.wo-prev-auto i { background: repeating-linear-gradient(#cbcbcb 0 3px, #ececec 3px 6px); border-radius: 2px; }
+.wo-prev-auto b { background: linear-gradient(#f6c200 0 25%, var(--surface) 25%); border: 1px solid var(--border); border-radius: 3px; }
+
+@media (max-width: 760px) {
+  .mainnav.nav-kort { justify-content: space-between; gap: 0; }
+  .mainnav.nav-kort > a, .mainnav.nav-kort > details > summary { padding: .4rem .42rem; font-size: .88rem; }
+  .day-empty { padding: 1rem; } .day-empty p { margin-top: 0; }
+}
+/* Telefoon: het lege vak bovenaan klein houden, zodat het werk van eerder meteen in beeld staat. */
+@media (max-width: 760px) {
+  .day-empty { padding: .8rem; }
+  .day-empty p { margin: 0 0 .2rem; font-size: .92rem; } .day-empty .btn:not(.btn-primary) { display: none; }
+}
+@media (max-width: 760px) { .mainnav.nav-kort { mask-image: none; -webkit-mask-image: none; } }
+@media (max-width: 760px) { :root[data-theme="adonis"] .mainnav.nav-kort > a, :root[data-theme="adonis"] .mainnav.nav-kort > details > summary { font-size: .74rem; letter-spacing: 0; padding-inline: .3rem; } }

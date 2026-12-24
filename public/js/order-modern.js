@@ -6,6 +6,8 @@
   const wom = form && form.querySelector('[data-wom]');
   if (!wom) return;
   const editable = !form.querySelector('fieldset:disabled');
+  // Een verplicht vak in een ingeklapt blok: openklappen, anders lijkt opslaan niets te doen.
+  form.addEventListener('invalid', (e) => { const det = e.target.closest('details:not([open])'); if (det) det.open = true; }, true);
 
   function num(v) {
     let s = String(v || '').replace(/[^\d.,-]/g, '');
