@@ -151,7 +151,7 @@
           Dat gaat vanzelf zodra u ADONIS tussen 7:45 en 8:45 gebruikt (maandag t/m zaterdag). Vergeten uit te klokken? Om 18:30 gaat het vanzelf.
           Beheerders kunnen uw tijden zien, collega's niet.</span></span>
       </label>
-      <% if (p.klok === 'on') { %><p><a class="btn btn-small" href="/kloktijden">Mijn kloktijden</a></p><% } %>
+      <% if (p.klok === 'on') { %><p><a class="btn btn-small" href="/kloktijden/jaar<%= user.is_admin ? '?wie=' + user.id : '' %>">Mijn uren en vrije dagen</a></p><% } %>
     </section>
 
     <section class="card" id="links">

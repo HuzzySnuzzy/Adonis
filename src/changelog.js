@@ -5,6 +5,16 @@
  */
 module.exports = [
   {
+    version: '1.92.0', date: '2026-12-24', title: 'Uren per jaar en vrije dagen',
+    items: [
+      'Kloktijden: elke dag gaat er 1 uur pauze af, als iemand langer dan 5,5 uur aanwezig was. Wie voor de pauze uitklokt en weer inklokt, krijgt geen dubbele aftrek.',
+      'Nieuw: Mijn uren en vrije dagen (tik op de klok bovenin). Hoeveel u dit jaar heeft gewerkt, hoeveel vakantie u nog over heeft, en wanneer u vrij of ziek was, met een overzicht per maand.',
+      'Het aantal vakantie-uren volgt de cao voor garages: 192 uur per jaar bij 38 uur per week. Een beheerder past het per persoon aan en vult in wat er van vorig jaar is meegenomen.',
+      'Beheerders voeren vakantie, vrij, bijzonder verlof en ziek in bij Kloktijden → Jaar, voor één dag of een hele periode. Zondagen en feestdagen worden overgeslagen.',
+      'Op een vrije dag of feestdag klokt ADONIS niemand vanzelf in.',
+    ],
+  },
+  {
     version: '1.91.0', date: '2026-12-24', title: 'Uw eigen formulier onthouden, en in- en uitklokken',
     items: [
       'Werkopdracht: wisselt u onder Meer naar de papieren of de moderne weergave, dan blijft dat zo. ADONIS onthoudt het per persoon, apart voor de telefoon en de pc. Monteurs hebben de wisselknop weer terug.',

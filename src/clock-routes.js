@@ -3,6 +3,7 @@
 const auth = require('./auth');
 const { db } = require('./db');
 const C = require('./clock');
+const L = require('./leave');
 
 module.exports = function register(app, { flash }) {
   C.closeOld();
@@ -29,6 +30,32 @@ module.exports = function register(app, { flash }) {
   app.get('/kloktijden', (req, res) => {
     res.render('kloktijden', { title: 'Kloktijden', w: C.week(req.user, String(req.query.week || ''), users()), autoUit: C.AUTO_OUT });
   });
+  /* ---------- jaaroverzicht en vrije dagen ---------- */
+  const wieBekijkt = (req, id) => (req.user.is_admin ? auth.findUserById(Number(id)) : null) || req.user;
+  app.get('/kloktijden/jaar', (req, res) => {
+    const nu = Number(C.nu().dag.slice(0, 4));
+    const j = Math.min(Math.max(parseInt(req.query.jaar, 10) || nu, 2020), nu + 1);
+    const doet = (u) => u.prefs.klok === 'on' || L.heeftGegevens(u.id, j);
+    const mensen = req.user.is_admin ? users().filter(doet) : [req.user];
+    // Beheerders beginnen bij het overzicht van iedereen, tenzij er maar één persoon is.
+    const wie = !req.user.is_admin ? req.user : req.query.wie ? wieBekijkt(req, req.query.wie) : mensen.length === 1 ? mensen[0] : null;
+    res.render('klokjaar', { title: `Jaaroverzicht ${j}` + (wie ? ` · ${wie.name}` : ''), j, nu, wie, mensen, SOORTEN: L.SOORTEN, CAO: L.CAO, DAG_UREN: L.DAG_UREN, feest: L.feestdagen(j),
+      y: wie ? L.jaar(wie.id, j) : null, vorig: wie && req.user.is_admin ? L.jaar(wie.id, j - 1).saldo : 0, vorigBekend: !!wie && L.heeftGegevens(wie.id, j - 1),
+      alle: wie ? [] : mensen.map((u) => ({ u, y: L.jaar(u.id, j) })) });
+  });
+  const jaarEdit = (fn) => [auth.requireAdmin, (req, res) => {
+    const b = req.body || {}; const wie = auth.findUserById(Number(b.wie)); const j = parseInt(b.jaar, 10) || Number(C.nu().dag.slice(0, 4));
+    try { if (!wie) throw new C.ClockError('Kies een persoon.'); flash(req, 'ok', fn(req, b, wie, j)); } catch (err) { if (!(err instanceof C.ClockError)) throw err; flash(req, 'err', err.message); }
+    res.redirect(`/kloktijden/jaar?jaar=${j}${wie ? '&wie=' + wie.id : ''}`);
+  }];
+  const d = (n) => `${n} ${n === 1 ? 'dag' : 'dagen'}`;
+  app.post('/kloktijden/vrij', ...jaarEdit((req, b, wie) => {
+    const r = L.add(req.user, wie, b);
+    return `${L.SOORTEN[b.soort]} voor ${wie.name}: ${d(r.dagen)}, ${String(r.uren).replace('.', ',')} uur.` + (r.vervangen ? ` ${d(r.vervangen)} stond${r.vervangen === 1 ? '' : 'en'} er al en ${r.vervangen === 1 ? 'is' : 'zijn'} vervangen.` : '');
+  }));
+  app.post('/kloktijden/vrij/verwijderen', ...jaarEdit((req, b, wie) => `${d(L.remove(wie.id, String(b.van || ''), String(b.tot || '')))} verwijderd.`));
+  app.post('/kloktijden/recht', ...jaarEdit((req, b, wie, j) => { L.setRecht(wie.id, j, b); return `Vakantie-uren van ${wie.name} voor ${j} opgeslagen.`; }));
+
   const edit = (fn) => (req, res) => {
     const b = req.body || {}; const to = '/kloktijden?week=' + encodeURIComponent(String(b.week || ''));
     try { flash(req, 'ok', fn(req, b)); } catch (err) { if (!(err instanceof C.ClockError)) throw err; flash(req, 'err', err.message); }

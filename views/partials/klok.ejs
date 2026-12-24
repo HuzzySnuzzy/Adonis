@@ -10,6 +10,6 @@
       <button class="btn btn-primary" type="submit"><%= o ? 'Uitklokken' : l ? 'Weer inklokken' : 'Inklokken' %></button></form>
     <% if (o && o.van_auto) { %><form method="post" action="/klok/niet"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Ik ben niet op het werk</button></form><% } %>
     <% if (o) { %><p class="muted small">Vergeten? Om <%= klok.autoUit %> gaat het vanzelf.</p><% } %>
-    <a href="/kloktijden">Mijn kloktijden</a>
+    <a href="/kloktijden/jaar<%= user.is_admin ? '?wie=' + user.id : '' %>">Mijn uren en vrije dagen</a>
   </div>
 </details>

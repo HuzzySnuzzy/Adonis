@@ -7,6 +7,7 @@
   <div class="page-head">
     <div><h1>Kloktijden</h1><p class="muted small"><%= F(w.ma, { day: 'numeric', month: 'long' }) %> t/m <%= F(w.zo, { day: 'numeric', month: 'long', year: 'numeric' }) %></p></div>
     <div class="head-buttons">
+      <nav class="ord-views" aria-label="Weergave"><a class="active" aria-current="page" href="/kloktijden">Week</a><a href="/kloktijden/jaar">Jaar</a></nav>
       <a class="btn" href="/kloktijden?week=<%= w.vorige %>" aria-label="Vorige week">‹ Vorige</a>
       <% if (!w.dezeWeek) { %><a class="btn" href="/kloktijden">Deze week</a><a class="btn" href="/kloktijden?week=<%= w.volgende %>" aria-label="Volgende week">Volgende ›</a><% } %>
     </div>
@@ -18,18 +19,19 @@
   <div class="table-wrap"><table class="list no-cards klok-week">
     <thead><tr><th>Naam</th><% for (const d of w.dagen) { %><th class="num<%= d === w.vandaag ? ' is-today' : '' %>"><%= kort(d) %></th><% } %><th class="num">Totaal</th></tr></thead>
     <tbody><% for (const m of w.mensen) { %><tr><td><a href="#klok-<%= m.id %>"><%= m.name %></a></td>
-      <% for (const d of m.dagen) { const bezig = d.rows.some((r) => !r.tot); %><td class="num"><% if (bezig) { %><span class="klok-nu">binnen</span><% } else if (d.rows.length) { %><%= d.uren %><%= d.rows.some((r) => r.naSluit) ? ' !' : '' %><% } else { %><span class="muted">–</span><% } %></td><% } %>
+      <% for (const d of m.dagen) { const bezig = d.rows.some((r) => !r.tot); %><td class="num"><% if (bezig) { %><span class="klok-nu">binnen</span><% } else if (d.rows.length) { %><%= d.uren %><%= d.rows.some((r) => r.naSluit) ? ' !' : '' %><% } else if (d.vrij || d.feest) { %><span class="vd vd-<%= d.vrij ? d.vrij.soort : 'feest' %>"><%= d.vrij ? d.vrij.label.replace('Bijzonder v', 'V') : 'Feestdag' %></span><% } else { %><span class="muted">–</span><% } %></td><% } %>
       <td class="num"><b><%= m.totaal %></b></td></tr><% } %></tbody>
   </table></div>
-  <p class="muted small no-print">Uren, zonder aftrek van pauze.<%= w.mensen.some((m) => m.dagen.some((d) => d.rows.some((r) => r.naSluit))) ? ' Een ! betekent: vergeten uit te klokken, even nakijken.' : '' %></p>
+  <p class="muted small no-print">Uren met 1 uur pauze per dag eraf.<%= w.mensen.some((m) => m.dagen.some((d) => d.rows.some((r) => r.naSluit))) ? ' Een ! betekent: vergeten uit te klokken, even nakijken.' : '' %></p>
   <% } %>
   <% for (const m of w.mensen) { %>
   <section class="card klok-mens" id="klok-<%= m.id %>">
-    <h2><%= m.name %> <span class="muted small"><%= m.totaal %> uur<%= w.mensen.length > 1 ? '' : ', zonder aftrek van pauze' %></span></h2>
-    <% for (const d of m.dagen) { if (!d.rows.length && !d.mag) continue; %>
+    <h2><%= m.name %> <span class="muted small"><%= m.totaal %> uur<%= w.mensen.length > 1 ? '' : ', met 1 uur pauze per dag eraf' %></span></h2>
+    <% for (const d of m.dagen) { if (!d.rows.length && !d.mag && !d.vrij && !d.feest) continue; %>
     <div class="klok-dag">
-      <div class="klok-dag-naam"><b><%= lang(d.dag) %></b><% if (d.rows.some((r) => r.tot)) { %><span class="muted small"><%= d.uren %> uur</span><% } %></div>
+      <div class="klok-dag-naam"><b><%= lang(d.dag) %></b><% if (d.rows.some((r) => r.tot)) { %><span class="muted small"><%= d.uren %> uur<%= d.pauze ? ' (na pauze)' : '' %></span><% } %></div>
       <div class="klok-rijen">
+      <% if (d.vrij || d.feest) { %><span class="vd vd-<%= d.vrij ? d.vrij.soort : 'feest' %>"><%= d.vrij ? d.vrij.label + ', ' + d.vrij.uren + ' uur' : d.feest %></span><% } %>
       <% for (const r of d.rows) { %>
         <div class="klok-rij<%= r.naSluit ? ' is-check' : '' %>">
           <span class="klok-tijd"><%= r.van %> – <%= r.tot || 'nu' %></span>

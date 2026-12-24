@@ -3368,3 +3368,24 @@ html.in-window .hc { display: none !important; }
 .klok-form form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; }
 .klok-form label { display: inline-flex; align-items: center; gap: .4rem; }
 @media (max-width: 760px) { .klok-dag { grid-template-columns: 1fr; } .klok-dag-naam { flex-direction: row; justify-content: space-between; } }
+/* Jaaroverzicht en vrije dagen (1.92) */
+.vd { display: inline-block; padding: .12rem .5rem; border-radius: 4px; font-size: .84rem; font-weight: 600; white-space: nowrap; background: color-mix(in srgb, var(--vd, #6b7280) 16%, transparent); color: var(--text); border-left: 3px solid var(--vd, #6b7280); }
+.vd-vakantie { --vd: #2f7dd1; } .vd-vrij { --vd: #2fa36a; } .vd-ziek { --vd: #d9822b; } .vd-verlof { --vd: #8a5cd1; } .vd-feest { --vd: #8a919b; }
+.kj-wie { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1rem; }
+.kj-tegels { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: .75rem; margin-bottom: 1rem; }
+.kj-tegel { display: grid; gap: .2rem; align-content: start; padding: .9rem 1.1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.kj-hoofd { border-left: 4px solid var(--accent, var(--primary)); }
+.kj-k { color: var(--muted); font-size: .9rem; } .kj-v { font-size: 1.55rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; } .kj-s { color: var(--muted); font-size: .85rem; }
+.kj-hoofd .kj-v { font-size: 2rem; }
+.kj-min { color: var(--err-text, #b3261e); }
+.kj-twee { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+.kj-som { margin: 0 0 .6rem; } .kj-som div { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; } .kj-som dd { margin: 0; font-variant-numeric: tabular-nums; }
+.kj-som .kj-uit { border-top: 1px solid var(--border); font-weight: 700; }
+.kj-lijst { list-style: none; margin: 0 0 .8rem; padding: 0; } .kj-lijst li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; padding: .5rem 0; border-bottom: 1px solid var(--border-soft, var(--border)); }
+.kj-per { display: grid; } .kj-lijst form { margin-left: auto; }
+.kj-feest summary { cursor: pointer; color: var(--link); } .kj-feest ul { margin: .5rem 0; padding-left: 1.1rem; }
+.kj-breed { grid-column: 1 / -1; }
+.kj-tabel .num { font-variant-numeric: tabular-nums; } .kj-leeg td { color: var(--muted); } .kj-tabel tfoot th { border-top: 2px solid var(--border); background: none; }
+@media (max-width: 900px) { .kj-twee { grid-template-columns: 1fr; gap: 0; } .kj-tegels { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .kj-tegel { padding: .7rem .85rem; } .kj-v { font-size: 1.3rem; } .klok-page table.kj-tabel :is(th, td) { padding: .45rem .3rem; font-size: .88rem; } .kj-mnd { display: none; } }
+.klok-page .head-buttons { align-items: center; } .klok-page .ord-views { margin: 0; }

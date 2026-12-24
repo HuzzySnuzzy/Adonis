@@ -4,6 +4,7 @@
  *  - Inklokken met de knop bovenin, of vanzelf: wie tussen 7:45 en 8:45 iets doet in ADONIS (tikken, typen) op een dag dat de
  *    zaak open is, is er. Een scherm dat alleen openstaat of zichzelf ververst telt niet.
  *  - Uitklokken met de knop. Vergeten? Dan om 18:30 vanzelf; dat is te zien, en met één klik op sluitingstijd te zetten.
+ *  - Elke werkdag gaat er een uur pauze af, bij meer dan 5,5 uur aanwezig. Wie voor de pauze uit- en weer inklokt, heeft die al gehad.
  * Iedereen ziet alleen de eigen tijden; beheerders zien en verbeteren alles.
  */
 const { db } = require('./db');
@@ -26,6 +27,7 @@ class ClockError extends Error {}
 
 const AUTO_IN = [7 * 60 + 45, 8 * 60 + 45];
 const AUTO_OUT = '18:30';
+const PAUZE = 60; const PAUZE_VANAF = 5.5 * 60; // minuten
 const EIGEN_DAGEN = 7; // zo lang terug mag iemand de eigen tijden verbeteren
 // Openingstijden: maandag t/m vrijdag 8:00–17:00, zaterdag tot 16:00, zondag dicht (0 = zondag).
 const OPEN = { 1: ['08:00', '17:00'], 2: ['08:00', '17:00'], 3: ['08:00', '17:00'], 4: ['08:00', '17:00'], 5: ['08:00', '17:00'], 6: ['08:00', '16:00'] };
@@ -36,6 +38,14 @@ const kwartier = (n) => Math.min(Math.round(n / 15) * 15, 23 * 60 + 45);
 const weekdag = (dag) => new Date(dag + 'T00:00:00Z').getUTCDay();
 const plus = (dag, n) => new Date(Date.parse(dag + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const sluit = (dag) => (OPEN[weekdag(dag)] || ['', '17:00'])[1];
+/** Gewerkte minuten op één dag, na aftrek van de pauze. */
+function netto(rows) {
+  const klaar = rows.filter((r) => r.tot).sort((a, b) => min(a.van) - min(b.van));
+  if (!klaar.length) return 0;
+  const werk = klaar.reduce((s, r) => s + min(r.tot) - min(r.van), 0);
+  const aanwezig = min(klaar[klaar.length - 1].tot) - min(klaar[0].van);
+  return aanwezig > PAUZE_VANAF ? werk - Math.max(0, PAUZE - (aanwezig - werk)) : werk;
+}
 /** Nu, in Nederlandse tijd. */
 function nu(d = new Date()) {
   const [dag, tijd] = new Intl.DateTimeFormat('sv-SE', { timeZone: process.env.APP_TIMEZONE || 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(d).split(' ');
@@ -67,7 +77,7 @@ function clockIn(user, { auto = false } = {}, n = nu()) {
   closeOld(n);
   const rows = rowsOf(user.id, n.dag);
   if (rows.some((r) => !r.tot && !r.vervallen)) return null;
-  if (auto && (rows.length || !OPEN[weekdag(n.dag)] || n.min < AUTO_IN[0] || n.min > AUTO_IN[1])) return null;
+  if (auto && (rows.length || !OPEN[weekdag(n.dag)] || n.min < AUTO_IN[0] || n.min > AUTO_IN[1] || require('./leave').isVrij(user.id, n.dag))) return null; // ook niet op een vrije dag
   const van = hhmm(kwartier(n.min));
   db.prepare('INSERT INTO clock_times (user_id, user_name, dag, van, van_auto, van_echt) VALUES (?, ?, ?, ?, ?, ?)').run(user.id, user.name, n.dag, van, auto ? 1 : 0, n.tijd);
   return van;
@@ -128,7 +138,8 @@ function week(actor, start, users, n = nu()) {
   const dag0 = /^\d{4}-\d{2}-\d{2}$/.test(start || '') && !Number.isNaN(Date.parse(start)) ? start : n.dag;
   const ma = plus(dag0, -((weekdag(dag0) + 6) % 7)); const zo = plus(ma, 6);
   const rows = db.prepare('SELECT * FROM clock_times WHERE dag BETWEEN ? AND ? AND vervallen = 0 ORDER BY dag, van, id').all(ma, zo).filter((r) => actor.is_admin || r.user_id === actor.id);
-  const wie = new Map(users.filter((u) => (aan(u) && actor.is_admin) || u.id === actor.id).filter((u) => aan(u) || rows.some((r) => r.user_id === u.id)).map((u) => [u.id, { id: u.id, name: u.name, bestaat: true }]));
+  const L = require('./leave'); const vrij = L.between(ma, zo).filter((r) => actor.is_admin || r.user_id === actor.id);
+  const wie = new Map(users.filter((u) => (aan(u) && actor.is_admin) || u.id === actor.id).filter((u) => aan(u) || rows.some((r) => r.user_id === u.id) || vrij.some((r) => r.user_id === u.id)).map((u) => [u.id, { id: u.id, name: u.name, bestaat: true }]));
   for (const r of rows) if (!wie.has(r.user_id)) wie.set(r.user_id, { id: r.user_id, name: r.user_name || 'Verwijderde gebruiker', bestaat: users.some((u) => u.id === r.user_id) });
   const dagen = Array.from({ length: 7 }, (_, i) => plus(ma, i)).filter((d) => weekdag(d) !== 0 || rows.some((r) => r.dag === d));
   return {
@@ -136,11 +147,11 @@ function week(actor, start, users, n = nu()) {
     mensen: [...wie.values()].map((w) => {
       const eigen = rows.filter((r) => r.user_id === w.id).map((r) => ({ ...r, minuten: r.tot ? min(r.tot) - min(r.van) : 0, mag: mag(actor, w.id, r.dag, n), sluit: sluit(r.dag),
         naSluit: !!(r.tot_auto && min(r.tot) > min(sluit(r.dag)) && min(r.van) <= min(sluit(r.dag))) }));
-      return { ...w, dagen: dagen.map((d) => { const l = eigen.filter((r) => r.dag === d); return { dag: d, rows: l, uren: uren(l.reduce((s, r) => s + r.minuten, 0)), mag: w.bestaat && mag(actor, w.id, d, n) }; }), totaal: uren(eigen.reduce((s, r) => s + r.minuten, 0)) };
+      return { ...w, dagen: dagen.map((d) => { const l = eigen.filter((r) => r.dag === d); return { dag: d, rows: l, uren: uren(netto(l)), pauze: netto(l) < l.reduce((s, r) => s + r.minuten, 0), vrij: vrij.filter((r) => r.user_id === w.id && r.dag === d).map((r) => ({ soort: r.soort, label: L.SOORTEN[r.soort], uren: uren(r.uren * 60) }))[0] || null, feest: L.feestdag(d), mag: w.bestaat && mag(actor, w.id, d, n) }; }), totaal: uren(dagen.reduce((s, d) => s + netto(eigen.filter((r) => r.dag === d)), 0)) };
     }),
   };
 }
 /** Gebruikt iemand de klok (of deed iemand dat)? Dan staat het overzicht in het menu van beheerders. */
 function inGebruik() { return !!db.prepare(`SELECT 1 FROM users WHERE preferences LIKE '%"klok":"on"%' UNION ALL SELECT 1 FROM clock_times LIMIT 1`).get(); }
 
-module.exports = { ClockError, nu, status, clockIn, clockOut, undoAuto, closeOld, get, change, add, remove, week, inGebruik, sluit, AUTO_OUT };
+module.exports = { ClockError, nu, status, clockIn, clockOut, undoAuto, closeOld, get, change, add, remove, week, inGebruik, sluit, netto, AUTO_OUT };

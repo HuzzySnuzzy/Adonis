@@ -1,0 +1,109 @@
+<%- include('/partials/head') %>
+<%
+  const nl = (n) => Number(n || 0).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
+  const F = (iso, o) => new Intl.DateTimeFormat('nl-NL', { timeZone: 'UTC', ...o }).format(new Date(iso + 'T00:00:00Z'));
+  const dag = (d) => F(d, { weekday: 'short', day: 'numeric', month: 'short' });
+  const MND = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
+  const dagen = (u) => nl(Math.round(u / DAG_UREN * 10) / 10);
+  const beheer = !!user.is_admin; const zelf = wie && wie.id === user.id;
+  const url = (jr) => '/kloktijden/jaar?jaar=' + jr + (wie && beheer ? '&wie=' + wie.id : '');
+  const V = (n) => n ? nl(n) : '–';
+%>
+<main class="page klok-page">
+  <div class="page-head">
+    <div><h1><%= wie ? (zelf ? 'Mijn jaar' : wie.name) : 'Jaaroverzicht' %> <%= j %></h1><p class="muted small">Gewerkte uren (1 uur pauze per dag eraf) en vrije dagen.</p></div>
+    <div class="head-buttons no-print">
+      <nav class="ord-views" aria-label="Weergave"><a href="/kloktijden">Week</a><a class="active" aria-current="page" href="/kloktijden/jaar">Jaar</a></nav>
+      <a class="btn" href="<%= url(j - 1) %>">‹ <%= j - 1 %></a>
+      <% if (j <= nu) { %><a class="btn" href="<%= url(j + 1) %>"><%= j + 1 %> ›</a><% } %>
+    </div>
+  </div>
+  <% if (beheer && mensen.length > 1) { %>
+  <p class="kj-wie no-print"><a class="btn btn-small<%= wie ? '' : ' btn-primary' %>" href="/kloktijden/jaar?jaar=<%= j %>">Iedereen</a>
+    <% for (const u of mensen) { %><a class="btn btn-small<%= wie && wie.id === u.id ? ' btn-primary' : '' %>" href="/kloktijden/jaar?jaar=<%= j %>&wie=<%= u.id %>"><%= u.name %></a><% } %></p>
+  <% } %>
+
+  <% if (!wie) { %>
+    <% if (!alle.length) { %><div class="empty"><p>Nog niemand houdt de uren bij.</p><p class="muted small">Zet inklokken per persoon aan bij <a href="/gebruikers">Gebruikers</a>.</p></div>
+    <% } else { %>
+    <div class="table-wrap"><table class="list no-cards kj-tabel">
+      <thead><tr><th>Naam</th><th class="num">Gewerkt</th><th class="num">Vakantie over</th><th class="num">Opgenomen</th><th class="num">Gepland</th><th class="num">Vrij</th><th class="num">Bijzonder verlof</th><th class="num">Ziek</th></tr></thead>
+      <tbody><% for (const a of alle) { %><tr><td><a href="/kloktijden/jaar?jaar=<%= j %>&wie=<%= a.u.id %>"><%= a.u.name %></a></td><td class="num"><%= nl(a.y.totaal.gewerkt) %></td>
+        <td class="num"><b class="<%= a.y.saldo < 0 ? 'kj-min' : '' %>"><%= nl(a.y.saldo) %></b></td><td class="num"><%= V(a.y.opgenomen) %></td><td class="num"><%= V(a.y.gepland) %></td><td class="num"><%= V(a.y.totaal.vrij) %></td><td class="num"><%= V(a.y.totaal.verlof) %></td><td class="num"><%= V(a.y.totaal.ziek) %></td></tr><% } %></tbody>
+    </table></div>
+    <p class="muted small">Alles in uren. Kies een naam om vrije dagen in te voeren of het aantal vakantie-uren aan te passen.</p>
+    <% } %>
+  <% } else { const r = y.recht; %>
+  <section class="kj-tegels" aria-label="Totalen van <%= j %>">
+    <div class="kj-tegel kj-hoofd"><span class="kj-k">Vakantie over</span><span class="kj-v<%= y.saldo < 0 ? ' kj-min' : '' %>"><%= nl(y.saldo) %> uur</span><span class="kj-s">ongeveer <%= dagen(y.saldo) %> dagen van <%= DAG_UREN %> uur</span></div>
+    <div class="kj-tegel"><span class="kj-k">Gewerkt</span><span class="kj-v"><%= nl(y.totaal.gewerkt) %> uur</span><span class="kj-s">op <%= y.totaal.dagen %> <%= y.totaal.dagen === 1 ? 'dag' : 'dagen' %><%= y.eersteDag && y.eersteDag.slice(5) > '01-07' ? ', sinds ' + F(y.eersteDag, { day: 'numeric', month: 'long' }) : '' %></span></div>
+    <div class="kj-tegel"><span class="kj-k">Vrij</span><span class="kj-v"><%= nl(y.totaal.vrij + y.totaal.verlof) %> uur</span><span class="kj-s"><%= y.totaal.verlof ? 'waarvan ' + nl(y.totaal.verlof) + ' bijzonder verlof' : 'naast de vakantie' %></span></div>
+    <div class="kj-tegel"><span class="kj-k">Ziek</span><span class="kj-v"><%= nl(y.totaal.ziek) %> uur</span><span class="kj-s">gaat niet van de vakantie af</span></div>
+  </section>
+
+  <div class="kj-twee">
+  <section class="card">
+    <h2>Vakantie in <%= j %></h2>
+    <dl class="kj-som">
+      <div><dt>Vakantie-uren dit jaar</dt><dd><%= nl(r.uren) %></dd></div>
+      <div><dt>Meegenomen van <%= j - 1 %></dt><dd>+ <%= nl(r.over) %></dd></div>
+      <div><dt>Opgenomen</dt><dd>− <%= nl(y.opgenomen) %></dd></div>
+      <div><dt>Gepland</dt><dd>− <%= nl(y.gepland) %></dd></div>
+      <div class="kj-uit"><dt>Over</dt><dd class="<%= y.saldo < 0 ? 'kj-min' : '' %>"><%= nl(y.saldo) %> uur</dd></div>
+    </dl>
+    <p class="muted small"><% if (r.eigen != null) { %>Het aantal voor dit jaar is door een beheerder ingevuld.<% } else { %>Volgens de cao Motorvoertuigen- en Tweewielerbedrijf: <%= CAO.uren %> uur per jaar bij <%= CAO.week %> uur per week, minder uren naar verhouding.<% } %>
+      Klopt er iets niet? <%= beheer ? 'Pas het hieronder aan.' : 'Vraag het een beheerder.' %></p>
+  </section>
+  <section class="card">
+    <h2>Vrije dagen</h2>
+    <% if (!y.perioden.length) { %><p class="muted">Nog geen vrije dagen in <%= j %>.</p><% } else { %>
+    <ul class="kj-lijst"><% for (const p of y.perioden) { %><li>
+      <span class="vd vd-<%= p.soort %>"><%= p.label %></span>
+      <span class="kj-per"><b><%= dag(p.van) %><%= p.tot !== p.van ? ' t/m ' + dag(p.tot) : '' %></b><span class="muted small"><%= p.dagen > 1 ? p.dagen + ' dagen, ' : '' %><%= nl(p.uren) %> uur<%= p.opmerking ? ' · ' + p.opmerking : '' %></span></span>
+      <% if (beheer) { %><form method="post" action="/kloktijden/vrij/verwijderen" class="inline no-print" data-confirm="<%= p.label %> van <%= wie.name %> (<%= dag(p.van) %><%= p.tot !== p.van ? ' t/m ' + dag(p.tot) : '' %>) verwijderen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="wie" value="<%= wie.id %>"><input type="hidden" name="jaar" value="<%= j %>"><input type="hidden" name="van" value="<%= p.van %>"><input type="hidden" name="tot" value="<%= p.tot %>"><button class="btn btn-small btn-ghost" type="submit">Verwijderen</button></form><% } %>
+    </li><% } %></ul><% } %>
+    <details class="kj-feest"><summary>Feestdagen in <%= j %></summary><ul><% for (const [d, n] of Object.entries(feest).sort()) { %><li><%= dag(d) %>: <%= n %></li><% } %></ul><p class="muted small">Op deze dagen wordt volgens de cao in principe niet gewerkt. Ze gaan niet van de vakantie af.</p></details>
+  </section>
+  </div>
+
+  <% if (beheer) { %>
+  <div class="kj-twee no-print">
+  <section class="card" id="invoeren">
+    <h2>Vrije dagen invoeren</h2>
+    <form method="post" action="/kloktijden/vrij" class="grid-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="wie" value="<%= wie.id %>"><input type="hidden" name="jaar" value="<%= j %>">
+      <label>Soort <select name="soort"><% for (const [k, t] of Object.entries(SOORTEN)) { %><option value="<%= k %>"><%= t %></option><% } %></select></label>
+      <label>Uren per dag <input name="uren" inputmode="decimal" value="<%= DAG_UREN %>" required></label>
+      <label>Van <input type="date" name="van" required></label>
+      <label>Tot en met <input type="date" name="tot"></label>
+      <label class="kj-breed">Opmerking <input name="opmerking" maxlength="200" autocomplete="off"></label>
+      <label class="check kj-breed"><input type="checkbox" name="zaterdag" value="on"> Zaterdagen tellen mee</label>
+      <button class="btn btn-primary" type="submit">Toevoegen</button>
+    </form>
+    <p class="muted small">Eén dag? Laat "Tot en met" leeg. Halve dag? Vul 4 uur in. Zondagen en feestdagen worden overgeslagen. Bij ziek wordt een opmerking niet bewaard: de reden mag een werkgever niet vastleggen.</p>
+  </section>
+  <section class="card" id="recht">
+    <h2>Vakantie-uren van <%= wie.name %></h2>
+    <form method="post" action="/kloktijden/recht" class="grid-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="wie" value="<%= wie.id %>"><input type="hidden" name="jaar" value="<%= j %>">
+      <label>Contract, uren per week <input name="contract" inputmode="decimal" value="<%= nl(r.contract) %>" required></label>
+      <label>Vakantie-uren in <%= j %> <input name="recht" inputmode="decimal" value="<%= r.eigen != null ? nl(r.eigen) : '' %>" placeholder="<%= nl(r.cao) %> (cao)"></label>
+      <label>Meegenomen van <%= j - 1 %> <input name="over" inputmode="decimal" value="<%= nl(r.over) %>"></label>
+      <button class="btn" type="submit">Opslaan</button>
+    </form>
+    <p class="muted small"><% if (vorigBekend && vorig > 0 && !r.over) { %>Volgens ADONIS was er eind <%= j - 1 %> nog <b><%= nl(vorig) %> uur</b> over. <% } %>Laat het middelste vak leeg voor het aantal uit de cao. In de loop van het jaar begonnen, of 50 jaar of ouder (de cao geeft dan extra uren)? Vul dan zelf het juiste aantal in.</p>
+  </section>
+  </div>
+  <% } %>
+
+  <section class="card">
+    <h2>Per maand</h2>
+    <div class="table-wrap"><table class="list no-cards kj-tabel">
+      <thead><tr><th>Maand</th><th class="num">Gewerkt</th><th class="num">Vakantie</th><th class="num">Vrij</th><th class="num">Ziek</th></tr></thead>
+      <tbody><% y.maanden.forEach((m, i) => { %><tr<%- Object.values(m).some(Boolean) ? '' : ' class="kj-leeg"' %>><td><%= MND[i].slice(0, 3) %><span class="kj-mnd"><%= MND[i].slice(3) %></span></td><td class="num"><%= V(m.gewerkt) %></td><td class="num"><%= V(m.vakantie) %></td><td class="num"><%= V(m.vrij + m.verlof) %></td><td class="num"><%= V(m.ziek) %></td></tr><% }) %></tbody>
+      <tfoot><tr><th>Totaal</th><th class="num"><%= nl(y.totaal.gewerkt) %></th><th class="num"><%= nl(y.totaal.vakantie) %></th><th class="num"><%= nl(y.totaal.vrij + y.totaal.verlof) %></th><th class="num"><%= nl(y.totaal.ziek) %></th></tr></tfoot>
+    </table></div>
+    <p class="muted small">Alles in uren.</p>
+  </section>
+  <% } %>
+</main>
+<script src="/static/js/common.js?v=<%= assetVersion %>"></script>
+<%- include('/partials/foot') %>

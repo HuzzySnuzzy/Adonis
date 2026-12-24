@@ -13,7 +13,8 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   werkopdracht in blokken (kenteken, auto en Klaar melden bovenaan, dan het werk, onderdelen en advies; de rest ingeklapt). De
   ADONIS-beheerder kan bij Systeem → Werkopdracht ook altijd klassiek of altijd modern kiezen; wie zelf wisselt (onder Meer) houdt die keuze, apart voor telefoon en pc; afdrukken geeft altijd het papieren formulier.
 - **In- en uitklokken.** Per gebruiker, standaard uit (Gebruikers of eigen Instellingen). Knop in de menubalk, afgerond op een kwartier;
-  vanzelf in bij gebruik tussen 7:45 en 8:45 (ma t/m za), vanzelf uit om 18:30. Weekoverzicht bij Kloktijden (`src/clock.js`, daar staan ook de openingstijden).
+  vanzelf in bij gebruik tussen 7:45 en 8:45 (ma t/m za), vanzelf uit om 18:30. Elke dag 1 uur pauze eraf. Weekoverzicht bij Kloktijden (`src/clock.js`, daar staan ook de openingstijden).
+  Jaaroverzicht per persoon met gewerkte uren, vakantiesaldo (cao Motorvoertuigen: 192 uur bij 38 uur per week, aanpasbaar), vrij, bijzonder verlof en ziek (`src/leave.js`); beheerders voeren in, anderen zien alleen zichzelf.
 - **Autokennis.** Naslag per merk, model en motor: olie, onderdelen, werkzaamheden en bevindingen uit de eigen werkopdrachten, plus
   oplossingen die monteurs zelf opschrijven (foutcode, klachten, oorzaken, oplossing). Claude kan vloeistoffen en bekende problemen
   opzoeken met bronnen; die staan pas op de werkopdracht als iemand ze heeft goedgekeurd. Naar Claude gaan alleen merk, model,
