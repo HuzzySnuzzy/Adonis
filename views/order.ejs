@@ -198,7 +198,11 @@
           <colgroup><col class="c-liter"><col><col class="c-price"></colgroup>
           <thead><tr><th>Liter</th><th>Omschrijving</th><th class="center">Prijs p.eenh.</th></tr></thead>
           <tbody>
-          <% FLUIDS.forEach((f) => { const v = d.vloeistoffen[f.key]; %>
+          <% /* Vervallen vakken (ATF-olie, testapparatuur, milieutoeslag) staan er alleen nog als er iets is ingevuld. */
+             const atfOud = !!(d.vloeistoffen.atf.liter || d.vloeistoffen.atf.info || d.vloeistoffen.atf.prijs);
+             const testOud = !!(dv.testapparatuur || dv.testapparatuur_prijs), milieuOud = !!(dv.milieutoeslag || dv.milieutoeslag_prijs);
+             const vulrijen = (FLUIDS.length - (atfOud ? 0 : 1)) - (7 + (testOud ? 1 : 0) + (milieuOud ? 1 : 0));
+             FLUIDS.forEach((f) => { if (f.key === 'atf' && !atfOud) return; const v = d.vloeistoffen[f.key]; %>
             <tr data-line>
               <td><%- inp(`vloeistoffen.${f.key}.liter`, v.liter, 'class="ink center" data-qty') %></td>
               <td><div class="labelled">
@@ -241,10 +245,12 @@
               <td><div class="labelled boxes"><%- box('apk', 'APK') %><%- box('afmeldkosten', 'Afmeldkosten') %></div></td>
               <td><%- inp('diversen.apk_prijs', dv.apk_prijs, 'class="ink right" inputmode="decimal" data-price') %></td>
             </tr>
+            <% if (testOud) { %>
             <tr data-line>
               <td><div class="labelled"><span class="lbl">Testapparatuur</span><%- inp('diversen.testapparatuur', dv.testapparatuur) %></div></td>
               <td><%- inp('diversen.testapparatuur_prijs', dv.testapparatuur_prijs, 'class="ink right" inputmode="decimal" data-price') %></td>
             </tr>
+            <% } %>
             <tr data-line>
               <td><%- inp('diversen.extra', dv.extra) %></td>
               <td><%- inp('diversen.extra_prijs', dv.extra_prijs, 'class="ink right" inputmode="decimal" data-price') %></td>
@@ -257,10 +263,13 @@
               <td><div class="labelled"><span class="lbl">Kleinmateriaal</span><%- inp('diversen.kleinmateriaal', dv.kleinmateriaal) %></div></td>
               <td><%- inp('diversen.kleinmateriaal_prijs', dv.kleinmateriaal_prijs, 'class="ink right" inputmode="decimal" data-price') %></td>
             </tr>
+            <% if (milieuOud) { %>
             <tr data-line>
               <td><div class="labelled"><span class="lbl">Milieutoeslag</span><%- inp('diversen.milieutoeslag', dv.milieutoeslag) %></div></td>
               <td><%- inp('diversen.milieutoeslag_prijs', dv.milieutoeslag_prijs, 'class="ink right" inputmode="decimal" data-price') %></td>
             </tr>
+            <% } %>
+            <% for (let r = 0; r < vulrijen; r++) { %><tr><td></td><td></td></tr><% } %>
           </tbody>
         </table>
       </div>

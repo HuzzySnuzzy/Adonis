@@ -506,6 +506,11 @@ function refreshCustomer(customerId) {
       if (values[f] === undefined && d[f] && d[f].trim()) values[f] = d[f].trim();
     }
   }
+  // Een klantnummer dat al van een ander is, niet overnemen (nummers zijn uniek per klant).
+  if (values.klantnr) {
+    const cur = db.prepare('SELECT naam FROM customers WHERE id = ?').get(customerId);
+    if (require('./customer-numbers').takenBy(values.klantnr, values.naam || (cur && cur.naam), customerId)) values.klantnr = '';
+  }
   // Velden die op geen enkele werkopdracht staan, blijven zoals ze waren (bijv. naam uit het bandenhotel).
   const sets = CUSTOMER_FIELDS.map((f) => `${f} = COALESCE(NULLIF(?, ''), ${f})`).join(', ');
   db.prepare(`UPDATE customers SET ${sets}, updated_at = datetime('now') WHERE id = ?`).run(
@@ -516,6 +521,7 @@ function refreshCustomer(customerId) {
 
 function saveOrder({ id, nummer, data, userId, datumInvoer }) {
   const customer = getOrCreateCustomer(data.kenteken);
+  if (!String(data.klantnr || '').trim() && customer.klantnr && customer.plate_key) data.klantnr = customer.klantnr;
   const searchText = [nummer, fmtNr(nummer), ...flattenText(data)].join(' \n ');
   let orderId = id;
   let oldCustomerId = null;
@@ -559,6 +565,13 @@ function updateCustomer(customerId, fields, formatPlate = (k) => k.toUpperCase()
   const clean = (v, max = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
   const vals = {};
   for (const f of CUSTOMER_FIELDS) vals[f] = f === 'kenteken' ? kenteken : clean(fields[f]);
+  // Klantnummer leeg: het oude houden (of straks vanzelf een nieuw). Een ander nummer mag niet al van iemand anders zijn.
+  const numbers = require('./customer-numbers');
+  if (!vals.klantnr) vals.klantnr = c.klantnr;
+  else if (vals.klantnr !== c.klantnr) {
+    const t = numbers.takenBy(vals.klantnr, vals.naam, customerId);
+    if (t) throw new Error(`Klantnummer ${vals.klantnr} is al van ${t.naam} (${t.kenteken}).`);
+  }
   db.exec('BEGIN');
   try {
     const sets = CUSTOMER_FIELDS.map((f) => `${f} = ?`).join(', ');
@@ -581,6 +594,7 @@ function updateCustomer(customerId, fields, formatPlate = (k) => k.toUpperCase()
     if (db.isTransaction) db.exec('ROLLBACK');
     throw err;
   }
+  if (!vals.klantnr) numbers.fill({ only: customerId });
   return { plateChanged: key !== c.plate_key, oldKenteken: c.kenteken, kenteken };
 }
 

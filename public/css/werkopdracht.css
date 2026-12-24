@@ -330,7 +330,6 @@ table.grid.kv .c-unit { width: 38px; } table.grid.kv .c-small { width: 36px; }
 table.grid.kv td.unit { font-size: 12.5px; padding: 0 6px; color: var(--label); }
 .janee.janee-left { margin-left: 6px; }
 .lbl-inline { font-size: 13px; color: var(--label); margin-right: .5rem; }
-.sign-row td { height: calc(var(--row) * 1.8); }
 @media screen and (max-width: 1150px) { .back-blocks { grid-template-columns: 1fr; } }
 .tpl-menu > summary { list-style: none; }
 .tpl-menu > summary::-webkit-details-marker { display: none; }
@@ -343,8 +342,6 @@ table.grid.uren .c-uren { width: 88px; }
 .oud-wrap > .ink { flex: 1 1 auto; min-width: 0; }
 .oud-tag { flex: 0 0 auto; margin: 0 5px; color: var(--muted); font: 11px/1.2 system-ui, sans-serif; white-space: nowrap; }
 table.grid.uren th { white-space: normal; line-height: 1.1; font-size: 12.5px; }
-.sign-row td.rowlabel { white-space: normal; line-height: 1.15; font-size: 12.5px; }
-table.grid.kv .sign-row td.rowlabel { white-space: normal; line-height: 1.15; font-size: 12.5px; padding: 2px 6px; }
 
 /* ---------- Automatisch opslaan en live samen bewerken (order-live.js) ---------- */
 .co-bar { display: flex; align-items: center; gap: .35rem .75rem; flex-wrap: nowrap; margin-top: 2px; height: 1.35rem; min-width: 0; overflow: hidden; }
@@ -814,3 +811,6 @@ details.wom-fold:not([open]) { padding-bottom: 1rem; }
 .price-cell { position: relative; }
 .line-sum { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); color: var(--muted); font: 10.5px/1 system-ui, sans-serif; pointer-events: none; }
 .wom-oil-in { display: flex; gap: .4rem; }
+
+/* Keuringen heeft nog maar één regel: niet uitrekken tot de hoogte van Banden. */
+.back-blocks .keuring-kv { align-self: start; }

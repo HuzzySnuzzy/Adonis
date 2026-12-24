@@ -10,6 +10,9 @@
   // Van/Tot en het besluit van de klant staan sinds 1.87 niet meer op het formulier. Wat er bij oude werkopdrachten
   // al stond, blijft bewaard (verborgen veld) en is klein te lezen.
   const BESLUIT = { uitvoeren: 'uitvoeren', niet: 'niet uitvoeren', afspraak: 'nieuwe afspraak' };
+  // Vervallen vakken (roet-/viergasmeting, huurtarief, handtekening): alleen nog als er iets is ingevuld.
+  const metingOud = !!(k.roet || k.viergas || k.motorcode || k.olie_min || k.olie_test || k.stationair || k.stationair_tot || k.afregel || k.afregel_tot || k.k_waarde);
+  const huurOud = !!(l.tarief || l.per);
   const WHEEL = { lv: 'Linksvoor', la: 'Linksachter', rv: 'Rechtsvoor', ra: 'Rechtsachter', reserve: 'Reservewiel' };
 %>
 <section class="sheet back back2" aria-label="Achterkant werkopdracht">
@@ -78,12 +81,14 @@
         <thead><tr><th colspan="4">Keuringen – voertuiggegevens</th></tr></thead>
         <tbody>
           <tr><td colspan="4"><div class="labelled boxes"><%- check('[keuring][apk]', k.apk, 'APK') %><%- check('[keuring][goed]', k.goed, 'Goedkeuring') %><%- check('[keuring][af]', k.af, 'Afkeuring') %></div></td></tr>
+          <% if (metingOud) { %>
           <tr><td colspan="4"><div class="labelled boxes"><%- check('[keuring][roet]', k.roet, 'Roetmeting') %><%- check('[keuring][viergas]', k.viergas, 'Viergastest') %></div></td></tr>
           <tr><td class="rowlabel">Plaats motorcode</td><td colspan="3"><%- inp('achter.keuring.motorcode', k.motorcode) %></td></tr>
           <tr><td class="rowlabel">Olietemperatuur min.</td><td><%- inp('achter.keuring.olie_min', k.olie_min, 'class="ink center"') %></td><td class="rowlabel">test</td><td><%- inp('achter.keuring.olie_test', k.olie_test, 'class="ink center"') %></td></tr>
           <tr><td class="rowlabel">Stationair toerental</td><td><%- inp('achter.keuring.stationair', k.stationair, 'class="ink center"') %></td><td class="rowlabel">tot</td><td><%- inp('achter.keuring.stationair_tot', k.stationair_tot, 'class="ink center"') %></td></tr>
           <tr><td class="rowlabel">Afregeltoerental</td><td><%- inp('achter.keuring.afregel', k.afregel, 'class="ink center"') %></td><td class="rowlabel">tot</td><td><%- inp('achter.keuring.afregel_tot', k.afregel_tot, 'class="ink center"') %></td></tr>
           <tr><td class="rowlabel">Max. K-waarde</td><td colspan="3"><%- inp('achter.keuring.k_waarde', k.k_waarde) %></td></tr>
+          <% } %>
         </tbody>
       </table>
     </div>
@@ -101,11 +106,12 @@
           <td class="rowlabel center">dd</td><td><%- inp(`achter.leenauto.${key}_dd`, l[key + '_dd'], 'class="ink center"') %></td>
           <td class="rowlabel center">om</td><td><%- inp(`achter.leenauto.${key}_om`, l[key + '_om'], 'class="ink center"') %></td><td class="unit">uur</td></tr>
         <% } %>
+        <% if (huurOud) { %>
         <tr><td class="rowlabel">Huurtarief €</td><td><%- inp('achter.leenauto.tarief', l.tarief, 'class="ink right" inputmode="decimal"') %></td>
           <td colspan="5"><span class="janee janee-left"><span class="lbl-inline">ex. btw per</span>
             <label><input type="radio" name="d[achter][leenauto][per]" value="halve" <%= l.per === 'halve' ? 'checked' : '' %>><span>½ dag</span></label>/<label><input type="radio" name="d[achter][leenauto][per]" value="dag" <%= l.per === 'dag' ? 'checked' : '' %>><span>dag</span></label>
           </span></td></tr>
-        <tr class="sign-row"><td class="rowlabel">Handtekening voor akkoord</td><td colspan="6"></td></tr>
+        <% } %>
       </tbody>
     </table>
   </div>

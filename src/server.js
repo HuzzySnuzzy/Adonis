@@ -1408,6 +1408,11 @@ app.post('/sjablonen/:id/verwijderen', (req, res) => {
 });
 
 /* ---------- prullenbak (beheerders: zij mogen ook verwijderen) ---------- */
+// Klantnummers: bij het opstarten alle klanten zonder nummer, daarna elke paar minuten de nieuwe.
+const customerNumbers = require('./customer-numbers');
+const giveNumbers = (rustig) => { try { customerNumbers.fill({ rustig }); } catch (err) { console.error('Klantnummers:', err.message); } };
+giveNumbers(false);
+setInterval(() => giveNumbers(true), 3 * 60 * 1000).unref();
 setInterval(() => { try { trash.purgeOld(); } catch (err) { console.error('Prullenbak opruimen:', err.message); } }, 6 * 3600 * 1000).unref();
 app.get('/prullenbak', auth.requireAdmin, (req, res) => {
   trash.purgeOld();

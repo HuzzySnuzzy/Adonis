@@ -5,6 +5,14 @@
  */
 module.exports = [
   {
+    version: '1.88.0', date: '2026-12-24', title: 'Klantnummers vanzelf en minder oude vakken',
+    items: [
+      'Elke klant krijgt vanzelf een uniek klantnummer. Nummers die er al waren, blijven. Heeft iemand meer auto\'s (zelfde naam met hetzelfde telefoonnummer of adres), dan krijgen die hetzelfde nummer.',
+      'Het nummer komt ook op de lopende en nieuwe werkopdrachten te staan. Een nummer dat al van een andere klant is, kunt u bij een klant niet meer invullen.',
+      'Klassieke werkopdracht: ATF-olie, testapparatuur, milieutoeslag, de roet- en viergasmeting, het huurtarief en de handtekening van de leenauto zijn weg. Is er op een oude werkopdracht iets ingevuld, dan staat dat vak daar nog gewoon.',
+    ],
+  },
+  {
     version: '1.87.0', date: '2026-12-24', title: 'Nieuwe afspraak, lijntjes en een rustiger formulier',
     items: [
       'Nieuw bij Klaar melden: "Nieuwe afspraak maken". De werkopdracht blijft open, en wie later een nieuwe werkopdracht op dat kenteken maakt, wordt eerst naar de eerdere verwezen.',
