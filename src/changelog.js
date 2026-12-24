@@ -5,6 +5,18 @@
  */
 module.exports = [
   {
+    version: '1.86.0', date: '2026-12-24', title: 'Klaar melden, kleuren en drie pennen',
+    items: [
+      'Klaar melden vraagt bij een APK eerst de uitslag: goedgekeurd en afgemeld, of afgekeurd. Zonder uitslag kan de werkopdracht niet klaar.',
+      'Daarna kunt u de gewerkte uren invullen: datum, monteur, van, tot en uren (van en tot rekenen de uren zelf uit). Niet verplicht; overslaan mag.',
+      'Een werkopdracht die eerder begon en vandaag klaar is, staat nu ook op vandaag, onder "Van eerdere dagen, vandaag klaar".',
+      'De knoppen bovenaan de werkopdracht zijn opgeruimd: opslaan en klaar melden rechtsboven, de rest onder Meer. De APK heeft een eigen gekleurde knop.',
+      'Meer kleur: APK-datum en Datum gereed worden oranje (bijna) of rood (voorbij), een leenauto die nog niet terug is oranje. In de lijsten staat "APK verlopen", "APK nog 12 dagen", "Vandaag gereed" of "Te laat".',
+      'Schrijf in blauw, rood en zwart door elkaar, ook in dezelfde regel. Tekst selecteren en een pen kiezen kleurt alleen dat stuk. Alt+R is rood, Alt+Z is zwart.',
+      'Op de telefoon past het papieren formulier nu netjes op het scherm (alleen het formulier zelf schuift opzij).',
+    ],
+  },
+  {
     version: '1.85.0', date: '2026-12-22', title: 'Hulp rechtsonder',
     items: [
       'Nieuw: rechtsonder staat een klein rond knopje (het schuift mee als u scrolt). Klik erop en typ een vraag of iets om op te zoeken.',

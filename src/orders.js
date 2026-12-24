@@ -45,6 +45,7 @@ function emptyOrderData() {
     // kop rechts
     monteur: '', datum_gereed: '', klantnr: '', kenteken: '', merk_type: '',
     tijd: '', // tijd van de afspraak (UU:MM), optioneel
+    inkt: '', // kleur per letter: "veldnaam:b12r5z3 …" (blauw, rood, zwart; zie public/js/pen.js)
     inkt_rood: '', // velden die in het rood zijn geschreven (namen van de vakken, gescheiden door spaties)
     km_in: '', km_uit: '', datum_deel1: '', apk_datum: '',
     naam: '', adres: '', plaats: '', tel_prive: '', tel_zaak: '',
@@ -164,6 +165,15 @@ function withWorkRows(data) {
 function inkRed(v) {
   return [...new Set(String(v || '').split(/\s+/).filter((n) => /^d(\[[A-Za-z0-9_]+\])+$/.test(n) && n !== 'd[inkt_rood]'))].slice(0, 400).join(' ');
 }
+/** Kleuren per letter: alleen geldige veldnamen en codes, elk vak één keer. */
+function inkRuns(v) {
+  const out = new Map();
+  for (const e of String(v || '').slice(0, 40000).split(/\s+/)) {
+    const m = /^(d(?:\[[A-Za-z0-9_]+\])+):((?:[brz]\d{1,4})+)$/.exec(e);
+    if (m && !/^d\[inkt/.test(m[1]) && out.size < 400) out.set(m[1], m[2]);
+  }
+  return [...out].map(([n, r]) => `${n}:${r}`).join(' ');
+}
 /** "8:30", "0830", "8.30", "08:30" -> "08:30"; anders leeg. */
 function parseTime(v) {
   const m = /^\s*(\d{1,2})[:.h]?(\d{2})\s*$/.exec(String(v || ''));
@@ -180,6 +190,7 @@ function normalizeOrderData(input) {
   for (const f of ['datum_gereed', 'datum_deel1', 'apk_datum']) data[f] = parseDate(data[f]);
   data.tijd = parseTime(data.tijd);
   data.inkt_rood = inkRed(data.inkt_rood);
+  data.inkt = inkRuns(input && input.inkt);
   data.paginas = normalizePages(input && input.paginas);
   fixBack(data);
   return data;
@@ -224,7 +235,7 @@ function parseOrderData(json) {
 
 function flattenText(value, out = []) {
   if (value && typeof value === 'object') {
-    for (const [k, v] of Object.entries(value)) if (k !== 'inkt_rood') flattenText(v, out); // inktkleur is geen tekst om op te zoeken
+    for (const [k, v] of Object.entries(value)) if (k !== 'inkt_rood' && k !== 'inkt') flattenText(v, out); // inktkleur is geen tekst om op te zoeken
   } else if (typeof value === 'string' && value.trim()) {
     out.push(value.trim());
   }

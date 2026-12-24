@@ -815,8 +815,11 @@ app.get('/werkopdrachten', (req, res) => {
     const eerder = dag <= today ? db.prepare(`${SEL} WHERE o.datum_invoer < ? AND (
         (o.status IN ('open', 'wacht') AND ${GEREED} = '' AND o.datum_invoer >= '${CARRY_FROM}') OR (${GEREED} <> '' AND ${GEREED} > ?))
       ORDER BY ${sortRecent ? `${orders.ACTIVITY_SQL} DESC, o.nummer DESC` : "o.datum_invoer ASC, COALESCE(json_extract(o.data, '$.tijd'), '') = '', json_extract(o.data, '$.tijd'), o.nummer ASC"} LIMIT 300`).all(dag, dag).map(withSummary) : [];
+    // Begonnen op een eerdere dag en op deze dag klaar (Datum gereed = deze dag): staat ook op deze dag, bij wat klaar is.
+    const eerderKlaar = dag <= today ? db.prepare(`${SEL} WHERE o.datum_invoer < ? AND ${GEREED} = ?
+      ORDER BY ${sortRecent ? `${orders.ACTIVITY_SQL} DESC, o.nummer DESC` : 'o.datum_invoer ASC, o.nummer ASC'} LIMIT 300`).all(dag, dag).map(withSummary) : [];
     const dagTitel = dag === today ? 'vandaag' : new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(dag + 'T00:00:00Z')).replace(/\./g, '');
-    return res.render('orders', { ...base, title: `Werkopdrachten · ${dagTitel}`, nav, orders: rows, eerder, sortRecent,
+    return res.render('orders', { ...base, title: `Werkopdrachten · ${dagTitel}`, nav, orders: rows, eerder, eerderKlaar, sortRecent,
       open: rows.filter((o) => o.status === 'open'), wacht: rows.filter((o) => o.status === 'wacht'),
       done: rows.filter((o) => o.status === 'klaar' || o.status === 'gefactureerd'), dagLabel: longDayLabel(dag),
       dagShort: new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(dag + 'T00:00:00Z')).replace(/\./g, '') });
@@ -895,7 +898,7 @@ app.get('/werkopdrachten/dagblad', (req, res) => {
 function longDayLabel(iso) { return new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')); }
 
 // Auto in lijsten: merk/type van de werkopdracht (anders van de klant of de RDW) en de kleur volgens de RDW.
-const carStmt = db.prepare('SELECT merk_type, rdw_json, kleur_eigen FROM customers WHERE id = ?');
+const carStmt = db.prepare('SELECT merk_type, rdw_json, kleur_eigen, apk_vervaldatum FROM customers WHERE id = ?');
 const KLEUR_CLS = { grijs: 'grijs', zwart: 'zwart', wit: 'wit', blauw: 'blauw', rood: 'rood', groen: 'groen', geel: 'geel', oranje: 'oranje', bruin: 'bruin',
   beige: 'beige', paars: 'paars', roze: 'roze', creme: 'creme', 'crème': 'creme', brons: 'brons', zilver: 'zilver', goud: 'goud' };
 const kleurCls = (k) => { const first = String(k || '').split('/')[0].trim().toLowerCase(); return KLEUR_CLS[first] || (k ? 'anders' : ''); };
@@ -915,12 +918,30 @@ function carOf(row, data) {
   const kleur = (c && c.kleur_eigen) || rdwKleur; // zelf aangepast gaat voor
   // Bouwjaar: datum deel I van de werkopdracht, anders de eerste toelating volgens de RDW.
   const jaar = String(data.datum_deel1 || (info && info.found !== false && info.eersteToelating) || '').slice(0, 4);
-  return { merk, kleur, rdwKleur, eigen: !!(c && c.kleur_eigen), jaar: /^(19|20)\d\d$/.test(jaar) ? jaar : '', cls: kleurCls(kleur) };
+  return { merk, kleur, rdwKleur, eigen: !!(c && c.kleur_eigen), jaar: /^(19|20)\d\d$/.test(jaar) ? jaar : '', cls: kleurCls(kleur), apk: (c && c.apk_vervaldatum) || data.apk_datum || '' };
 }
 function withSummary(row) {
   const data = orders.parseOrderData(row.data);
   const firstLine = data.werk_omschrijving.split('\n').map((l) => l.replace(/^[-–\s]+/, '').trim()).find(Boolean) || '';
-  return { ...row, d: data, summary: firstLine, car: carOf(row, data), isApk: orders.isApkOrder(data) };
+  const car = carOf(row, data);
+  return { ...row, d: data, summary: firstLine, car, isApk: orders.isApkOrder(data), apkAf: !!data.achter.keuring.af, signs: dateSigns(row, data, car) };
+}
+/** Gekleurde seintjes in de lijst voor werk dat nog loopt: APK (bijna) verlopen, Datum gereed voorbij of vandaag. */
+function dateSigns(row, data, car) {
+  if (row.status !== 'open' && row.status !== 'wacht') return [];
+  const out = []; const today = orders.todayISO();
+  const days = (iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5);
+  if (/^\d{4}-\d\d-\d\d$/.test(car.apk) && !row.apk_afgemeld_at) {
+    const n = days(car.apk);
+    if (n < 0) out.push({ tone: 'bad', text: 'APK verlopen', title: `APK verlopen op ${fmtDate(car.apk)}` });
+    else if (n <= 30) out.push({ tone: 'warn', text: n === 0 ? 'APK t/m vandaag' : `APK nog ${n} dag${n === 1 ? '' : 'en'}`, title: `APK geldig t/m ${fmtDate(car.apk)}` });
+  }
+  if (data.datum_gereed) {
+    const n = days(data.datum_gereed);
+    if (n < 0) out.push({ tone: 'bad', text: 'Te laat', title: `Datum gereed was ${fmtDate(data.datum_gereed)}` });
+    else if (n === 0) out.push({ tone: 'warn', text: 'Vandaag gereed', title: 'Datum gereed is vandaag' });
+  }
+  return out;
 }
 
 /* ---------- werkopdracht formulier ---------- */
@@ -1025,14 +1046,39 @@ function factuurnrError(req, data, next) {
   return null;
 }
 const DONE_MSG = { klaar: 'naar facturatie gestuurd', gefactureerd: 'als gefactureerd afgerond' };
+/* APK-uitslag bij het klaar melden: het scherm vraagt die (goedgekeurd en afgemeld, of afgekeurd) en stuurt hem mee. */
+function applyApkUitslag(req, data) {
+  const u = req.body.apk_uitslag;
+  if (u !== 'goed' && u !== 'af') return '';
+  const k = data.achter.keuring;
+  k.apk = true; k.goed = u === 'goed'; k.af = u === 'af';
+  return u;
+}
+/** Klaar of gefactureerd melden kan bij een APK alleen met een uitslag (goedgekeurd of afgekeurd). */
+function apkUitslagError(data, next, fromStatus) {
+  if (!['klaar', 'gefactureerd'].includes(next) || !['open', 'wacht'].includes(fromStatus)) return null;
+  const k = data.achter.keuring;
+  if (orders.isApkOrder(data) && !k.goed && !k.af) {
+    return 'Deze werkopdracht heeft een APK. Vul eerst de APK-uitslag in (goedgekeurd en afgemeld, of afgekeurd) voordat u hem klaar meldt.';
+  }
+  return null;
+}
+function afterApkUitslag(id, user, uitslag) {
+  if (!uitslag) return;
+  const row = db.prepare('SELECT apk_afgemeld_at FROM orders WHERE id = ?').get(id);
+  if (uitslag === 'goed' && !row.apk_afgemeld_at) orders.setApkAfgemeld(id, user, true);
+  if (uitslag === 'af') { if (row.apk_afgemeld_at) orders.setApkAfgemeld(id, user, false); orders.logAction(id, user, 'APK afgekeurd'); }
+}
 
 app.post('/werkopdracht', (req, res) => {
   const data = orders.normalizeOrderData(req.body.d);
+  const uitslag = applyApkUitslag(req, data);
   const nummer = parseNummer(req.body.nummer);
-  const error = validateOrder(data, nummer, null) || initialStatusError(req, data);
+  const error = validateOrder(data, nummer, null) || initialStatusError(req, data) || apkUitslagError(data, req.body.next_status, 'open');
   if (error) return renderOrder(res, { order: null, data, nummer: req.body.nummer, error, status: 400 });
   const id = orders.saveOrder({ nummer, data, userId: req.user.id, datumInvoer: orders.parseDate(req.body.datum_invoer) || null });
   orders.logAction(id, req.user, 'aangemaakt');
+  afterApkUitslag(id, req.user, uitslag);
   const next = req.body.next_status;
   let msg = `Werkopdracht ${orders.fmtNr(nummer)} is opgeslagen.`;
   if (next) {
@@ -1162,6 +1208,7 @@ app.post('/werkopdracht/:id', (req, res) => {
     return res.redirect(`/werkopdracht/${order.id}`);
   }
   const data = orders.normalizeOrderData(req.body.d);
+  const uitslag = applyApkUitslag(req, data);
   // Het moderne formulier toont de extra bladen niet: die blijven zoals ze waren.
   if (req.body.weergave === 'modern' && !(req.body.d && req.body.d.paginas)) data.paginas = orders.parseOrderData(order.data).paginas;
   const nummer = parseNummer(req.body.nummer);
@@ -1169,6 +1216,7 @@ app.post('/werkopdracht/:id', (req, res) => {
   let error = validateOrder(data, nummer, order.id);
   if (!error && next && !orders.allowedTransitions(req.user, order).includes(next)) error = 'Deze statuswijziging is niet toegestaan.';
   if (!error) error = factuurnrError(req, data, next);
+  if (!error) error = apkUitslagError(data, next, order.status);
   if (!error && req.body.versie !== order.updated_at) {
     error = `Iemand anders (${order.updated_by_name || 'onbekend'}) heeft deze werkopdracht intussen gewijzigd ` +
       `(${fmtDateTime(order.updated_at)}). Open de werkopdracht opnieuw om de laatste versie te zien – ` +
@@ -1178,6 +1226,7 @@ app.post('/werkopdracht/:id', (req, res) => {
   // Datum invoer is bij een bestaande werkopdracht aan te passen (bijv. een verkeerd geïmporteerde datum).
   orders.saveOrder({ id: order.id, nummer, data, userId: req.user.id, datumInvoer: orders.parseDate(req.body.datum_invoer) || null });
   orders.logAction(order.id, req.user, 'gewijzigd');
+  afterApkUitslag(order.id, req.user, uitslag);
   let msg = `Werkopdracht ${orders.fmtNr(nummer)} is opgeslagen.`;
   if (next) {
     orders.setStatus(order.id, next, req.user);
@@ -1273,6 +1322,8 @@ app.post('/werkopdracht/:id/status', (req, res) => {
     flash(req, 'err', 'Deze statuswijziging is niet toegestaan.');
     return res.redirect(`/werkopdracht/${order.id}`);
   }
+  const apkErr = apkUitslagError(orders.parseOrderData(order.data), next, order.status);
+  if (apkErr) { flash(req, 'err', apkErr); return res.redirect(`/werkopdracht/${order.id}`); }
   orders.setStatus(order.id, next, req.user);
   announce(req, 'status', { id: order.id, nummer: order.nummer, status: next });
   flash(req, 'ok', next === 'wacht'
@@ -1289,6 +1340,7 @@ function canDeleteOrder(user, order) {
   return !!user && !!order && (user.is_admin || (order.created_by === user.id && ['open', 'wacht'].includes(order.status)));
 }
 app.locals.canDeleteOrder = canDeleteOrder;
+app.locals.isApkOrder = orders.isApkOrder;
 app.post('/werkopdracht/:id/verwijderen', (req, res) => {
   const order = loadOrder(req.params.id);
   if (!order) return res.redirect('/');

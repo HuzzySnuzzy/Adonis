@@ -47,51 +47,57 @@
   </details>
 </section>
 <% } else { %>
-<div class="order-toolbar no-print">
-  <div class="tb-left">
+<%
+  const apkOn = isApkOrder(data);
+  const kk = data.achter.keuring;
+  const apkState = kk.af ? 'af' : kk.goed ? (order && order.apk_afgemeld_at ? 'afgemeld' : 'goed') : (order && order.apk_afgemeld_at ? 'afgemeld' : 'leeg');
+  const APK_LABEL = { leeg: 'APK-uitslag invullen', goed: 'APK goedgekeurd · nog afmelden', afgemeld: 'APK goedgekeurd en afgemeld', af: 'APK afgekeurd' };
+%>
+<div class="order-toolbar no-print" data-order-toolbar>
+  <div class="tb-main">
     <% if (order) { %>
-      <a class="btn btn-ghost" href="/klant/<%= order.customer_id %>" data-back-link>Klant</a>
+      <a class="btn btn-ghost tb-back" href="/klant/<%= order.customer_id %>" data-back-link title="Naar de klant">Klant</a>
     <% } else { %>
-      <a class="btn btn-ghost" href="/" data-back-link>Terug</a>
+      <a class="btn btn-ghost tb-back" href="/" data-back-link>Terug</a>
     <% } %>
     <div class="tb-title">
       <strong><%= order ? 'Werkopdracht ' + fmtNr(order.nummer) : 'Nieuwe werkopdracht' %>
         <% if (order) { %><span class="status-badge status-<%= order.status %>"><%= STATUSES[order.status] %></span><% } %></strong>
-      <% if (order && !draft) { %>
-        <form method="post" action="/werkopdracht/<%= order.id %>/bekeken" class="inline seen-form no-print">
+      <% if (order) { %>
+        <span class="muted small tb-meta">Aangemaakt door <%= order.created_by_name || 'onbekend' %> op <%= fmtDateTime(order.created_at) %><% if (order.updated_at !== order.created_at) { %> · gewijzigd door <%= order.updated_by_name || 'onbekend' %> op <%= fmtDateTime(order.updated_at) %><% } %></span>
+      <% } %>
+    </div>
+    <span class="totals muted small" id="totals" title="Som van aantal × prijs p.eenh. van onderdelen, vloeistoffen en diversen"></span>
+    <div class="tb-actions"><%- include('/partials/order-actions', { where: 'top' }) %></div>
+  </div>
+  <div class="tb-sub">
+    <div class="tb-status">
+      <% if (order) { %>
+        <form method="post" action="/werkopdracht/<%= order.id %>/bekeken" class="inline seen-form">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <% if (order.bekeken_at) { %>
             <input type="hidden" name="aan" value="0">
-            <button type="submit" class="seen-toggle is-on" title="Klik om terug te zetten naar nog niet bekeken"><%- include('/partials/eye-icon') %> Bekeken door <%= order.bekeken_by || 'onbekend' %> · <%= fmtDateTime(order.bekeken_at) %></button>
+            <button type="submit" class="seen-toggle is-on" title="Bekeken door <%= order.bekeken_by || 'onbekend' %> op <%= fmtDateTime(order.bekeken_at) %>. Klik om terug te zetten."><%- include('/partials/eye-icon') %> Bekeken · <%= order.bekeken_by || 'onbekend' %></button>
           <% } else { %>
             <input type="hidden" name="aan" value="1">
             <button type="submit" class="seen-toggle" title="Laat collega's zien dat u deze auto hebt bekeken of eraan bent begonnen"><%- include('/partials/eye-icon') %> Markeren als bekeken</button>
           <% } %>
         </form>
-        <form method="post" action="/werkopdracht/<%= order.id %>/apk-afgemeld" class="inline seen-form no-print">
-          <input type="hidden" name="_csrf" value="<%= csrf %>">
-          <% if (order.apk_afgemeld_at) { %>
-            <input type="hidden" name="aan" value="0">
-            <button type="submit" class="seen-toggle apk-toggle is-on" title="Klik om terug te zetten naar nog niet afgemeld">✓ APK afgemeld door <%= order.apk_afgemeld_by || 'onbekend' %> · <%= fmtDateTime(order.apk_afgemeld_at) %></button>
-          <% } else { %>
-            <input type="hidden" name="aan" value="1">
-            <button type="submit" class="seen-toggle apk-toggle" title="Zet dit aan zodra de APK bij de RDW is afgemeld">Markeren als APK afgemeld</button>
-          <% } %>
-        </form>
       <% } %>
-      <% if (order) { %>
-        <span class="muted small">Aangemaakt door <%= order.created_by_name || 'onbekend' %> op <%= fmtDateTime(order.created_at) %>
-        <% if (order.updated_at !== order.created_at) { %> · gewijzigd door <%= order.updated_by_name || 'onbekend' %> op <%= fmtDateTime(order.updated_at) %><% } %></span>
-      <% } %>
-      <% if (!draft) { %><span class="co-bar no-print" data-co-bar><span class="live-state small" data-live-state aria-live="polite"></span><span class="co-people" data-co-people></span></span><% } %>
+      <button type="button" class="apk-chip-btn apk-<%= apkState %>" data-apk-chip data-afgemeld="<%= order && order.apk_afgemeld_at ? '1' : '0' %>"<%= apkOn ? '' : ' hidden' %>
+        title="<%= order && order.apk_afgemeld_at ? 'Afgemeld door ' + (order.apk_afgemeld_by || 'onbekend') + ' op ' + fmtDateTime(order.apk_afgemeld_at) + '. ' : '' %>Klik om de APK-uitslag in te vullen of te wijzigen">
+        <span class="apk-chip-dot" aria-hidden="true"></span><span data-apk-label><%= APK_LABEL[apkState] %></span></button>
+      <span class="co-bar" data-co-bar><span class="live-state small" data-live-state aria-live="polite"></span><span class="co-people" data-co-people></span></span>
     </div>
-  </div>
-  <div class="tb-right">
-    <span class="totals muted small" id="totals" title="Som van aantal × prijs p.eenh. van onderdelen, vloeistoffen en diversen"></span>
     <div class="tb-tools">
     <% if (editable) { %>
+    <div class="pen-pick" role="radiogroup" aria-label="Pen: schrijven in blauw, rood of zwart" title="Pen: blauw, rood of zwart (zoals op papier). Alt+R rood, Alt+Z zwart.">
+      <button type="button" class="pen pen-blauw" data-pen="blauw" role="radio" aria-checked="true" aria-label="Blauwe pen"><span aria-hidden="true"></span></button>
+      <button type="button" class="pen pen-rood" data-pen="rood" role="radio" aria-checked="false" aria-label="Rode pen"><span aria-hidden="true"></span></button>
+      <button type="button" class="pen pen-zwart" data-pen="zwart" role="radio" aria-checked="false" aria-label="Zwarte pen"><span aria-hidden="true"></span></button>
+    </div>
     <details class="nav-menu tpl-menu" data-nav-menu data-tpl-menu>
-      <summary class="btn btn-ghost">Sjabloon</summary>
+      <summary class="btn btn-ghost btn-small">Sjabloon</summary>
       <div class="nav-pop nav-pop-right" role="menu">
         <% if (templates.length) { %><p class="bell-head">Invullen met</p><% } %>
         <% for (const t of templates) { %><button type="button" role="menuitem" data-tpl-apply="<%= t.id %>"><%= t.naam %></button><% } %>
@@ -102,17 +108,10 @@
       </div>
     </details>
     <% } %>
-    <% if (editable) { %>
-    <div class="pen-pick" role="radiogroup" aria-label="Pen: schrijven in blauw of rood" title="Schrijven in blauw of rood (zoals op papier). Alt+R wisselt.">
-      <button type="button" class="pen pen-blauw" data-pen="blauw" role="radio" aria-checked="true" aria-label="Blauwe pen"><span aria-hidden="true"></span></button>
-      <button type="button" class="pen pen-rood" data-pen="rood" role="radio" aria-checked="false" aria-label="Rode pen"><span aria-hidden="true"></span></button>
+    <% if (layout !== 'modern') { %><a class="btn btn-ghost btn-small" href="#achterkant">Achterkant</a><% } %>
+    <% if (order) { %><a class="btn btn-ghost btn-small wom-switch" href="?weergave=<%= layout === 'modern' ? 'klassiek' : 'modern' %>" title="<%= layout === 'modern' ? 'Deze werkopdracht in het klassieke (papieren) formulier bekijken, bijv. om dat af te drukken' : 'Deze werkopdracht in het moderne formulier bekijken' %>"><%= layout === 'modern' ? 'Papieren weergave' : 'Moderne weergave' %></a><% } %>
+    <button class="btn btn-ghost btn-small" type="button" id="printBtn">Afdrukken</button>
     </div>
-    <% } %>
-    <% if (layout !== 'modern') { %><a class="btn btn-ghost" href="#achterkant">Achterkant</a><% } %>
-    <% if (order) { %><a class="btn btn-ghost wom-switch" href="?weergave=<%= layout === 'modern' ? 'klassiek' : 'modern' %>" title="<%= layout === 'modern' ? 'Deze werkopdracht in het klassieke (papieren) formulier bekijken, bijv. om dat af te drukken' : 'Deze werkopdracht in het moderne formulier bekijken' %>"><%= layout === 'modern' ? 'Papieren weergave' : 'Moderne weergave' %></a><% } %>
-    <button class="btn" type="button" id="printBtn">Afdrukken</button>
-    </div>
-    <div class="tb-actions"><%- include('/partials/order-actions', { where: 'top' }) %></div>
   </div>
 </div>
 <% if (order) { %>
@@ -163,11 +162,12 @@
   <% if (feat.ai) { %><%- include('/partials/model-apk', { modelApk: orderBulletins.modelApk, aiOn: false, customer: orderBulletins.customer, compact: true }) %><% } %>
 </div><% } %>
 <% if (order) { %><span hidden id="live-order" data-id="<%= order.id %>"></span><% } %>
-<form id="orderForm" method="post" action="<%= draft ? '/importeren/' + draft.id + '/bevestigen' : order ? '/werkopdracht/' + order.id : '/werkopdracht' %>" autocomplete="off" data-autofill="<%= locals.autofillFlags || '' %>"<% if (!draft && !error) { %> data-live-edit="<%= order ? order.id : 'nieuw' %>" data-rev="<%= order ? order.rev : '' %>"<% } %>>
+<form id="orderForm" method="post" action="<%= draft ? '/importeren/' + draft.id + '/bevestigen' : order ? '/werkopdracht/' + order.id : '/werkopdracht' %>" autocomplete="off" data-autofill="<%= locals.autofillFlags || '' %>" data-status="<%= order ? order.status : 'open' %>" data-user-name="<%= user.name %>" data-kenteken="<%= data.kenteken %>"<% if (!draft && !error) { %> data-live-edit="<%= order ? order.id : 'nieuw' %>" data-rev="<%= order ? order.rev : '' %>"<% } %>>
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <input type="hidden" name="zonder_factuurnr" value="">
   <input type="hidden" name="d[voorkant]" value="<%= d.voorkant %>">
   <input type="hidden" name="d[inkt_rood]" value="<%= d.inkt_rood %>" data-ink-red>
+  <input type="hidden" name="d[inkt]" value="<%= d.inkt %>" data-ink>
   <% if (order) { %><input type="hidden" name="versie" value="<%= order.updated_at %>"><% } %>
 
   <fieldset class="order-fieldset"<%= editable ? '' : ' disabled' %>>
@@ -415,6 +415,8 @@
 <script src="/static/js/templates.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/scan.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/pen.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/order-finish.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/order-colors.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/photos.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/documents.js?v=<%= assetVersion %>"></script>
 <% if (layout === 'modern') { %><script src="/static/js/order-modern.js?v=<%= assetVersion %>"></script><% } %>

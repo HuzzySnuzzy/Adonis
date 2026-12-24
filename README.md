@@ -49,7 +49,11 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   met een optionele tijd (`d.tijd`, UU:MM; de dag sorteert erop). Status **Wacht op onderdelen** (`wacht`) tussen Open en Klaar:
   bewerkbaar, apart blok op de dag, telt niet mee in "open van eerder". Kenteken is niet verplicht: zonder kenteken hangt de
   werkopdracht aan een verborgen klant (`plate_key = ''`) en staat hij rood in de lijsten tot het kenteken is ingevuld.
-  Rode/blauwe pen per vak (`d.inkt_rood`: namen van de rood geschreven vakken; `public/js/pen.js`).
+  Blauwe/rode/zwarte pen per letter (`d.inkt`: `veldnaam:b12r5z3`; `public/js/pen.js` legt over een vak met meer kleuren een laagje).
+  `d.inkt_rood` is de oude opslag (heel vak rood) en blijft gelezen worden.
+  **Klaar melden** (`public/js/order-finish.js`): bij een APK eerst de uitslag (goed/af, ook afgedwongen op de server: `apkUitslagError`),
+  daarna optioneel de gewerkte uren (`achter.uren`). Werk dat eerder begon en vandaag klaar is, staat ook op vandaag (`eerderKlaar`).
+  Datumkleuren in het formulier: `public/js/order-colors.js`; in de lijsten: `dateSigns()`.
   **APK afgemeld**: knop bovenaan de werkopdracht (`orders.apk_afgemeld_at/_by`, `POST /werkopdracht/:id/apk-afgemeld`);
   lijsten tonen "APK afgemeld" of "APK nog afmelden" (`orders.isApkOrder`) en een zacht kleurverloop per status (`tr.st-<status>`).
   Beweging (`public/js/motion.js`): live gewijzigde rijen lichten geel op, rijen die van status wisselen schuiven (FLIP) en hun

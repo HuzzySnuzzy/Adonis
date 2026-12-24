@@ -28,7 +28,9 @@
         <% if (o.bekeken_at) { %><span class="seen-chip" title="Bekeken door <%= o.bekeken_by || 'onbekend' %> op <%= fmtDateTime(o.bekeken_at) %>"><%- include('/partials/eye-icon') %> <%= fmtSeen(o.bekeken_at) %></span>
         <% } else if (o.status === 'open' || o.status === 'wacht') { %><span class="seen-chip seen-not" title="Nog niet bekeken door een monteur">nog niet bekeken</span><% } %>
         <% if (o.apk_afgemeld_at) { %><span class="apk-chip" title="APK afgemeld door <%= o.apk_afgemeld_by || 'onbekend' %> op <%= fmtDateTime(o.apk_afgemeld_at) %>">✓ APK afgemeld</span>
-        <% } else if (o.isApk && (o.status === 'klaar' || o.status === 'gefactureerd')) { %><span class="apk-chip apk-todo" title="Deze werkopdracht heeft een APK, maar die staat nog niet als afgemeld">APK nog afmelden</span><% } %></td>
+        <% } else if (o.apkAf) { %><span class="apk-chip apk-bad" title="De APK is afgekeurd">✕ APK afgekeurd</span>
+        <% } else if (o.isApk && (o.status === 'klaar' || o.status === 'gefactureerd')) { %><span class="apk-chip apk-todo" title="Deze werkopdracht heeft een APK, maar die staat nog niet als afgemeld">APK nog afmelden</span><% } %>
+        <% for (const s of o.signs || []) { %><span class="apk-chip sign-<%= s.tone %>" title="<%= s.title %>"><%= s.text %></span><% } %></td>
       <td class="nowrap"><%= fmtDate(o.datum_invoer) %><% if (o.d && o.d.tijd) { %> <b class="o-tijd"><%= o.d.tijd %></b><% } %></td>
       <% if (showPlate) { %><td><%- include('/partials/plate', { kenteken: o.d.kenteken || o.c_kenteken }) %></td>
       <td class="car-cell"><% if (o.car && (o.car.merk || o.car.jaar || o.car.cls)) { %><% if (o.car.cls) { %><span class="car-dot k-<%= o.car.cls %>" title="Kleur: <%= o.car.kleur.toLowerCase() %><%= o.car.eigen ? ' (aangepast)' : '' %>"></span><% } %><span class="car-txt"<%- o.car.kleur ? ` title="Kleur: ${esc(o.car.kleur.toLowerCase())}${o.car.eigen ? ' (aangepast)' : ''}"` : '' %>><%= o.car.merk %><% if (o.car.jaar) { %> <span class="muted small car-kleur" title="Bouwjaar (eerste toelating)"><%= o.car.merk ? '· ' : '' %><%= o.car.jaar %></span><% } %></span><% } %></td>

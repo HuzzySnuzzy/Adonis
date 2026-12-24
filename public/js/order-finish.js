@@ -1,0 +1,284 @@
+'use strict';
+/*
+ * Klaar melden in stappen, als een korte vragenlijst:
+ *  1. Staat er een APK op de werkopdracht? Dan eerst de uitslag: goedgekeurd (en afgemeld bij de RDW) of afgekeurd.
+ *     Zonder uitslag kan hij niet klaar worden gemeld (de server controleert dat ook).
+ *  2. Gewerkte uren: per monteur datum, van, tot en uren. Niet verplicht (Overslaan kan), wel handig.
+ * Daarna gaat het formulier gewoon door (opslaan + status), net als eerst.
+ * Ook te openen via de APK-knop bovenaan (window.adonisApk.open), zonder klaar te melden.
+ */
+(function () {
+  const form = document.getElementById('orderForm');
+  if (!form || /\/importeren\//.test(form.getAttribute('action') || '')) return;
+  const status = form.dataset.status || 'open';
+  const userName = form.dataset.userName || '';
+  const csrf = (form.querySelector('[name=_csrf]') || {}).value || '';
+  const liveId = document.getElementById('live-order') ? document.getElementById('live-order').dataset.id : '';
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const f = (name) => form.querySelector(`[name="${CSS.escape(name)}"]`);
+  const checked = (name) => { const el = f(name); return !!(el && el.checked); };
+  const editable = () => !form.querySelector('fieldset.order-fieldset:disabled');
+
+  /** Staat er een APK op (zelfde regels als de server: vinkje APK/afmeldkosten/keuring, of "APK" in de werkzaamheden). */
+  function isApk() {
+    if (checked('d[diversen][apk]') || checked('d[diversen][afmeldkosten]') || checked('d[achter][keuring][apk]')) return true;
+    return [...form.querySelectorAll('textarea[name^="d[werk_omschrijving]"], input[name^="d[werk_regels]"][name$="[omschrijving]"]')]
+      .some((el) => /\bapk\b/i.test(el.value));
+  }
+  function uitslag() { return checked('d[achter][keuring][goed]') ? 'goed' : checked('d[achter][keuring][af]') ? 'af' : ''; }
+  function setBox(name, on) {
+    const el = f(name); if (!el || el.checked === on) return;
+    el.checked = on; el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function setUitslag(u) {
+    setBox('d[achter][keuring][apk]', true);
+    setBox('d[achter][keuring][goed]', u === 'goed');
+    setBox('d[achter][keuring][af]', u === 'af');
+    document.dispatchEvent(new CustomEvent('adonis:apk', { detail: { uitslag: u } }));
+  }
+
+  /* ---------- het venster ---------- */
+  let dlg = null;
+  function dialog() {
+    if (dlg) return dlg;
+    dlg = document.createElement('dialog');
+    dlg.className = 'finish-dlg';
+    dlg.setAttribute('aria-labelledby', 'finish-title');
+    document.body.append(dlg);
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(null); });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(null); });
+    return dlg;
+  }
+  let resolver = null;
+  // Antwoord geven zonder het venster te sluiten (de volgende stap komt in hetzelfde venster); hide() sluit het.
+  function close(v) { const r = resolver; resolver = null; if (r) r(v); }
+  function hide() { if (dlg && dlg.open) dlg.close(); }
+  function show(html, wire) {
+    const d = dialog();
+    d.innerHTML = html;
+    if (!d.open) d.showModal();
+    wire(d);
+    return new Promise((res) => { resolver = res; });
+  }
+  const steps = (n, total) => total > 1 ? `<ol class="finish-steps" aria-label="Stap ${n} van ${total}">${Array.from({ length: total }, (_, i) => `<li class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}"></li>`).join('')}</ol>` : '';
+  const plate = () => { const k = (f('d[kenteken]') || {}).value || form.dataset.kenteken || ''; return k ? `<span class="finish-plate">${esc(k)}</span>` : ''; };
+
+  /** Stap APK. Geeft 'goed', 'af', '' (nog geen uitslag; alleen vanuit de APK-knop) of null (terug). */
+  function askApk({ n = 1, total = 1, standalone = false } = {}) {
+    const cur = uitslag();
+    const afgemeld = document.querySelector('[data-apk-chip]') && document.querySelector('[data-apk-chip]').dataset.afgemeld === '1';
+    const opt = (v, cls, title, sub) => `<button type="button" class="finish-opt ${cls}${cur === v ? ' is-current' : ''}" data-v="${v}">
+        <span class="finish-opt-ic" aria-hidden="true">${v === 'goed' ? '✓' : '✕'}</span>
+        <span class="finish-opt-txt"><b>${title}</b><small>${sub}</small></span></button>`;
+    return show(`
+      <form method="dialog" class="finish-body">
+        ${steps(n, total)}
+        <h2 id="finish-title">APK-uitslag ${plate()}</h2>
+        <p class="muted">${standalone ? 'Wat is de uitslag van de APK?' : 'Deze werkopdracht heeft een APK. Vul eerst de uitslag in; zonder uitslag kan hij niet klaar worden gemeld.'}</p>
+        <div class="finish-opts">
+          ${opt('goed', 'is-goed', 'Goedgekeurd en afgemeld', 'De APK is goedgekeurd en bij de RDW afgemeld' + (afgemeld ? ' (staat al op afgemeld)' : ''))}
+          ${opt('af', 'is-af', 'Afgekeurd', 'De auto is afgekeurd; niet afgemeld')}
+        </div>
+        <div class="finish-foot">
+          <button type="button" class="btn" data-terug>${standalone ? 'Annuleren' : 'Terug'}</button>
+          ${standalone && cur ? '<button type="button" class="btn btn-ghost" data-v="">Uitslag wissen</button>' : ''}
+        </div>
+      </form>`, (d) => {
+      d.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => close(b.dataset.v)));
+      d.querySelector('[data-terug]').addEventListener('click', () => close(null));
+      (d.querySelector('.finish-opt.is-current') || d.querySelector('.finish-opt')).focus();
+    });
+  }
+
+  /* Uren: de rijen op de achterkant (d[achter][uren][i][...]). */
+  const UREN = ['datum', 'naam', 'van', 'tot', 'uren'];
+  const urenRows = () => {
+    const out = [];
+    for (let i = 0; i < 40; i++) {
+      const el = f(`d[achter][uren][${i}][naam]`); if (!el) break;
+      const r = { i }; for (const k of UREN) r[k] = (f(`d[achter][uren][${i}][${k}]`) || {}).value || '';
+      out.push(r);
+    }
+    return out;
+  };
+  const num = (v) => { const n = parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? NaN : n; };
+  const nl = (n) => n.toLocaleString('nl-NL', { maximumFractionDigits: 2 });
+  const t2h = (v) => { const m = /^(\d{1,2})[:.]?(\d{2})$/.exec(String(v || '').trim()); return m ? Number(m[1]) + Number(m[2]) / 60 : NaN; };
+  const fmtTime = (v) => { const m = /^(\d{1,2})[:.]?(\d{2})$/.exec(String(v || '').trim()); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? `${m[1].padStart(2, '0')}:${m[2]}` : String(v || '').trim(); };
+  const today = () => { const d = new Date(); return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`; };
+  const isoToNl = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('-') : iso;
+  const nlToIso = (v) => { const m = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(String(v || '').trim()); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
+
+  /** Stap uren. Geeft een lijst nieuwe regels ([] = overslaan) of null (terug). */
+  function askHours({ n = 1, total = 1, label = 'Klaar melden' } = {}) {
+    const rows = urenRows();
+    const filled = rows.filter((r) => UREN.some((k) => r[k].trim()));
+    const free = rows.length - filled.length;
+    const already = filled.reduce((s, r) => s + (num(r.uren) || 0), 0);
+    const monteur = ((f('d[monteur]') || {}).value || '').trim() || userName;
+    const names = [...new Set([monteur, userName].filter(Boolean))];
+    const rowHtml = (r = {}) => `<div class="finish-uur" data-row>
+        <label><span>Datum</span><input type="date" data-k="datum" value="${esc(nlToIso(r.datum || today()))}"></label>
+        <label class="wide"><span>Monteur</span><input type="text" data-k="naam" value="${esc(r.naam || monteur)}" list="finish-names" autocomplete="off"></label>
+        <label><span>Van</span><input type="text" data-k="van" inputmode="numeric" placeholder="08:00" maxlength="5"></label>
+        <label><span>Tot</span><input type="text" data-k="tot" inputmode="numeric" placeholder="12:30" maxlength="5"></label>
+        <label><span>Uren</span><input type="text" data-k="uren" inputmode="decimal" placeholder="0"></label>
+        <button type="button" class="finish-x" data-del title="Regel weghalen" aria-label="Regel weghalen">×</button>
+      </div>`;
+    return show(`
+      <form method="dialog" class="finish-body finish-wide">
+        ${steps(n, total)}
+        <h2 id="finish-title">Gewerkte uren ${plate()}</h2>
+        <p class="muted">Hoeveel uur is er aan gewerkt? Niet verplicht, maar wel handig. ${filled.length ? `Al ingevuld op de werkopdracht: <b>${nl(already)} uur</b> (${filled.length} regel${filled.length === 1 ? '' : 's'}).` : ''}</p>
+        <datalist id="finish-names">${names.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
+        <div class="finish-uren" data-rows>${free > 0 ? rowHtml() : ''}</div>
+        ${free > 0 ? `<button type="button" class="btn btn-small btn-ghost" data-add${free < 2 ? ' hidden' : ''}>+ Nog een regel</button>` : '<p class="muted small">Alle regels voor uren op de werkopdracht zijn al gebruikt.</p>'}
+        <p class="finish-total" data-total></p>
+        <div class="finish-foot">
+          <button type="button" class="btn" data-terug>Terug</button>
+          <span class="finish-gap"></span>
+          <button type="button" class="btn btn-ghost" data-skip>Overslaan</button>
+          <button type="submit" class="btn btn-primary" data-ok>${esc(label)}</button>
+        </div>
+      </form>`, (d) => {
+      const box = d.querySelector('[data-rows]');
+      const total = d.querySelector('[data-total]');
+      const read = () => [...box.querySelectorAll('[data-row]')].map((el) => {
+        const r = {}; el.querySelectorAll('[data-k]').forEach((i) => { r[i.dataset.k] = i.value.trim(); }); return r;
+      });
+      const calc = (el) => {
+        const van = t2h(el.querySelector('[data-k=van]').value); const tot = t2h(el.querySelector('[data-k=tot]').value);
+        const u = el.querySelector('[data-k=uren]');
+        const h = !isNaN(van) && !isNaN(tot) && tot > van ? Math.round((tot - van) * 4) / 4 : NaN;
+        u.placeholder = isNaN(h) ? '0' : nl(h);
+      };
+      const sum = () => {
+        let s = 0; box.querySelectorAll('[data-row]').forEach((el) => { const u = el.querySelector('[data-k=uren]'); const v = num(u.value || (u.placeholder !== '0' ? u.placeholder : '')); if (!isNaN(v)) s += v; });
+        total.textContent = s ? `Samen ${nl(s)} uur${already ? ` · met wat er al stond ${nl(s + already)} uur` : ''}` : '';
+        return s;
+      };
+      box.addEventListener('input', (e) => { const el = e.target.closest('[data-row]'); if (el) calc(el); sum(); });
+      box.addEventListener('change', (e) => { if (e.target.dataset.k === 'van' || e.target.dataset.k === 'tot') e.target.value = fmtTime(e.target.value); });
+      box.addEventListener('click', (e) => { const x = e.target.closest('[data-del]'); if (x) { x.closest('[data-row]').remove(); sum(); upd(); } });
+      const add = d.querySelector('[data-add]');
+      const upd = () => { if (add) add.hidden = box.querySelectorAll('[data-row]').length >= free; };
+      if (add) add.addEventListener('click', () => { box.insertAdjacentHTML('beforeend', rowHtml()); upd(); box.lastElementChild.querySelector('[data-k=van]').focus(); });
+      d.querySelector('[data-terug]').addEventListener('click', () => close(null));
+      d.querySelector('[data-skip]').addEventListener('click', () => close([]));
+      d.querySelector('form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const out = read().map((r, i) => {
+          const el = box.querySelectorAll('[data-row]')[i]; const ph = el.querySelector('[data-k=uren]').placeholder;
+          return { ...r, van: fmtTime(r.van), tot: fmtTime(r.tot), uren: r.uren || (ph !== '0' ? ph : ''), datum: isoToNl(r.datum) };
+        }).filter((r) => r.van || r.tot || r.uren);
+        close(out);
+      });
+      const first = box.querySelector('[data-k=van]'); if (first) first.focus(); else d.querySelector('[data-ok]').focus();
+    });
+  }
+
+  /** Nieuwe uren in de lege regels van de werkopdracht zetten (en Totaal gewerkte uren bijwerken). */
+  function writeHours(list) {
+    if (!list.length) return;
+    const rows = urenRows();
+    const before = rows.reduce((s, r) => s + (num(r.uren) || 0), 0);
+    const freeRows = rows.filter((r) => !UREN.some((k) => r[k].trim()));
+    list.slice(0, freeRows.length).forEach((r, j) => {
+      const i = freeRows[j].i;
+      for (const k of UREN) {
+        const el = f(`d[achter][uren][${i}][${k}]`);
+        if (el) { el.value = r[k] || ''; el.dispatchEvent(new Event('input', { bubbles: true })); }
+      }
+      const tr = f(`d[achter][uren][${i}][naam]`).closest('tr'); if (tr) tr.hidden = false;
+    });
+    const tot = f('d[totaal_uren]');
+    const after = urenRows().reduce((s, r) => s + (num(r.uren) || 0), 0);
+    if (tot && after && (!tot.value.trim() || Math.abs(num(tot.value) - before) < 0.01)) {
+      tot.value = nl(after); tot.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
+  /* ---------- Klaar / Gefactureerd: eerst de vragen ---------- */
+  let passing = false;
+  document.addEventListener('submit', async (e) => {
+    if (e.target !== form || passing) return;
+    const btn = e.submitter;
+    if (!btn || btn.name !== 'next_status' || !['klaar', 'gefactureerd'].includes(btn.value) || !['open', 'wacht'].includes(status)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const apk = isApk();
+    const total = apk ? 2 : 1;
+    const label = btn.value === 'klaar' ? 'Klaar voor facturatie' : 'Gefactureerd afronden';
+    let step = apk ? 'apk' : 'uren';
+    let gekozen = '';
+    for (;;) {
+      if (step === 'apk') {
+        const u = await askApk({ n: 1, total });
+        if (!u) { hide(); return; }
+        gekozen = u; setUitslag(u); step = 'uren';
+      } else {
+        const list = await askHours({ n: total, total, label });
+        if (list === null) { if (apk) { step = 'apk'; continue; } hide(); return; }
+        writeHours(list);
+        break;
+      }
+    }
+    hide();
+    let h = form.querySelector('input[name=apk_uitslag]');
+    if (gekozen) { if (!h) { h = document.createElement('input'); h.type = 'hidden'; h.name = 'apk_uitslag'; form.append(h); } h.value = gekozen; }
+    passing = true;
+    try { form.requestSubmit(btn); } finally { passing = false; }
+  }, true);
+
+  /* ---------- de APK-knop bovenaan ---------- */
+  window.adonisApk = {
+    isApk,
+    uitslag,
+    async open() {
+      const chip = document.querySelector('[data-apk-chip]');
+      if (!editable()) {
+        // Vergrendeld (klaar of gefactureerd): alleen afgemeld aan/uit.
+        if (!chip || !liveId) return;
+        const on = chip.dataset.afgemeld !== '1';
+        if (!window.confirm(on ? 'De APK markeren als afgemeld bij de RDW?' : 'APK terugzetten naar nog niet afgemeld?')) return;
+        await post(on);
+        return;
+      }
+      const u = await askApk({ standalone: true });
+      hide();
+      if (u === null) return;
+      setUitslag(u);
+      if (liveId) { const want = u === 'goed'; if ((chip && chip.dataset.afgemeld === '1') !== want) await post(want); }
+    },
+  };
+  /* De APK-knop bijwerken: verschijnt zodra er een APK op staat, en laat de uitslag zien. */
+  const chip = document.querySelector('[data-apk-chip]');
+  const LABEL = { leeg: 'APK-uitslag invullen', goed: 'APK goedgekeurd · nog afmelden', afgemeld: 'APK goedgekeurd en afgemeld', af: 'APK afgekeurd' };
+  function renderChip() {
+    if (!chip) return;
+    const on = isApk() || chip.dataset.afgemeld === '1';
+    chip.hidden = !on;
+    const u = uitslag(); const af = chip.dataset.afgemeld === '1';
+    const st = u === 'af' ? 'af' : u === 'goed' ? (af ? 'afgemeld' : 'goed') : af ? 'afgemeld' : 'leeg';
+    chip.className = chip.className.replace(/\bapk-(leeg|goed|afgemeld|af)\b/g, '').trim() + ' apk-' + st;
+    const lbl = chip.querySelector('[data-apk-label]'); if (lbl) lbl.textContent = st === 'afgemeld' && !u ? 'APK afgemeld' : LABEL[st];
+  }
+  if (chip) {
+    chip.addEventListener('click', () => window.adonisApk.open());
+    form.addEventListener('change', renderChip);
+    form.addEventListener('input', (e) => { if (/werk_(omschrijving|regels)/.test(e.target.name || '')) renderChip(); });
+    document.addEventListener('adonis:apk', renderChip);
+    setInterval(renderChip, 2000); // wijzigingen van collega's (live)
+    renderChip();
+  }
+  async function post(on) {
+    try {
+      const res = await fetch(`/werkopdracht/${liveId}/apk-afgemeld`, { method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+        body: new URLSearchParams({ _csrf: csrf, aan: on ? '1' : '0' }) });
+      if (!res.ok) throw new Error();
+      const chip = document.querySelector('[data-apk-chip]');
+      if (chip) chip.dataset.afgemeld = on ? '1' : '0';
+      document.dispatchEvent(new CustomEvent('adonis:apk', { detail: { afgemeld: on } }));
+    } catch { window.alert('Dit lukte niet. Probeer het opnieuw.'); }
+  }
+})();

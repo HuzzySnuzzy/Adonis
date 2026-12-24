@@ -1,33 +1,29 @@
-<%# Knoppen voor opslaan en status, afhankelijk van status en rol. Gebruikt in de werkbalk en onderaan. %>
+<%# Knoppen voor opslaan en status, afhankelijk van status en rol. Gebruikt in de werkbalk (top) en onderaan.
+    Bovenaan: alleen de belangrijkste stap als knop, de rest onder "Meer"; onderaan alles als knop. %>
 <%
   const st = order ? order.status : 'open';
   const can = (t) => transitions.includes(t);
   const top = locals.where === 'top';
+  const main = []; const more = [];
+  const B = (cls, attrs, label, title) => `<button class="btn ${cls}" type="submit" ${attrs}${title ? ` title="${title}"` : ''}>${label}</button>`;
+  const M = (attrs, label, title) => `<button type="submit" role="menuitem" ${attrs}${title ? ` title="${title}"` : ''}>${label}</button>`;
+  if (editable) {
+    main.push(B(top ? 'btn-save' : 'btn-primary', `form="orderForm"${top ? ' id="saveBtn"' : ''}`, 'Opslaan', 'Opslaan (Ctrl+S). Wijzigingen worden ook automatisch opgeslagen.'));
+    if (['open', 'wacht'].includes(st) && can('klaar')) {
+      main.push(B(top ? 'btn-primary btn-finish' : 'btn-ok', 'form="orderForm" name="next_status" value="klaar"', top ? '✓ Klaar melden' : 'Klaar voor facturatie', 'Klaar melden: APK-uitslag en uren invullen, opslaan en naar facturatie sturen'));
+    }
+    if (order && st === 'wacht' && can('open')) main.push(B('', 'form="statusVerder"', 'Onderdelen binnen', 'Onderdelen zijn binnen: weer bij het open werk'));
+    if (order && st === 'open' && can('wacht')) (top ? more : main).push((top ? M : (a, l, t) => B('', a, l, t))('form="statusWacht"', 'Wacht op onderdelen', 'Er kan nu niet verder worden gewerkt: onderdelen besteld'));
+    if (['open', 'wacht'].includes(st) && can('gefactureerd')) (top ? more : main).push((top ? M : (a, l, t) => B('', a, l, t))('form="orderForm" name="next_status" value="gefactureerd"', 'Meteen gefactureerd afronden', 'Opslaan en meteen als gefactureerd afronden (zonder de stap via facturatie)'));
+    if (st === 'klaar' && can('gefactureerd')) main.push(B(top ? 'btn-primary' : 'btn-ok', 'form="orderForm" name="next_status" value="gefactureerd"', 'Afronden (gefactureerd)', 'Opslaan en afronden'));
+  }
+  if (order && st === 'klaar' && can('open')) (top && main.length ? more : main).push((top && main.length ? M : (a, l, t) => B('', a, l, t))('form="statusOpen"', user.can_invoice ? 'Terugsturen naar monteur' : 'Terughalen naar Open'));
+  if (order && st === 'gefactureerd' && can('klaar')) main.push(B('', 'form="statusReopen"', 'Heropenen'));
 %>
-<% if (editable) { %>
-  <button class="btn btn-primary" type="submit" form="orderForm"<%- top ? ' id="saveBtn"' : '' %>>Opslaan</button>
-  <% if (order && st === 'open' && can('wacht')) { %>
-    <button class="btn" type="submit" form="statusWacht" title="Er kan nu niet verder worden gewerkt: onderdelen besteld">Wacht op onderdelen</button>
-  <% } %>
-  <% if (order && st === 'wacht' && can('open')) { %>
-    <button class="btn" type="submit" form="statusVerder" title="Onderdelen zijn binnen: weer bij het open werk">Onderdelen binnen</button>
-  <% } %>
-  <% if (['open', 'wacht'].includes(st) && can('klaar')) { %>
-    <button class="btn" type="submit" form="orderForm" name="next_status" value="klaar"
-            title="Opslaan en doorsturen naar facturatie">Klaar voor facturatie</button>
-  <% } %>
-  <% if (['open', 'wacht'].includes(st) && can('gefactureerd')) { %>
-    <button class="btn" type="submit" form="orderForm" name="next_status" value="gefactureerd"
-            title="Opslaan en meteen als gefactureerd afronden (zonder de stap via facturatie)">Gefactureerd</button>
-  <% } %>
-  <% if (st === 'klaar' && can('gefactureerd')) { %>
-    <button class="btn" type="submit" form="orderForm" name="next_status" value="gefactureerd"
-            title="Opslaan en afronden">Afronden (gefactureerd)</button>
-  <% } %>
-<% } %>
-<% if (order && st === 'klaar' && can('open')) { %>
-  <button class="btn" type="submit" form="statusOpen"><%= user.can_invoice ? 'Terugsturen naar monteur' : 'Terughalen naar Open' %></button>
-<% } %>
-<% if (order && st === 'gefactureerd' && can('klaar')) { %>
-  <button class="btn" type="submit" form="statusReopen">Heropenen</button>
+<%- main.join('\n') %>
+<% if (more.length) { %>
+  <details class="nav-menu tb-more" data-nav-menu>
+    <summary class="btn btn-ghost" title="Meer acties" aria-label="Meer acties">Meer <span aria-hidden="true">▾</span></summary>
+    <div class="nav-pop nav-pop-right" role="menu"><%- more.join('') %></div>
+  </details>
 <% } %>

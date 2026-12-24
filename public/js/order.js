@@ -123,7 +123,7 @@
     const live = !!form.dataset.liveEdit;
     const keyNow = () => 'adonis-concept:' + new URL(form.action, location.href).pathname;
     const KEY = keyNow();
-    const SKIP = /^(_csrf|versie|zonder_factuurnr|nummer|weergave)$/; // nummer niet: dat kan intussen door een ander zijn gebruikt
+    const SKIP = /^(_csrf|versie|zonder_factuurnr|nummer|weergave|apk_uitslag)$/; // nummer niet: dat kan intussen door een ander zijn gebruikt
     const MAX_AGE = 7 * 24 * 3600 * 1000;
     const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* vol of geblokkeerd */ } };

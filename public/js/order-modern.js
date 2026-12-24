@@ -76,12 +76,13 @@
       const last = rows[rows.length - 1];
       const n = rows.length;
       row = last.cloneNode(true);
+      row.querySelectorAll('.ink-layer').forEach((l) => l.remove());
       row.querySelectorAll('input').forEach((i) => {
         i.name = i.name.replace(/\[werk_regels\]\[\d+\]/, `[werk_regels][${n}]`);
         i.value = ''; i.defaultValue = ''; i.removeAttribute('placeholder');
         if (i.classList.contains('wom-tick')) i.placeholder = ' ';
         i.setAttribute('aria-label', (i.getAttribute('aria-label') || '').replace(/\d+$/, String(n + 1)));
-        i.classList.remove('ink-red', 'autofilled', 'co-editing');
+        i.classList.remove('ink-red', 'ink-black', 'ink-mixed', 'autofilled', 'co-editing');
       });
       box.append(row); reveal(row);
     }
