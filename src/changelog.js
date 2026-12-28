@@ -5,6 +5,13 @@
  */
 module.exports = [
   {
+    version: '1.94.1', date: '2026-12-28', title: 'Geen APK gedaan',
+    items: [
+      'Klaar melden: bij de APK-uitslag kunt u nu ook "Geen APK gedaan" kiezen, bijvoorbeeld als de klant alleen nog een afspraak voor de APK gaat maken.',
+      'De werkopdracht kan dan gewoon klaar, en in de lijsten staat niet meer "APK nog afmelden". Via de knop bovenaan kunt u de keuze nog wijzigen zolang de werkopdracht open is.',
+    ],
+  },
+  {
     version: '1.94.0', date: '2026-12-28', title: 'Autokennis openbaar',
     items: [
       'Nieuw bij Systeem → Autokennis openbaar: laat iedereen Autokennis lezen, zonder in te loggen. Het staat uit tot de ADONIS-beheerder het aanzet.',

@@ -48,10 +48,10 @@
 </section>
 <% } else { %>
 <%
-  const apkOn = isApkOrder(data);
   const kk = data.achter.keuring;
-  const apkState = kk.af ? 'af' : kk.goed ? (order && order.apk_afgemeld_at ? 'afgemeld' : 'goed') : (order && order.apk_afgemeld_at ? 'afgemeld' : 'leeg');
-  const APK_LABEL = { leeg: 'APK-uitslag invullen', goed: 'APK goedgekeurd · nog afmelden', afgemeld: 'APK goedgekeurd en afgemeld', af: 'APK afgekeurd' };
+  const apkOn = isApkOrder(data) || kk.geen;
+  const apkState = kk.geen ? 'geen' : kk.af ? 'af' : kk.goed ? (order && order.apk_afgemeld_at ? 'afgemeld' : 'goed') : (order && order.apk_afgemeld_at ? 'afgemeld' : 'leeg');
+  const APK_LABEL = { leeg: 'APK-uitslag invullen', goed: 'APK goedgekeurd · nog afmelden', afgemeld: 'APK goedgekeurd en afgemeld', af: 'APK afgekeurd', geen: 'Geen APK gedaan' };
 %>
 <%
   // Telefoon (compact): bovenaan alleen kenteken, auto en Klaar melden; al het andere staat onder Meer.

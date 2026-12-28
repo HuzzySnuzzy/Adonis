@@ -159,7 +159,7 @@
       <!-- ===== Keuring ===== -->
       <%- open('wom-h-keur', 'Keuring', { sum: k.af ? 'Afgekeurd' : k.goed ? 'Goedgekeurd' : '' }) %>
         <div class="wom-chips">
-          <%- chip('d[achter][keuring][apk]', k.apk, 'APK') %><%- chip('d[achter][keuring][goed]', k.goed, 'Goedkeuring') %><%- chip('d[achter][keuring][af]', k.af, 'Afkeuring') %>
+          <%- chip('d[achter][keuring][apk]', k.apk, 'APK') %><%- chip('d[achter][keuring][goed]', k.goed, 'Goedkeuring') %><%- chip('d[achter][keuring][af]', k.af, 'Afkeuring') %><input type="checkbox" name="d[achter][keuring][geen]" <%= k.geen ? 'checked' : '' %> hidden>
           <%- chip('d[achter][keuring][roet]', k.roet, 'Roetmeting') %><%- chip('d[achter][keuring][viergas]', k.viergas, 'Viergastest') %>
         </div>
         <details class="wom-more"<%= keuringFilled && (k.motorcode || k.olie_min || k.olie_test || k.stationair || k.afregel || k.k_waarde) ? ' open' : '' %>>

@@ -431,6 +431,7 @@ table.grid.uren th { white-space: normal; line-height: 1.1; font-size: 12.5px; }
 .apk-chip-btn.apk-leeg .apk-chip-dot { animation: apkPulse 1.6s ease-in-out infinite; }
 .apk-chip-btn.apk-afgemeld { --c: #0f8a7a; }
 .apk-chip-btn.apk-af { --c: #c8302c; }
+.apk-chip-btn.apk-geen { --c: #6b7680; }
 @keyframes apkPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 55%, transparent); } 50% { box-shadow: 0 0 0 4px transparent; } }
 @media (prefers-reduced-motion: reduce) { .apk-chip-btn.apk-leeg .apk-chip-dot { animation: none; } }
 :root:is([data-theme="w98"], [data-theme="vcds"]) .apk-chip-btn { border-radius: 0; }
@@ -723,6 +724,7 @@ details.wom-fold:not([open]) { padding-bottom: 1rem; }
 .finish-opt { --c: #1e8e3e; display: flex; align-items: center; gap: .9rem; width: 100%; padding: .85rem 1rem; text-align: left; cursor: pointer;
   border: 1.5px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; transition: border-color .12s, background-color .12s, transform .08s; }
 .finish-opt.is-af { --c: #c8302c; }
+.finish-opt.is-geen { --c: #6b7680; }
 .finish-opt:hover, .finish-opt:focus-visible { border-color: var(--c); background: color-mix(in srgb, var(--c) 8%, var(--surface)); outline: none; }
 .finish-opt:active { transform: scale(.99); }
 .finish-opt.is-current { border-color: var(--c); }

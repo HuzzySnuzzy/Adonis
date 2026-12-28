@@ -1,8 +1,8 @@
 'use strict';
 /*
  * Klaar melden in stappen, als een korte vragenlijst:
- *  1. Staat er een APK op de werkopdracht? Dan eerst de uitslag: goedgekeurd (en afgemeld bij de RDW) of afgekeurd.
- *     Zonder uitslag kan hij niet klaar worden gemeld (de server controleert dat ook).
+ *  1. Staat er een APK op de werkopdracht? Dan eerst de uitslag: goedgekeurd (en afgemeld bij de RDW) afgekeurd,
+ *     of geen APK gedaan (alleen genoemd, of niet uitgevoerd). Zonder uitslag kan hij niet klaar worden gemeld (de server controleert dat ook).
  *  2. Gewerkte uren: per monteur datum, van, tot en uren. Niet verplicht (Overslaan kan), wel handig.
  * Daarna gaat het formulier gewoon door (opslaan + status), net als eerst.
  * Ook te openen via de APK-knop bovenaan (window.adonisApk.open), zonder klaar te melden.
@@ -21,19 +21,21 @@
 
   /** Staat er een APK op (zelfde regels als de server: vinkje APK/afmeldkosten/keuring, of "APK" in de werkzaamheden). */
   function isApk() {
+    if (checked('d[achter][keuring][geen]')) return false;
     if (checked('d[diversen][apk]') || checked('d[diversen][afmeldkosten]') || checked('d[achter][keuring][apk]')) return true;
     return [...form.querySelectorAll('textarea[name^="d[werk_omschrijving]"], input[name^="d[werk_regels]"][name$="[omschrijving]"]')]
       .some((el) => /\bapk\b/i.test(el.value));
   }
-  function uitslag() { return checked('d[achter][keuring][goed]') ? 'goed' : checked('d[achter][keuring][af]') ? 'af' : ''; }
+  function uitslag() { return checked('d[achter][keuring][goed]') ? 'goed' : checked('d[achter][keuring][af]') ? 'af' : checked('d[achter][keuring][geen]') ? 'geen' : ''; }
   function setBox(name, on) {
     const el = f(name); if (!el || el.checked === on) return;
     el.checked = on; el.dispatchEvent(new Event('change', { bubbles: true }));
   }
   function setUitslag(u) {
-    setBox('d[achter][keuring][apk]', true);
+    setBox('d[achter][keuring][apk]', u !== 'geen');
     setBox('d[achter][keuring][goed]', u === 'goed');
     setBox('d[achter][keuring][af]', u === 'af');
+    setBox('d[achter][keuring][geen]', u === 'geen');
     document.dispatchEvent(new CustomEvent('adonis:apk', { detail: { uitslag: u } }));
   }
 
@@ -91,21 +93,23 @@
     });
   }
 
-  /** Stap APK. Geeft 'goed', 'af', '' (nog geen uitslag; alleen vanuit de APK-knop) of null (terug). */
+  /** Stap APK. Geeft 'goed', 'af', 'geen', '' (nog geen uitslag; alleen vanuit de APK-knop) of null (terug). */
   function askApk({ n = 1, total = 1, standalone = false } = {}) {
     const cur = uitslag();
     const afgemeld = document.querySelector('[data-apk-chip]') && document.querySelector('[data-apk-chip]').dataset.afgemeld === '1';
+    const kosten = checked('d[diversen][apk]') || checked('d[diversen][afmeldkosten]');
     const opt = (v, cls, title, sub) => `<button type="button" class="finish-opt ${cls}${cur === v ? ' is-current' : ''}" data-v="${v}">
-        <span class="finish-opt-ic" aria-hidden="true">${v === 'goed' ? '✓' : '✕'}</span>
+        <span class="finish-opt-ic" aria-hidden="true">${{ goed: '✓', af: '✕', geen: '–' }[v]}</span>
         <span class="finish-opt-txt"><b>${title}</b><small>${sub}</small></span></button>`;
     return show(`
       <form method="dialog" class="finish-body">
         ${steps(n, total)}
         <h2 id="finish-title">APK-uitslag ${plate()}</h2>
-        <p class="muted">${standalone ? 'Wat is de uitslag van de APK?' : 'Deze werkopdracht heeft een APK. Vul eerst de uitslag in; zonder uitslag kan hij niet klaar worden gemeld.'}</p>
+        <p class="muted">${standalone ? 'Wat is de uitslag van de APK?' : 'Op deze werkopdracht staat een APK. Kies eerst wat ermee is gebeurd; daarna kan hij klaar worden gemeld.'}</p>
         <div class="finish-opts">
           ${opt('goed', 'is-goed', 'Goedgekeurd en afgemeld', 'De APK is goedgekeurd en bij de RDW afgemeld' + (afgemeld ? ' (staat al op afgemeld)' : ''))}
           ${opt('af', 'is-af', 'Afgekeurd', 'De auto is afgekeurd; niet afgemeld')}
+          ${opt('geen', 'is-geen', 'Geen APK gedaan', 'De APK is alleen genoemd of niet uitgevoerd' + (kosten ? '. <b>Let op: APK of afmeldkosten staat nog bij Diversen aan</b>' : ''))}
           ${standalone ? '' : AFSPRAAK()}
         </div>
         <div class="finish-foot">
@@ -281,6 +285,7 @@
       if (!editable()) {
         // Vergrendeld (klaar of gefactureerd): alleen afgemeld aan/uit.
         if (!chip || !liveId) return;
+        if (uitslag() === 'geen') { window.alert('Er is geen APK gedaan op deze werkopdracht. Klopt dat niet? Zet hem dan eerst terug naar Open.'); return; }
         const on = chip.dataset.afgemeld !== '1';
         if (!window.confirm(on ? 'De APK markeren als afgemeld bij de RDW?' : 'APK terugzetten naar nog niet afgemeld?')) return;
         await post(on);
@@ -295,19 +300,23 @@
   };
   /* De APK-knop bijwerken: verschijnt zodra er een APK op staat, en laat de uitslag zien. */
   const chip = document.querySelector('[data-apk-chip]');
-  const LABEL = { leeg: 'APK-uitslag invullen', goed: 'APK goedgekeurd · nog afmelden', afgemeld: 'APK goedgekeurd en afgemeld', af: 'APK afgekeurd' };
+  const LABEL = { leeg: 'APK-uitslag invullen', goed: 'APK goedgekeurd · nog afmelden', afgemeld: 'APK goedgekeurd en afgemeld', af: 'APK afgekeurd', geen: 'Geen APK gedaan' };
   function renderChip() {
     if (!chip) return;
-    const on = isApk() || chip.dataset.afgemeld === '1';
-    chip.hidden = !on;
-    const u = uitslag(); const af = chip.dataset.afgemeld === '1';
-    const st = u === 'af' ? 'af' : u === 'goed' ? (af ? 'afgemeld' : 'goed') : af ? 'afgemeld' : 'leeg';
-    chip.className = chip.className.replace(/\bapk-(leeg|goed|afgemeld|af)\b/g, '').trim() + ' apk-' + st;
+    const u = uitslag();
+    const on = isApk() || u === 'geen' || chip.dataset.afgemeld === '1';
+    chip.hidden = !on; const af = chip.dataset.afgemeld === '1';
+    const st = u === 'geen' ? 'geen' : u === 'af' ? 'af' : u === 'goed' ? (af ? 'afgemeld' : 'goed') : af ? 'afgemeld' : 'leeg';
+    chip.className = chip.className.replace(/\bapk-(leeg|goed|afgemeld|af|geen)\b/g, '').trim() + ' apk-' + st;
     const lbl = chip.querySelector('[data-apk-label]'); if (lbl) lbl.textContent = st === 'afgemeld' && !u ? 'APK afgemeld' : LABEL[st];
   }
   if (chip) {
     chip.addEventListener('click', () => window.adonisApk.open());
-    form.addEventListener('change', renderChip);
+    // Vinkt iemand daarna toch een APK aan, dan vervalt "Geen APK gedaan".
+    form.addEventListener('change', (e) => {
+      if (e.isTrusted && e.target.checked && /^d\[(diversen\]\[(apk|afmeldkosten)|achter\]\[keuring\]\[(apk|goed|af))\]$/.test(e.target.name || '')) setBox('d[achter][keuring][geen]', false);
+      renderChip();
+    });
     form.addEventListener('input', (e) => { if (/werk_(omschrijving|regels)/.test(e.target.name || '')) renderChip(); });
     document.addEventListener('adonis:apk', renderChip);
     setInterval(renderChip, 2000); // wijzigingen van collega's (live)

@@ -1092,12 +1092,12 @@ function factuurnrError(req, data, next) {
   return null;
 }
 const DONE_MSG = { klaar: 'naar facturatie gestuurd', gefactureerd: 'als gefactureerd afgerond' };
-/* APK-uitslag bij het klaar melden: het scherm vraagt die (goedgekeurd en afgemeld, of afgekeurd) en stuurt hem mee. */
+/* APK-uitslag bij het klaar melden: het scherm vraagt die (goedgekeurd en afgemeld, afgekeurd, of geen APK gedaan) en stuurt hem mee. */
 function applyApkUitslag(req, data) {
   const u = req.body.apk_uitslag;
-  if (u !== 'goed' && u !== 'af') return '';
+  if (!['goed', 'af', 'geen'].includes(u)) return '';
   const k = data.achter.keuring;
-  k.apk = true; k.goed = u === 'goed'; k.af = u === 'af';
+  k.geen = u === 'geen'; k.apk = !k.geen; k.goed = u === 'goed'; k.af = u === 'af';
   return u;
 }
 /* Nieuwe afspraak (gekozen bij het klaar melden): de werkopdracht blijft open. Geeft de tekst voor de melding, of ''. */
@@ -1112,7 +1112,7 @@ function apkUitslagError(data, next, fromStatus) {
   if (!['klaar', 'gefactureerd'].includes(next) || !['open', 'wacht'].includes(fromStatus)) return null;
   const k = data.achter.keuring;
   if (orders.isApkOrder(data) && !k.goed && !k.af) {
-    return 'Deze werkopdracht heeft een APK. Vul eerst de APK-uitslag in (goedgekeurd en afgemeld, of afgekeurd) voordat u hem klaar meldt.';
+    return 'Deze werkopdracht heeft een APK. Vul eerst de APK-uitslag in (goedgekeurd en afgemeld, afgekeurd, of geen APK gedaan) voordat u hem klaar meldt.';
   }
   return null;
 }
@@ -1120,7 +1120,10 @@ function afterApkUitslag(id, user, uitslag) {
   if (!uitslag) return;
   const row = db.prepare('SELECT apk_afgemeld_at FROM orders WHERE id = ?').get(id);
   if (uitslag === 'goed' && !row.apk_afgemeld_at) orders.setApkAfgemeld(id, user, true);
-  if (uitslag === 'af') { if (row.apk_afgemeld_at) orders.setApkAfgemeld(id, user, false); orders.logAction(id, user, 'APK afgekeurd'); }
+  if (uitslag === 'af' || uitslag === 'geen') {
+    if (row.apk_afgemeld_at) orders.setApkAfgemeld(id, user, false);
+    orders.logAction(id, user, uitslag === 'af' ? 'APK afgekeurd' : 'geen APK gedaan');
+  }
 }
 
 app.post('/werkopdracht', (req, res) => {

@@ -66,7 +66,7 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   **Klantnummers** (`src/customer-numbers.js`): vanzelf, doorlopend; zelfde naam + telefoon of adres = zelfde nummer. Nooit opnieuw uitgegeven.
   **Nieuwe afspraak** (`orders.setVervolg`, kolommen `vervolg_*`): blijft open, nieuwe werkopdracht op dat kenteken verwijst ernaar. `klaar_at` = de dag van klaar melden;
   `datum_gereed` is alleen planning. Onderste onderdelenregel = olietype (`orders.isOilRow`).
-  **Klaar melden** (`public/js/order-finish.js`): bij een APK eerst de uitslag (goed/af, ook afgedwongen op de server: `apkUitslagError`),
+  **Klaar melden** (`public/js/order-finish.js`): bij een APK eerst de uitslag (goed/af/geen, `achter.keuring`, ook afgedwongen op de server: `apkUitslagError`),
   daarna optioneel de gewerkte uren (`achter.uren`). Werk dat eerder begon en vandaag klaar is, staat ook op vandaag (`eerderKlaar`).
   Datumkleuren in het formulier: `public/js/order-colors.js`; in de lijsten: `dateSigns()`.
   **APK afgemeld**: knop bovenaan de werkopdracht (`orders.apk_afgemeld_at/_by`, `POST /werkopdracht/:id/apk-afgemeld`);

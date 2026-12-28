@@ -88,7 +88,7 @@ function emptyOrderData() {
       // Aantekeningen van de werkplaats / APK-advies, met keuze per regel
       advies: Array.from({ length: ADVIES_ROWS }, () => ({ check: false, tekst: '', soort: '', kosten: '', besluit: '' })),
       begroot: '',
-      keuring: { apk: false, goed: false, af: false, roet: false, viergas: false, motorcode: '', olie_min: '', olie_test: '',
+      keuring: { apk: false, goed: false, af: false, geen: false, roet: false, viergas: false, motorcode: '', olie_min: '', olie_test: '',
         stationair: '', stationair_tot: '', afregel: '', afregel_tot: '', k_waarde: '' },
       leenauto: { getankt: '', merk_type: '', kenteken: '', retour_km: '', retour_dd: '', retour_om: '', vertrek_km: '', vertrek_dd: '', vertrek_om: '', tarief: '', per: '' },
       // Oude achterkant (vóór 1.47): wordt bij openen omgezet naar de aantekeningen hierboven
@@ -205,6 +205,7 @@ function normalizeOrderData(input) {
 /** Keuzes op de achterkant: alleen bekende waarden. */
 function fixBack(data) {
   const a = data.achter;
+  if (a.keuring.goed || a.keuring.af) a.keuring.geen = false; // een uitslag gaat voor "geen APK gedaan"
   for (const r of a.advies) {
     if (!ADVIES_SOORT.includes(r.soort)) r.soort = '';
     if (!ADVIES_BESLUIT.includes(r.besluit)) r.besluit = '';
@@ -359,10 +360,12 @@ function setVervolg(orderId, user, on, { datum = '', tekst = '' } = {}) {
     .run(on ? 1 : 0, on && user ? user.name : '', on ? datum || '' : '', on ? String(tekst || '').trim().slice(0, 500) : '', orderId);
   logAction(orderId, user, on ? `nieuwe afspraak${datum ? ' op ' + datum.split('-').reverse().join('-') : ''} (blijft open)` : 'nieuwe afspraak weggehaald');
 }
-/** Hoort er een APK bij deze werkopdracht (vinkje APK/afmeldkosten/keuring, of "APK" in de werkzaamheden)? */
+/** Hoort er een APK bij deze werkopdracht (vinkje APK/afmeldkosten/keuring, of "APK" in de werkzaamheden)?
+ * Niet als iemand "Geen APK gedaan" koos (achter.keuring.geen). */
 function isApkOrder(data) {
   if (!data) return false;
   const dv = data.diversen || {}; const k = (data.achter && data.achter.keuring) || {};
+  if (k.geen) return false;
   return !!(dv.apk || dv.afmeldkosten || k.apk || /\bapk\b/i.test(data.werk_omschrijving || ''));
 }
 /** Geopend: voor de volgorde "laatst bezig" (hooguit één keer per minuut bijwerken). */

@@ -80,7 +80,7 @@
         <colgroup><col class="c-kvl2"><col><col class="c-kvl3"><col></colgroup>
         <thead><tr><th colspan="4">Keuringen – voertuiggegevens</th></tr></thead>
         <tbody>
-          <tr><td colspan="4"><div class="labelled boxes"><%- check('[keuring][apk]', k.apk, 'APK') %><%- check('[keuring][goed]', k.goed, 'Goedkeuring') %><%- check('[keuring][af]', k.af, 'Afkeuring') %></div></td></tr>
+          <tr><td colspan="4"><div class="labelled boxes"><%- check('[keuring][apk]', k.apk, 'APK') %><%- check('[keuring][goed]', k.goed, 'Goedkeuring') %><%- check('[keuring][af]', k.af, 'Afkeuring') %><input type="checkbox" name="d[achter][keuring][geen]" <%= k.geen ? 'checked' : '' %> hidden></div></td></tr>
           <% if (metingOud) { %>
           <tr><td colspan="4"><div class="labelled boxes"><%- check('[keuring][roet]', k.roet, 'Roetmeting') %><%- check('[keuring][viergas]', k.viergas, 'Viergastest') %></div></td></tr>
           <tr><td class="rowlabel">Plaats motorcode</td><td colspan="3"><%- inp('achter.keuring.motorcode', k.motorcode) %></td></tr>
