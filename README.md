@@ -19,6 +19,9 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   oplossingen die monteurs zelf opschrijven (foutcode, klachten, oorzaken, oplossing). Claude kan vloeistoffen en bekende problemen
   opzoeken met bronnen; die staan pas op de werkopdracht als iemand ze heeft goedgekeurd. Naar Claude gaan alleen merk, model,
   motor en bouwjaren, geen klantgegevens.
+  **Openbaar** (*Systeem → Autokennis openbaar*, standaard uit): `/kennis` is dan zonder inloggen te lezen. `src/public-knowledge.js`
+  geeft alleen goedgekeurde oplossingen, vloeistoffen en maten en vaker gebruikte olie door; geen schrijver, datum, klant, kenteken,
+  werkopdracht of aantal. Namen, kentekens, telefoonnummers, e-mailadressen en chassisnummers in de tekst worden "…". Geen koekjes, niet in zoekmachines.
 - **Kort menu voor monteurs.** Zij beginnen bij de werkopdrachten van vandaag (van iedereen, om werk over te nemen) en houden vier
   onderdelen in het menu; de rest staat onder "Meer". Facturatie en beheerders houden het volledige menu.
 - **Achterkant zoals het papieren formulier.** Aantekeningen/APK-advies met keuzes en begroting, uren, banden, keuringen en leenauto.

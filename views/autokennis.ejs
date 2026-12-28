@@ -2,7 +2,7 @@
 <main class="page ak-page">
   <div class="page-head">
     <div><h1><% if (gekozen) { %><a class="ak-up" href="/autokennis">Autokennis</a> <%= gekozen.naam %><% } else { %>Autokennis<% } %></h1>
-      <% if (!gekozen && !q) { %><p class="muted small">Olie, onderdelen, bekende problemen en oplossingen per auto.</p><% } %></div>
+      <% if (!gekozen && !q) { %><p class="muted small">Olie, onderdelen, bekende problemen en oplossingen per auto.<% if (kennisOpenbaar()) { %> <a href="/kennis" target="_blank" rel="noopener">Openbaar, zonder namen: bekijk wat anderen zien</a><% } %></p><% } %></div>
     <form class="search" action="/autokennis" method="get" role="search">
       <input type="search" name="q" value="<%= q %>" placeholder="Foutcode, klacht, kenteken of model…" aria-label="Zoeken in Autokennis">
       <button class="btn" type="submit">Zoeken</button>

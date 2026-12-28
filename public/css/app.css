@@ -3424,3 +3424,11 @@ html.in-window .hc { display: none !important; }
   .order-plate-sites .plate-sites { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .order-plate-sites :is(.plate-site, .plate-sites-label) { flex: 0 0 auto; white-space: nowrap; }
 }
+
+/* Autokennis voor iedereen (1.94) */
+.kp-top { background: #1b2228; color: #fff; border-bottom: 3px solid var(--accent, #f7c600); }
+.kp-top a { display: flex; align-items: center; gap: .7rem; width: min(1100px, 100% - 2rem); margin: 0 auto; padding: .7rem 0; color: inherit; text-decoration: none; }
+.kp-top img { border-radius: 7px; object-fit: contain; }
+.kp-top span { display: grid; line-height: 1.2; } .kp-top small { opacity: .8; }
+.kp .page { max-width: 1100px; }
+.kp-voet { margin: 2rem 0 1rem; max-width: 70ch; }

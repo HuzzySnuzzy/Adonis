@@ -5,6 +5,14 @@
  */
 module.exports = [
   {
+    version: '1.94.0', date: '2026-12-28', title: 'Autokennis openbaar',
+    items: [
+      'Nieuw bij Systeem → Autokennis openbaar: laat iedereen Autokennis lezen, zonder in te loggen. Het staat uit tot de ADONIS-beheerder het aanzet.',
+      'Bezoekers zien goedgekeurde oplossingen, vloeistoffen en maten, en welke motorolie u vaker gebruikt. Wie het schreef staat er niet bij.',
+      'Klanten, kentekens, werkopdrachten en aantallen auto\'s blijven binnen. Staat er toch een naam, kenteken of telefoonnummer in een oplossing, dan maakt ADONIS daar "…" van.',
+    ],
+  },
+  {
     version: '1.93.0', date: '2026-12-28', title: 'Websites boven de werkopdracht en buitenlandse kentekens',
     items: [
       'Portaal: nieuw vinkje per website, "Tonen als snelkoppeling boven de werkopdracht". De website staat dan altijd boven elke werkopdracht en op de klantpagina.',

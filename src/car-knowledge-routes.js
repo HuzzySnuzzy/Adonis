@@ -8,10 +8,12 @@ const importer = require('./import');
 const features = require('./features');
 const plates = require('./plates');
 const K = require('./car-knowledge');
+const openbaar = require('./public-knowledge');
 
 module.exports = function register(app, { flash }) {
   const s = (v) => String(v ?? '').trim();
-  const changed = (req) => events.broadcast({ type: 'data', area: 'autokennis', by: req.user.name, byId: req.user.id });
+  const changed = (req) => { openbaar.reset(); announce(req); };
+  const announce = (req) => events.broadcast({ type: 'data', area: 'autokennis', by: req.user.name, byId: req.user.id });
   const claudeOn = () => features.state().ai && importer.isConfigured();
 
   app.get('/autokennis', (req, res) => {

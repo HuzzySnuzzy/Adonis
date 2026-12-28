@@ -1,0 +1,67 @@
+<%# Autokennis voor iedereen, zonder inloggen. Krijgt alleen gegevens uit public-knowledge.js; zet hier niets anders bij. %>
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= title %> · <%= brand.name %></title>
+  <link rel="icon" href="<%= brand.logo || '/static/img/adonis-icon.svg' %>">
+  <link rel="stylesheet" href="/static/css/app.css?v=<%= assetVersion %>">
+  <link rel="stylesheet" href="/static/css/garage.css?v=<%= assetVersion %>">
+  <% if (brand.css) { %><link rel="stylesheet" href="/huisstijl.css?v=<%= brand.v %>"><% } %>
+</head>
+<body class="kp">
+<%
+  const n = (k, een, meer) => `${k} ${k === 1 ? een : meer}`;
+  const sub = (m) => [m.tips.length ? n(m.tips.length, 'oplossing', 'oplossingen') : '', m.motoren.some((x) => x.olie.length || x.specs.length) ? 'olie en maten' : ''].filter(Boolean).join(' · ');
+%>
+<header class="kp-top"><a href="/kennis"><img src="<%= brand.logo || '/static/img/adonis-icon.svg' %>" alt="" width="34" height="34"><span><b><%= brand.name %></b><small>Autokennis</small></span></a></header>
+<main class="page ak-page">
+  <div class="page-head">
+    <div><h1><% if (model) { %><a class="ak-up" href="<%= url(merk.merk) %>"><%= merk.naam %></a> <%= model.naam %><% } else if (merk) { %><a class="ak-up" href="/kennis">Autokennis</a> <%= merk.naam %><% } else if (q) { %><a class="ak-up" href="/kennis">Autokennis</a> Zoeken<% } else { %>Autokennis<% } %></h1>
+      <% if (!merk && !q) { %><p class="muted small">Bekende problemen, oplossingen en vloeistoffen per auto, uit onze werkplaats.</p><% } %></div>
+    <form class="search" action="/kennis" method="get" role="search">
+      <input type="search" name="q" value="<%= q %>" maxlength="120" placeholder="Foutcode, klacht of model…" aria-label="Zoeken in Autokennis">
+      <button class="btn" type="submit">Zoeken</button>
+    </form>
+  </div>
+
+  <% const toonTips = (tips, auto) => { %>
+  <div class="ak-tips"><% for (const t of tips) { %>
+    <details class="ak-tip"<%- tips.length === 1 ? ' open' : '' %>>
+      <summary><span class="ak-tip-title"><b><%= t.titel %></b> <% for (const c of t.foutcodes) { %><code class="ak-code"><%= c %></code> <% } %></span>
+        <span class="ak-tip-sub muted small"><%= [auto ? t.auto : '', t.motor, t.systeem, t.jaren].filter(Boolean).join(' · ') %></span></summary>
+      <div class="ak-tip-body">
+        <% for (const [kop, regels, cls] of [['Klachten', t.klachten, ''], ['Mogelijke oorzaken', t.oorzaken, ''], ['Oplossing', t.oplossing, 'ak-fix']]) { if (regels.length) { %><section class="<%= cls %>"><h4><%= kop %></h4><ul><% for (const r of regels) { %><li><%= r %></li><% } %></ul></section><% } } %>
+        <% if (t.bronnen.length) { %><p class="muted small ak-meta">Bron: <% t.bronnen.forEach((u, i) => { %><%= i ? ', ' : '' %><a href="<%= u.url %>" target="_blank" rel="noopener noreferrer nofollow"><%= u.host %></a><% }) %></p><% } %>
+      </div>
+    </details><% } %></div>
+  <% }; %>
+
+  <% if (weg) { %><p class="muted">Van deze auto staat nog niets in Autokennis. <a href="/kennis">Alle merken</a></p>
+  <% } else if (q) { %>
+    <% if (gevonden.modellen.length) { %><h2>Auto's</h2><div class="ak-grid"><% for (const m of gevonden.modellen) { %><a class="ak-type" href="<%= url(m.merk, m.model) %>"><b><%= m.merkNaam %> <%= m.naam %></b><span class="muted small"><%= sub(m) %></span></a><% } %></div><% } %>
+    <h2>Oplossingen <span class="muted small">(<%= gevonden.tips.length %>)</span></h2>
+    <% if (gevonden.tips.length) { toonTips(gevonden.tips, true); } else { %><p class="muted">Niets gevonden voor "<%= q %>".</p><% } %>
+  <% } else if (model) { %>
+    <% const mt = [...model.tips, ...merk.tips]; if (mt.length) { %><section class="card"><h2>Problemen en oplossingen <span class="muted small">(<%= mt.length %>)</span></h2><% toonTips(mt, false); %></section><% } %>
+    <% if (model.motoren.length) { %><section class="card"><h2>Vloeistoffen en maten</h2>
+      <% for (const m of model.motoren) { %><h3 class="ak-sub"><%= m.naam %></h3>
+      <div class="ak-specs"><% if (m.olie.length) { %><div class="ak-spec"><div class="ak-spec-main"><span class="ak-spec-name">Olie in onze werkplaats</span><span class="ak-spec-val"><b><%= m.olie.map((o) => o.type + (o.liter ? `, meestal ${o.liter} liter` : '')).join(' · ') %></b></span></div></div><% } %>
+        <% for (const g of m.specs) { %><div class="ak-spec"><div class="ak-spec-main"><span class="ak-spec-name"><%= g.soort %></span><span class="ak-spec-val"><b><%= g.waarde %></b><% if (g.opmerking) { %><span class="small"><%= g.opmerking %></span><% } %>
+          <% if (g.bronnen.length) { %><span class="muted small">Bron: <% g.bronnen.forEach((u, i) => { %><%= i ? ', ' : '' %><a href="<%= u.url %>" target="_blank" rel="noopener noreferrer nofollow"><%= u.host %></a><% }) %></span><% } %></span></div></div><% } %></div><% } %>
+    </section><% } %>
+  <% } else if (merk) { %>
+    <div class="ak-grid"><% for (const m of merk.modellen) { %><a class="ak-type" href="<%= url(merk.merk, m.model) %>"><b><%= m.naam %></b><span class="muted small"><%= sub(m) %></span></a><% } %></div>
+    <% if (merk.tips.length) { %><h2>Voor alle modellen</h2><% toonTips(merk.tips, false); } %>
+  <% } else { %>
+    <% if (!data.merken.length) { %><div class="empty"><p>Er staat nog niets in Autokennis. Kom later nog eens terug.</p></div><% } %>
+    <div class="ak-grid"><% for (const b of data.merken) { const k = b.modellen.length; %><a class="ak-type" href="<%= url(b.merk) %>"><b><%= b.naam %></b><span class="muted small"><%= k ? n(k, 'model', 'modellen') : n(b.tips.length, 'oplossing', 'oplossingen') %></span></a><% } %></div>
+    <% if (data.tips.length) { %><h2>Laatst toegevoegd</h2><% toonTips(data.tips.slice(0, 8), true); } %>
+  <% } %>
+  <p class="kp-voet muted small">Dit is algemene informatie uit onze werkplaats. Controleer olie, maten en werkwijze altijd bij de fabrikant; aan deze pagina kunt u geen rechten ontlenen.</p>
+</main>
+</body>
+</html>

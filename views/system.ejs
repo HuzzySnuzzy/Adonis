@@ -98,6 +98,23 @@
     </form>
   </section>
 
+  <section class="card" id="kennis-openbaar">
+    <h2>Autokennis openbaar</h2>
+    <% const kAan = kennisOpenbaar(); %>
+    <p><%= kAan ? 'Autokennis is openbaar. Iedereen met deze link kan het lezen, zonder in te loggen:' : 'Zet dit aan om iedereen Autokennis te laten lezen, zonder in te loggen.' %>
+      <% if (kAan) { %><br><a href="/kennis" target="_blank" rel="noopener"><%= serverUrl %>/kennis</a><% } %></p>
+    <ul class="small">
+      <li><b>Wel te zien:</b> goedgekeurde oplossingen, vloeistoffen en maten, en welke motorolie u vaker gebruikt.</li>
+      <li><b>Niet te zien:</b> wie het schreef, klanten, kentekens, werkopdrachten, aantallen auto's en voorstellen van Claude die nog niet zijn nagekeken.</li>
+    </ul>
+    <p class="muted small">Namen van collega's en klanten, kentekens, telefoonnummers en e-mailadressen in een oplossing worden vervangen door "…". Kijk de oplossingen zelf ook na: ADONIS herkent niet elke naam, zoals een losse voornaam of bijnaam van een klant.</p>
+    <% if (!feat.autokennis) { %><p class="muted small">Autokennis staat nu uit bij Onderdelen; dan is er ook niets openbaar.</p><% } %>
+    <form method="post" action="/systeem/kennis-openbaar"<%- kAan ? '' : ' data-confirm="Autokennis openbaar maken? Iedereen met de link kan het dan lezen."' %>>
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="openbaar" value="<%= kAan ? '' : '1' %>">
+      <button class="btn<%= kAan ? '' : ' btn-primary' %>" type="submit"><%= kAan ? 'Niet meer openbaar' : 'Openbaar maken' %></button>
+    </form>
+  </section>
+
   <section class="card ai-effort-card" id="claude">
     <h2><%- include('/partials/ai-icon') %> Claude</h2>
     <p class="muted small">Hoeveel moeite Claude doet, per plek. Gebruikers kiezen dit niet: ze bevestigen alleen dat iets naar Claude gaat.

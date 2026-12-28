@@ -427,4 +427,5 @@ function startLookup({ merk, model, motor }, user) {
 module.exports = {
   KnowledgeError, SYSTEMEN, SPECS, carOf, carForPlate, typeUrl, index, typeInfo, history, tipsFor, getTip, createTip, updateTip, approveTip, mayRemove, removeTip,
   searchTips, searchTypes, specsFor, saveSpec, summary, estimate, lookup, startLookup, busy, merkKey, fold,
+  cars, oilHistory, // voor de openbare versie (public-knowledge.js)
 };

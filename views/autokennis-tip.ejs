@@ -4,6 +4,7 @@
   <div class="page-head"><div><h1><%= t.id ? 'Oplossing aanpassen' : 'Nieuwe oplossing' %></h1>
     <p class="muted small">Kort is goed: wat was er, en wat hielp?</p></div></div>
   <% if (error) { %><p class="alert"><%= error %></p><% } %>
+  <% if (kennisOpenbaar()) { %><p class="ak-hint">Deze tekst wordt openbaar: iedereen kan hem lezen, zonder uw naam erbij. Zet er geen kentekens of namen van klanten in.</p><% } %>
   <form class="card ak-form" method="post" action="<%= t.id ? '/autokennis/oplossing/' + t.id : '/autokennis/nieuw' %>">
     <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="order_id" value="<%= v('order_id') %>">
     <label class="field ak-wide"><span>Wat is het probleem?</span><input name="titel" required maxlength="140" value="<%= v('titel') %>" placeholder="bijv. Tikt bij koude start"></label>

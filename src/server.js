@@ -133,6 +133,11 @@ app.use((req, res, next) => {
   next();
 });
 
+// Autokennis voor iedereen (als de eigenaar dat aanzet): bewust vóór de sessies, dus zonder inloggen en zonder koekje.
+const publicKnowledge = require('./public-knowledge');
+app.locals.kennisOpenbaar = publicKnowledge.isOn;
+publicKnowledge.register(app, branding);
+
 app.use(express.urlencoded({ extended: true, limit: '1mb', parameterLimit: 5000 }));
 app.use(
   session({
@@ -1793,6 +1798,12 @@ app.post('/systeem/werkopdracht', auth.requireOwner, (req, res) => {
   require('./settings').set('werkopdracht-formulier', v);
   flash(req, 'ok', `Werkopdrachten openen nu ${v === 'modern' ? 'altijd in het moderne formulier' : v === 'klassiek' ? 'altijd in het klassieke (papieren) formulier' : 'modern op de telefoon en klassiek op de pc'}.`);
   res.redirect('/systeem#werkopdracht');
+});
+app.post('/systeem/kennis-openbaar', auth.requireOwner, (req, res) => {
+  const on = req.body.openbaar === '1';
+  publicKnowledge.setOn(on);
+  flash(req, 'ok', on ? 'Autokennis is nu openbaar: iedereen met de link kan het lezen.' : 'Autokennis is niet meer openbaar.');
+  res.redirect('/systeem#kennis-openbaar');
 });
 app.post('/systeem/claude', auth.requireOwner, (req, res) => {
   require('./ai').saveEfforts(req.body || {});
