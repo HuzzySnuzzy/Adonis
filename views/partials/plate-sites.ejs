@@ -1,9 +1,10 @@
-<%# Portaal-websites die met het kenteken van deze klant zoeken. Verwacht: plateLinks, kenteken %>
+<%# Portaal-websites bij het kenteken van deze klant: met zoekadres en vaste snelkoppelingen. Verwacht: plateLinks, kenteken.
+   Bij een klik zet common.js het kenteken op het klembord. %>
 <% if (locals.plateLinks && plateLinks.length) { %>
-<nav class="plate-sites no-print" aria-label="Opzoeken op websites">
-  <span class="plate-sites-label">Opzoeken met <b><%= kenteken %></b>:</span>
+<nav class="plate-sites no-print" aria-label="Opzoeken op websites" data-kenteken="<%= kenteken || '' %>">
+  <span class="plate-sites-label"><% if (kenteken) { %>Opzoeken met <b><%= kenteken %></b>:<% } else { %>Websites:<% } %></span>
   <% for (const l of plateLinks) { %>
-  <a class="plate-site" href="<%= l.href %>" target="_blank" rel="noopener noreferrer" title="<%= l.title %> openen met kenteken <%= kenteken %>">
+  <a class="plate-site" href="<%= l.href %>" target="_blank" rel="noopener noreferrer" title="<%= l.title %> openen<%= l.zoekt ? ' met kenteken ' + kenteken : '' %>; het kenteken komt op het klembord">
     <% if (l.icon) { %><img src="/portaal/icoon/<%= l.id %>?v=<%= encodeURIComponent(l.updated_at) %>" alt="" data-portal-icon><% } else { %><span class="pt-letter pl-c<%= l.color %>"><%= l.title.charAt(0).toUpperCase() %></span><% } %>
     <span><%= l.title %></span>
   </a>

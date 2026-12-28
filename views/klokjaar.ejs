@@ -35,7 +35,7 @@
     <% } %>
   <% } else { const r = y.recht; %>
   <section class="kj-tegels" aria-label="Totalen van <%= j %>">
-    <div class="kj-tegel kj-hoofd"><span class="kj-k">Vakantie over</span><span class="kj-v<%= y.saldo < 0 ? ' kj-min' : '' %>"><%= nl(y.saldo) %> uur</span><span class="kj-s">ongeveer <%= dagen(y.saldo) %> dagen van <%= DAG_UREN %> uur</span></div>
+    <div class="kj-tegel kj-hoofd"><span class="kj-k">Vakantie over</span><span class="kj-v<%= y.saldo < 0 ? ' kj-min' : '' %>"><%= nl(y.saldo) %> uur</span><span class="kj-s">ongeveer <%= dagen(y.saldo) %> <%= dagen(y.saldo) === '1' ? 'dag' : 'dagen' %> van <%= DAG_UREN %> uur</span></div>
     <div class="kj-tegel"><span class="kj-k">Gewerkt</span><span class="kj-v"><%= nl(y.totaal.gewerkt) %> uur</span><span class="kj-s">op <%= y.totaal.dagen %> <%= y.totaal.dagen === 1 ? 'dag' : 'dagen' %><%= y.eersteDag && y.eersteDag.slice(5) > '01-07' ? ', sinds ' + F(y.eersteDag, { day: 'numeric', month: 'long' }) : '' %></span></div>
     <div class="kj-tegel"><span class="kj-k">Vrij</span><span class="kj-v"><%= nl(y.totaal.vrij + y.totaal.verlof) %> uur</span><span class="kj-s"><%= y.totaal.verlof ? 'waarvan ' + nl(y.totaal.verlof) + ' bijzonder verlof' : 'naast de vakantie' %></span></div>
     <div class="kj-tegel"><span class="kj-k">Ziek</span><span class="kj-v"><%= nl(y.totaal.ziek) %> uur</span><span class="kj-s">gaat niet van de vakantie af</span></div>
@@ -98,7 +98,7 @@
     <h2>Per maand</h2>
     <div class="table-wrap"><table class="list no-cards kj-tabel">
       <thead><tr><th>Maand</th><th class="num">Gewerkt</th><th class="num">Vakantie</th><th class="num">Vrij</th><th class="num">Ziek</th></tr></thead>
-      <tbody><% y.maanden.forEach((m, i) => { %><tr<%- Object.values(m).some(Boolean) ? '' : ' class="kj-leeg"' %>><td><%= MND[i].slice(0, 3) %><span class="kj-mnd"><%= MND[i].slice(3) %></span></td><td class="num"><%= V(m.gewerkt) %></td><td class="num"><%= V(m.vakantie) %></td><td class="num"><%= V(m.vrij + m.verlof) %></td><td class="num"><%= V(m.ziek) %></td></tr><% }) %></tbody>
+      <tbody><% y.maanden.forEach((m, i) => { %><tr<%- Object.values(m).some(Boolean) ? '' : ' class="kj-leeg"' %>><td><span class="kj-mnd"><%= MND[i] %></span><span class="kj-mnd-k"><%= i === 2 ? 'Mrt' : MND[i].slice(0, 3) %></span></td><td class="num"><%= V(m.gewerkt) %></td><td class="num"><%= V(m.vakantie) %></td><td class="num"><%= V(m.vrij + m.verlof) %></td><td class="num"><%= V(m.ziek) %></td></tr><% }) %></tbody>
       <tfoot><tr><th>Totaal</th><th class="num"><%= nl(y.totaal.gewerkt) %></th><th class="num"><%= nl(y.totaal.vakantie) %></th><th class="num"><%= nl(y.totaal.vrij + y.totaal.verlof) %></th><th class="num"><%= nl(y.totaal.ziek) %></th></tr></tfoot>
     </table></div>
     <p class="muted small">Alles in uren.</p>

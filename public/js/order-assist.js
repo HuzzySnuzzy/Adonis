@@ -168,6 +168,8 @@
     try { r = await (await fetch(`/werkopdracht/hulp?kenteken=${encodeURIComponent(v)}&id=${encodeURIComponent(orderId)}`, { credentials: 'same-origin' })).json(); } catch { return; }
     if (my !== seq) return;
     info = r;
+    const band = document.querySelector('.wom-plate-nl'); // moderne weergave: landcode op de plaat
+    if (band) { band.textContent = r.land || ''; band.parentElement.classList.toggle('is-wit', !['NL', 'L'].includes(r.land)); }
     if (fill && editable && afOn('klant') && r.found && r.customer) {
       for (const f of ['naam', 'adres', 'plaats', 'klantnr', 'tel_prive', 'tel_zaak', 'merk_type', 'chassisnummer', 'alarmcode']) setField($(f), r.customer[f]);
       setField($('apk_datum'), r.customer.apk);

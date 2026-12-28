@@ -48,7 +48,7 @@
       try {
         const res = await fetch('/bandenhotel/klant/' + encodeURIComponent(v), { credentials: 'same-origin' });
         const r = await res.json();
-        plate.classList.toggle('plate-input-de', r.country === 'D');
+        plate.classList.toggle('plate-input-de', Boolean(r.country) && r.country !== 'NL');
         if (r.formatted && !r.found) plate.value = r.formatted;
         if (r.found) {
           if (!field('klant_naam').value) field('klant_naam').value = r.naam;

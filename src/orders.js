@@ -557,7 +557,8 @@ function saveOrder({ id, nummer, data, userId, datumInvoer }) {
 function updateCustomer(customerId, fields, formatPlate = (k) => k.toUpperCase()) {
   const c = db.prepare('SELECT * FROM customers WHERE id = ?').get(customerId);
   if (!c) throw new Error('Deze klant bestaat niet.');
-  const kenteken = formatPlate(String(fields.kenteken || '').trim());
+  const land = fields.land === undefined ? c.land : require('./plates').cleanLand(fields.land);
+  const kenteken = formatPlate(String(fields.kenteken || '').trim(), land);
   const key = plateKey(kenteken);
   if (!key) throw new Error('Vul een kenteken in.');
   const clash = key !== c.plate_key && db.prepare('SELECT id FROM customers WHERE plate_key = ?').get(key);
@@ -575,11 +576,13 @@ function updateCustomer(customerId, fields, formatPlate = (k) => k.toUpperCase()
   db.exec('BEGIN');
   try {
     const sets = CUSTOMER_FIELDS.map((f) => `${f} = ?`).join(', ');
-    db.prepare(`UPDATE customers SET ${sets}, plate_key = ?, bewerkt_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`)
-      .run(...CUSTOMER_FIELDS.map((f) => vals[f]), key, customerId);
-    if (key !== c.plate_key) {
+    db.prepare(`UPDATE customers SET ${sets}, land = ?, plate_key = ?, bewerkt_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`)
+      .run(...CUSTOMER_FIELDS.map((f) => vals[f]), land, key, customerId);
+    // Geen Nederlands kenteken (meer): gegevens van een andere auto bij de RDW weghalen.
+    if (land !== c.land && !require('./plates').rdwApplicable(kenteken, land)) db.prepare('UPDATE customers SET rdw_json = NULL, rdw_at = NULL, apk_vervaldatum = NULL WHERE id = ?').run(customerId);
+    if (key !== c.plate_key || kenteken !== c.kenteken) {
       // Ander kenteken: RDW-gegevens horen bij het oude kenteken.
-      try { db.prepare('UPDATE customers SET rdw_json = NULL, rdw_at = NULL, apk_vervaldatum = NULL WHERE id = ?').run(customerId); } catch { /* kolommen ontbreken */ }
+      if (key !== c.plate_key) try { db.prepare('UPDATE customers SET rdw_json = NULL, rdw_at = NULL, apk_vervaldatum = NULL WHERE id = ?').run(customerId); } catch { /* kolommen ontbreken */ }
       for (const o of db.prepare('SELECT id, nummer, data FROM orders WHERE customer_id = ?').all(customerId)) {
         const d = parseOrderData(o.data);
         d.kenteken = kenteken;
@@ -595,7 +598,7 @@ function updateCustomer(customerId, fields, formatPlate = (k) => k.toUpperCase()
     throw err;
   }
   if (!vals.klantnr) numbers.fill({ only: customerId });
-  return { plateChanged: key !== c.plate_key, oldKenteken: c.kenteken, kenteken };
+  return { landChanged: land !== c.land, plateChanged: key !== c.plate_key, oldKenteken: c.kenteken, kenteken };
 }
 
 function deleteOrder(id) {

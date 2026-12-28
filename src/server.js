@@ -263,6 +263,9 @@ app.locals.TIRES = orders.TIRES;
 app.locals.WORK_LINES = orders.WORK_LINES;
 app.locals.fmtMm = inv.fmtMm;
 app.locals.plateInfo = plates.plateInfo;
+app.locals.landNaam = plates.landNaam;
+app.locals.LANDEN = plates.LANDEN;
+app.locals.PLATE_FLAGS = plates.FLAGS;
 app.locals.PLATE_STARS = plates.STARS_SVG;
 app.locals.treadClass = inv.treadClass;
 app.locals.seasonClass = inv.seasonClass;
@@ -581,14 +584,15 @@ app.get('/klant/nieuw', (req, res) => {
 app.post('/klant/nieuw', (req, res) => {
   const v = req.body.c || {};
   const fail = (msg, clashId = null) => res.status(400).render('customer-new', { title: 'Nieuwe klant', error: msg, clashId, v });
-  const kenteken = plates.formatPlate(String(v.kenteken || '').trim());
+  const land = plates.cleanLand(v.land);
+  const kenteken = plates.formatPlate(String(v.kenteken || '').trim(), land);
   const key = plateKey(kenteken);
   if (!key) return fail('Vul een kenteken in.');
   const clash = db.prepare('SELECT id, plate_key, kenteken FROM customers WHERE plate_key = ?').get(key);
   if (clash) return fail(`Er bestaat al een klant met kenteken ${clash.kenteken}.`, clash.id);
   db.prepare('INSERT INTO customers (plate_key, kenteken) VALUES (?, ?)').run(key, kenteken);
   const c = db.prepare('SELECT id FROM customers WHERE plate_key = ?').get(key);
-  try { orders.updateCustomer(c.id, { ...v, kenteken }, plates.formatPlate); } catch (err) { db.prepare('DELETE FROM customers WHERE id = ?').run(c.id); return fail(err.message); }
+  try { orders.updateCustomer(c.id, { ...v, land, kenteken }, plates.formatPlate); } catch (err) { db.prepare('DELETE FROM customers WHERE id = ?').run(c.id); return fail(err.message); }
   if (plates.rdwApplicable(kenteken)) rdw.refreshInBackground(kenteken);
   events.broadcast({ type: 'data', area: 'klanten', id: c.id, by: req.user.name, byId: req.user.id, cat: 'klanten',
     msg: `Nieuwe klant: ${kenteken}${v.naam ? ' (' + String(v.naam).trim() + ')' : ''}`, href: `/klant/${c.id}` });
@@ -670,7 +674,7 @@ app.get('/klant/:id', wrap(async (req, res) => {
   res.render('customer', {
     title: [customer.kenteken, customer.naam].filter(Boolean).join(' · '), customer, q, searchParts: sq ? sq.parts : [], orders: rows.map(withSummary), rdwData,
     bulletinData: bulletins.forCustomer(customer.id), aiConfigured: importer.isConfigured(),
-    plateLinks: require('./portal').plateLinks(customer.kenteken),
+    plateLinks: require('./portal').plateLinks(customer.kenteken), landKeuzes: plates.keuzes(customer.kenteken),
     kennis: features.state().autokennis ? require('./car-knowledge').summary(customer) : null,
     modelApk: require('./model-bulletins').get(customer), tyres: inv.tyresForPlate(customer.plate_key), fotos: require('./photos').firstPhotos('tyre'),
     ...carPhoto(req, customer, rdwData),
@@ -721,7 +725,7 @@ app.post('/klant/:id/bewerken', wrap(async (req, res) => {
     const r = orders.updateCustomer(customer.id, req.body.c || {}, plates.formatPlate);
     events.broadcast({ type: 'data', area: 'klanten', id: customer.id, by: req.user.name, byId: req.user.id,
       cat: 'klanten', msg: r.plateChanged ? `Kenteken gewijzigd: ${r.oldKenteken} → ${r.kenteken}` : `Klantgegevens gewijzigd: ${customer.kenteken}${customer.naam ? ' (' + customer.naam + ')' : ''}`, href: `/klant/${customer.id}` });
-    if (r.plateChanged) rdw.refreshInBackground(r.kenteken);
+    if (r.plateChanged || r.landChanged) rdw.refreshInBackground(r.kenteken);
     flash(req, 'ok', r.plateChanged
       ? `Klantgegevens opgeslagen. Het kenteken is gewijzigd van ${r.oldKenteken} naar ${r.kenteken}, ook op de werkopdrachten en in het bandenhotel.`
       : 'Klantgegevens opgeslagen.');
@@ -737,6 +741,18 @@ app.post('/klant/:id/bewerken', wrap(async (req, res) => {
     });
   }
 }));
+
+// Land van het kenteken kiezen (keuzescherm op de klantpagina); leeg = zelf herkennen.
+app.post('/klant/:id/land', (req, res) => {
+  const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(req.params.id);
+  if (!customer) return res.redirect('/');
+  const r = orders.updateCustomer(customer.id, { ...customer, land: plates.cleanLand(req.body.land) }, plates.formatPlate);
+  rdw.refreshInBackground(r.kenteken);
+  events.broadcast({ type: 'data', area: 'klanten', id: customer.id, by: req.user.name, byId: req.user.id });
+  const land = plates.landNaam(plates.plateInfo(r.kenteken).country);
+  flash(req, 'ok', land ? `Kenteken ${r.kenteken} staat nu als kenteken uit ${land}.` : `ADONIS herkent het land van ${r.kenteken} niet.`);
+  res.redirect(`/klant/${customer.id}`);
+});
 
 // Vastleggen welke banden er nu op de auto staan (klantpagina, bandenhotel).
 app.post('/klant/:id/op-auto', (req, res) => {
@@ -1006,14 +1022,16 @@ function renderOrder(res, { order, data, nummer, error, status, draft, datumInvo
     kennis: draft || !features.state().autokennis ? null : kennisFor(order, data),
     autofillFlags: autofill.flags(),
     // Portaal-websites die met het kenteken zoeken (bijv. onderdelen of olie opzoeken tijdens het werk).
-    plateLinks: data && data.kenteken ? require('./portal').plateLinks(data.kenteken) : [],
+    // Vaste snelkoppelingen staan er ook als er nog geen kenteken is.
+    plateLinks: features.state().portaal ? require('./portal').plateLinks(data ? data.kenteken : '') : [],
   });
 }
 
 /* Hulp bij het invullen (JSON): wat weten we al van dit kenteken, en suggesties tijdens het typen. */
 app.get('/werkopdracht/hulp', (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json(assist.vehicle(String(req.query.kenteken || ''), { exceptOrderId: Number(req.query.id) || null, tyres: res.locals.feat.bandenhotel }));
+  const kt = String(req.query.kenteken || '');
+  res.json({ ...assist.vehicle(kt, { exceptOrderId: Number(req.query.id) || null, tyres: res.locals.feat.bandenhotel }), land: plates.plateInfo(kt).country });
 });
 app.get('/werkopdracht/suggesties', (req, res) => {
   res.set('Cache-Control', 'no-store');

@@ -3386,6 +3386,41 @@ html.in-window .hc { display: none !important; }
 .kj-feest summary { cursor: pointer; color: var(--link); } .kj-feest ul { margin: .5rem 0; padding-left: 1.1rem; }
 .kj-breed { grid-column: 1 / -1; }
 .kj-tabel .num { font-variant-numeric: tabular-nums; } .kj-leeg td { color: var(--muted); } .kj-tabel tfoot th { border-top: 2px solid var(--border); background: none; }
+.kj-mnd-k { display: none; }
 @media (max-width: 900px) { .kj-twee { grid-template-columns: 1fr; gap: 0; } .kj-tegels { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 760px) { .kj-tegel { padding: .7rem .85rem; } .kj-v { font-size: 1.3rem; } .klok-page table.kj-tabel :is(th, td) { padding: .45rem .3rem; font-size: .88rem; } .kj-mnd { display: none; } }
+@media (max-width: 760px) { .kj-tegel { padding: .7rem .85rem; } .kj-v { font-size: 1.3rem; } .klok-page table.kj-tabel :is(th, td) { padding: .45rem .3rem; font-size: .88rem; } .kj-mnd { display: none; } .kj-mnd-k { display: inline; } }
 .klok-page .head-buttons { align-items: center; } .klok-page .ord-views { margin: 0; }
+
+/* Kentekenplaten van andere landen en het keuzescherm (1.93) */
+.plate-land { --plate-bg: #fbfbf8; }
+.plaat-rij { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; }
+.plate-c-l, .plate-c-uk { --plate-bg: #f7c600; }
+.plate-c-b { --plate-ink: #9b1c2e; box-shadow: inset 0 0 0 .045em #9b1c2e, 0 1px 1px rgba(0,0,0,.25); }
+.plate-c-dk { box-shadow: inset 0 0 0 .055em #c60c30, 0 1px 1px rgba(0,0,0,.25); }
+.plate-c-a .plate-txt { background: linear-gradient(#d0021b 0 0) 0 .1em / 100% .06em no-repeat, linear-gradient(#d0021b 0 0) 0 calc(100% - .1em) / 100% .06em no-repeat; }
+.plate-c-tr .plate-eu { justify-content: flex-end; }
+.plate-c-is { --plate-ink: #1a3f8f; }
+.plate-c-fl { --plate-bg: #161616; --plate-ink: #f4f4f4; }
+.plate-land .plate-txt { font-size: .72em; }
+.plate-land.plate-long .plate-txt { font-size: .64em; }
+.plate-land.plate-xl .plate-txt, .plate-xl .plate-txt { font-size: .54em; }
+.plate-eu .plate-vlag { width: .38em; height: auto; margin-top: .06em; display: block; }
+.plate-eu-3 b { font-size: .21em; }
+.plate-eu-r { flex-basis: .34em; border-radius: 0 .1em .1em 0; margin: .045em .045em .045em 0; }
+.plate-wapen { flex: 0 0 .62em; display: flex; align-items: center; justify-content: flex-end; }
+.plate-wapen .plate-vlag { width: .5em; height: .56em; }
+.land-dialog { width: min(860px, calc(100vw - 24px)); }
+.land-dialog h2 { font-size: 1rem; margin: .9rem 0 .5rem; }
+.land-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .5rem; }
+.land-keuze { display: grid; justify-items: center; gap: .35rem; padding: .65rem .4rem .5rem; font: inherit; font-size: .92rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.land-keuze:hover { background: var(--hover); border-color: var(--primary); }
+.land-keuze:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.land-keuze.is-aan { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); font-weight: 700; }
+.land-keuze .plate { user-select: none; }
+.land-dialog .swap-actions { position: sticky; bottom: 0; background: var(--surface); padding: .7rem 0; }
+.portal-boven > span > .small { display: block; }
+@media (max-width: 760px) {
+  .land-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+  .order-plate-sites .plate-sites { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .order-plate-sites :is(.plate-site, .plate-sites-label) { flex: 0 0 auto; white-space: nowrap; }
+}

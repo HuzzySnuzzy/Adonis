@@ -71,6 +71,11 @@ for (const col of ['apk_gebeld', 'apk_gebeld_voor']) {
   if (!db.prepare('PRAGMA table_info(customers)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE customers ADD COLUMN ${col} TEXT`);
 }
 
+// Land van het kenteken, gekozen op de klantpagina ('' = zelf herkennen).
+if (!db.prepare('PRAGMA table_info(customers)').all().some((c) => c.name === 'land')) {
+  db.exec("ALTER TABLE customers ADD COLUMN land TEXT NOT NULL DEFAULT ''");
+}
+
 function plateKey(kenteken) {
   return String(kenteken || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 }

@@ -47,7 +47,7 @@
       <div class="wom-car-grid">
         <div class="wom-plate-row">
           <label class="wom-plate"><span class="wom-lbl">Kenteken</span>
-            <span class="wom-plate-box"><span class="wom-plate-nl" aria-hidden="true">NL</span><%- inp('kenteken', d.kenteken, 'class="ink upper wom-plate-in" autocapitalize="characters" placeholder="nog invullen" data-rdw-plate') %></span></label>
+            <% const wl = d.kenteken ? plateInfo(d.kenteken).country : 'NL'; %><span class="wom-plate-box<%= wl === 'NL' || wl === 'L' ? '' : ' is-wit' %>"><span class="wom-plate-nl" aria-hidden="true"><%= wl %></span><%- inp('kenteken', d.kenteken, 'class="ink upper wom-plate-in" autocapitalize="characters" placeholder="nog invullen" data-rdw-plate') %></span></label>
           <button type="button" class="btn wom-rdw no-print" id="rdwBtn" title="Voertuiggegevens bij de RDW opzoeken">RDW</button>
         </div>
         <div class="wom-cols wom-cols-3">

@@ -39,6 +39,10 @@ db.exec(`
 if (!db.prepare('PRAGMA table_info(portal_links)').all().some((c) => c.name === 'search_url')) {
   db.exec("ALTER TABLE portal_links ADD COLUMN search_url TEXT NOT NULL DEFAULT ''");
 }
+// Altijd als snelkoppeling boven de werkopdracht en op de klantpagina, ook zonder zoekadres.
+if (!db.prepare('PRAGMA table_info(portal_links)').all().some((c) => c.name === 'pinned')) {
+  db.exec('ALTER TABLE portal_links ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0');
+}
 const plates = require('./plates');
 
 class PortalError extends Error {}
@@ -367,15 +371,17 @@ function setSearchUrl(id, input) {
   db.prepare("UPDATE portal_links SET search_url = ?, updated_at = datetime('now') WHERE id = ?").run(tpl, id);
   return tpl;
 }
-/** Websites waarop met een kenteken kan worden gezocht, ingevuld voor dit kenteken. */
+function setPinned(id, on) {
+  db.prepare("UPDATE portal_links SET pinned = ?, updated_at = datetime('now') WHERE id = ?").run(on ? 1 : 0, id);
+}
+/** Websites bij een kenteken: met een zoekadres (ingevuld voor dit kenteken) en de vaste snelkoppelingen. */
 function plateLinks(kenteken) {
-  if (!kenteken) return [];
-  return db.prepare("SELECT l.*, f.name AS folder FROM portal_links l JOIN portal_folders f ON f.id = l.folder_id WHERE l.search_url <> '' ORDER BY f.sort, l.sort, l.id").all()
-    .map((l) => ({ id: l.id, title: l.title || hostTitle(l.url), icon: l.icon_status === 'ok' ? l.id : null, updated_at: l.updated_at, color: colorIndex(l.url), href: fillPlate(l.search_url, kenteken) }));
+  return db.prepare("SELECT l.*, f.name AS folder FROM portal_links l JOIN portal_folders f ON f.id = l.folder_id WHERE (l.search_url <> '' AND ? <> '') OR l.pinned = 1 ORDER BY f.sort, l.sort, l.id").all(String(kenteken || ''))
+    .map((l) => ({ id: l.id, title: l.title || hostTitle(l.url), icon: l.icon_status === 'ok' ? l.id : null, updated_at: l.updated_at, color: colorIndex(l.url), zoekt: Boolean(l.search_url && kenteken), href: l.search_url && kenteken ? fillPlate(l.search_url, kenteken) : l.url }));
 }
 
 module.exports = {
-  plateTemplate, fillPlate, setSearchUrl, plateLinks,
+  plateTemplate, fillPlate, setSearchUrl, setPinned, plateLinks,
   PortalError, ICON_DIR, normalizeUrl, hostTitle, colorIndex, listAll, getLink, getFolder,
   addFolder, findOrAddFolder, renameFolder, deleteFolder, moveFolder,
   addLink, updateLink, deleteLink, reorder, fetchMeta, enqueue, iconPath, repairMissing, imageType,

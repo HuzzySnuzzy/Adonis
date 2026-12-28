@@ -551,6 +551,7 @@ details.wom-fold:not([open]) { padding-bottom: 1rem; }
 .wom-plate { display: flex; flex-direction: column; gap: .28rem; }
 .wom-plate-box { display: flex; align-items: stretch; height: 48px; border: 2px solid #1c1c1c; border-radius: 7px; overflow: hidden; background: #f6c200; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
 .wom-plate-nl { display: flex; align-items: flex-end; justify-content: center; width: 26px; padding-bottom: 5px; background: #1d4fbf; color: #fff; font: 700 .62rem/1 system-ui, sans-serif; }
+.wom-plate-box.is-wit { background: #fbfbf8; }
 .wom .ink.wom-plate-in { width: 12.5rem; height: 100%; border: 0; border-radius: 0; background: transparent; color: #111; -webkit-text-fill-color: #111;
   font: 800 1.45rem/1 ui-monospace, "Kenteken", "DejaVu Sans Mono", monospace; letter-spacing: .06em; text-align: center; box-shadow: none; }
 .wom .ink.wom-plate-in:placeholder-shown { background: rgba(217, 48, 37, .16); }

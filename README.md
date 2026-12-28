@@ -188,7 +188,9 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   werkopdrachten en het bandenhotel.
 - **Kentekenplaten** zien eruit als echte platen en zijn altijd even groot: Nederlands (geel, streepjes volgens de
   sidecode, bijv. `SB846S` → `SB-846-S`) en **Duits** (wit, `KLE JB 789` met keurmerken). Bij een Duits kenteken wordt
-  de RDW niet geraadpleegd.
+  de RDW niet geraadpleegd. **Andere landen** (alle EU-landen, Zwitserland, Liechtenstein, Noorwegen, IJsland, Verenigd
+  Koninkrijk, Oekraïne, Turkije) kiest men op de klantpagina onder de plaat (`customers.land`, `src/plates.js`); de plaat
+  ziet er dan overal zo uit en de RDW wordt overgeslagen.
 - **Excel importeren met Claude als meekijker** (alleen beheerders): zet bestaande lijsten (.xlsx of .csv) over naar
   het bandenhotel, de overige opslag of de voorraad. Zie [Excel-import](#excel-import).
 - **Eenvoudig in gebruik.** Voor wie niet zo handig is met computers: de beheerder zet bij *Gebruikers* (of iemand zelf bij
@@ -232,6 +234,8 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   uit Chrome/Edge/Firefox: de mappen komen mee. *Bewerken*: mappen maken, hernoemen, verplaatsen en verwijderen,
   tegels verslepen (ook naar een andere map), naam/adres wijzigen. Zoekvak + Enter opent de eerste website die past.
   In de ADONIS-app openen websites in de gewone browser.
+- **Snelkoppeling boven de werkopdracht:** vinkje per website in het Portaal (`portal_links.pinned`): de website staat dan
+  altijd boven de werkopdracht en op de klantpagina. Een klik zet het kenteken (zonder streepjes) op het klembord.
 - **Opzoeken met het kenteken:** een website in het Portaal kan een *zoekadres* krijgen: plak het adres van een
   zoekresultaat (bijv. `https://smeermiddelen.totalenergies.nl/product-advice/select?licensePlate=19slvl`) en ADONIS
   herkent het kenteken erin (ook de schrijfwijze: klein/hoofdletters, met/zonder streepjes) en maakt er een sjabloon van

@@ -610,6 +610,41 @@ document.addEventListener('click', async (e) => {
   addEventListener('blur', () => { alone = false; });
   addEventListener('keyup', (e) => { if (e.code === 'ControlLeft' && alone && Date.now() - at < 800) { alone = false; window.top.postMessage({ adonisStart: true }, location.origin); } }, true);
 })();
+// Website bij een kenteken openen ("Opzoeken met …"): het kenteken komt op het klembord, zonder streepjes.
+(function () {
+  function copy(text) {
+    // Eerst de oude manier: die werkt ook zonder https en is klaar voordat het nieuwe tabblad de aandacht krijgt.
+    const had = document.activeElement;
+    const t = document.createElement('textarea');
+    t.value = text; t.className = 'sr-only'; t.setAttribute('readonly', '');
+    document.body.append(t); t.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { /* hieronder */ }
+    t.remove();
+    if (had && had !== document.body && had.focus) had.focus({ preventScroll: true });
+    if (ok) return Promise.resolve();
+    return navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('geen klembord'));
+  }
+  const onClick = (e) => {
+    if (e.type === 'auxclick' && e.button !== 1) return;
+    const a = e.target.closest && e.target.closest('.plate-site');
+    if (!a) return;
+    const veld = document.querySelector('#orderForm [name="d[kenteken]"]'); // net getypt telt ook
+    const kt = String((veld && veld.value) || a.closest('.plate-sites').dataset.kenteken || '').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, '');
+    if (!kt) return;
+    copy(kt).then(() => { if (window.adonisToast) window.adonisToast(`Kenteken ${kt} staat op het klembord.${matchMedia('(pointer: coarse)').matches ? '' : ' Plakken met Ctrl+V.'}`); }, () => {});
+  };
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('auxclick', onClick, true);
+})();
+// Venster openen en sluiten: <button data-dialog-open="id"> en <button data-dialog-close>.
+document.addEventListener('click', (e) => {
+  const open = e.target.closest && e.target.closest('[data-dialog-open]');
+  if (open) { const d = document.getElementById(open.dataset.dialogOpen); if (d) d.showModal(); return; }
+  const dlg = e.target.closest && e.target.closest('dialog');
+  if (dlg && e.target.closest('[data-dialog-close]')) dlg.close();
+  else if (dlg && e.target === dlg && dlg.classList.contains('land-dialog')) dlg.close(); // klik naast het venster
+});
 // In de ADONIS-app: links naar andere websites (Portaal, "Opzoeken met …", rdw.nl, bronnen…) openen zoals de gebruiker
 // heeft gekozen (Instellingen → Links): in ADONIS zelf (bureaubladmodus: als venster op het bureaublad, anders een eigen
 // ADONIS-venster) of in de gewone browser. Shift+klik of klikken met het scrollwiel doet het andersom.

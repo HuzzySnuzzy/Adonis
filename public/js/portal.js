@@ -69,6 +69,7 @@
     field('url').value = tile.dataset.url;
     field('folder').value = tile.dataset.folder;
     field('zoek').value = tile.dataset.zoek || '';
+    field('bovenaan').checked = tile.dataset.bovenaan === '1';
     field('icoon').checked = false;
     dlg.showModal();
     field('title').focus();

@@ -1,0 +1,22 @@
+<%# Keuzescherm: van welk land is dit kenteken? Verwacht: customer, landKeuzes %>
+<dialog class="swap-dialog land-dialog" id="landDialog" aria-labelledby="landTitel">
+  <form method="post" action="/klant/<%= customer.id %>/land" class="swap-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h1 id="landTitel">Uit welk land komt dit kenteken?</h1>
+    <p class="muted">Kies de plaat die bij de auto past. ADONIS toont hem daarna overal zo.</p>
+    <% for (const [kop, lijst] of [['Europese Unie', landKeuzes.filter((l) => l.eu)], ['Buiten de EU', landKeuzes.filter((l) => !l.eu)]]) { %>
+    <h2><%= kop %></h2>
+    <div class="land-grid">
+      <% for (const l of lijst) { const aan = plateInfo(customer.kenteken).country === l.code; %>
+      <button type="submit" name="land" value="<%= l.code %>" class="land-keuze<%= aan ? ' is-aan' : '' %>"<%- aan ? ' aria-current="true"' : '' %>>
+        <%- include('/partials/plate', { kenteken: customer.kenteken, plaatLand: l.code }) %><span><%= l.naam %></span></button>
+      <% } %>
+    </div>
+    <% } %>
+    <div class="swap-actions">
+      <button class="btn" type="submit" name="land" value="" title="Nederlandse en Duitse kentekens herkent ADONIS zelf">Zelf laten herkennen</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" data-dialog-close>Annuleren</button>
+    </div>
+  </form>
+</dialog>

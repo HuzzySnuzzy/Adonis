@@ -5,6 +5,16 @@
  */
 module.exports = [
   {
+    version: '1.93.0', date: '2026-12-28', title: 'Websites boven de werkopdracht en buitenlandse kentekens',
+    items: [
+      'Portaal: nieuw vinkje per website, "Tonen als snelkoppeling boven de werkopdracht". De website staat dan altijd boven elke werkopdracht en op de klantpagina.',
+      'Klikt u op zo\'n snelkoppeling, dan staat het kenteken meteen op het klembord: plakken met Ctrl+V. Dat werkt ook bij de websites onder "Opzoeken met".',
+      'Buitenlands kenteken: klik op de klantpagina onder de plaat op "Land kiezen" en kies de juiste plaat. Alle EU-landen staan erbij, en ook onder andere Zwitserland, Noorwegen en het Verenigd Koninkrijk.',
+      'De gekozen plaat ziet u daarna overal: in de lijsten, op de werkopdracht en in het bandenhotel. Bij buitenlandse kentekens zoekt ADONIS niet meer bij de RDW.',
+      'Jaaroverzicht van de uren: "1 dag" in plaats van "1 dagen", en maart heet op de telefoon nu "Mrt".',
+    ],
+  },
+  {
     version: '1.92.0', date: '2026-12-24', title: 'Uren per jaar en vrije dagen',
     items: [
       'Kloktijden: elke dag gaat er 1 uur pauze af, als iemand langer dan 5,5 uur aanwezig was. Wie voor de pauze uitklokt en weer inklokt, krijgt geen dubbele aftrek.',
