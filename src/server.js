@@ -1239,6 +1239,13 @@ app.get('/werkopdracht/:id', (req, res) => {
   if (!req.get('X-Live-Refresh')) orders.touchOpened(order.id);
   renderOrder(res, { order, data: orders.parseOrderData(order.data), nummer: order.nummer });
 });
+/* APK-punten voor de klant: afdrukken, PDF of delen (WhatsApp). */
+app.get('/werkopdracht/:id/punten', (req, res) => {
+  const order = loadOrder(req.params.id);
+  if (!order) return res.status(404).render('error', { title: 'Niet gevonden', message: 'Deze werkopdracht bestaat niet.' });
+  const P = require('./order-points').build(order, db.prepare('SELECT * FROM customers WHERE id = ?').get(order.customer_id));
+  res.render('order-points', { title: [P.titel, P.kenteken || P.nummer].join(' '), order, P });
+});
 app.post('/werkopdracht/:id/apk-afgemeld', (req, res) => {
   const order = loadOrder(req.params.id);
   if (!order) return res.redirect('/werkopdrachten');

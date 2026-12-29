@@ -81,7 +81,7 @@
       <% } %>
     </div>
     <span class="totals muted small" id="totals" title="Som van aantal × prijs p.eenh. van onderdelen, vloeistoffen en diversen"></span>
-    <div class="tb-actions"><%- include('/partials/order-actions', { where: 'top', compact, menuExtra: compact || otherView ? include('/partials/order-menu-extra', { compact, otherView }) : '' }) %></div>
+    <div class="tb-actions"><%- include('/partials/order-actions', { where: 'top', compact, menuExtra: order || compact || otherView ? include('/partials/order-menu-extra', { compact, otherView }) : '' }) %></div>
   </div>
   <div class="tb-sub">
     <div class="tb-status">

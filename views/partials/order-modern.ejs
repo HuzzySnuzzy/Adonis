@@ -116,7 +116,7 @@
 
     <!-- ===== Bevindingen en advies ===== -->
     <section class="wom-card" aria-labelledby="wom-h-adv">
-      <div class="wom-card-head"><h2 id="wom-h-adv">Bevindingen en advies</h2><span class="muted small">Wat de monteur tegenkwam</span></div>
+      <div class="wom-card-head"><h2 id="wom-h-adv">Bevindingen en advies</h2><% if (locals.order) { %><a class="btn btn-small no-print" href="/werkopdracht/<%= order.id %>/punten" data-punten-link title="Punten netjes voor de klant: WhatsApp, afbeelding, afdrukken of PDF">Delen</a><% } else { %><span class="muted small">Wat de monteur tegenkwam</span><% } %></div>
       <div class="wom-adv" data-advies data-wom-rows>
         <table class="wom-table wom-adv-table"><tbody>
         <% a.advies.forEach((r, i) => { const pre = `d[achter][advies][${i}]`; %>

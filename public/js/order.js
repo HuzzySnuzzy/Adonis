@@ -333,6 +333,14 @@
     }
   });
 
+  // APK-punten delen: eerst opslaan wat net is getypt, dan pas de pagina openen.
+  document.querySelectorAll('[data-punten-link]').forEach((a) => a.addEventListener('click', async (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button || !window.adonisLiveSaveNow) return;
+    e.preventDefault();
+    window.adonisLiveSaveNow();
+    for (let i = 0; i < 60 && window.adonisLiveDirty && window.adonisLiveDirty(); i++) await new Promise((r) => setTimeout(r, 100));
+    window.adonisLeaving = true; location.assign(a.href);
+  }));
   const printBtn = document.getElementById('printBtn');
   // In de ADONIS-app: eigen afdrukvoorbeeld (A4 liggend, met grijze vakken); anders het afdrukscherm van de browser.
   const doPrint = () => { fitAll(); return window.adonisApp && window.adonisApp.print ? window.adonisApp.print() : window.print(); };

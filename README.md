@@ -69,6 +69,7 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   **Klaar melden** (`public/js/order-finish.js`): bij een APK eerst de uitslag (goed/af/geen, `achter.keuring`, ook afgedwongen op de server: `apkUitslagError`),
   daarna optioneel de gewerkte uren (`achter.uren`). Werk dat eerder begon en vandaag klaar is, staat ook op vandaag (`eerderKlaar`).
   Datumkleuren in het formulier: `public/js/order-colors.js`; in de lijsten: `dateSigns()`.
+  **APK-punten delen** (`/werkopdracht/:id/punten`, `src/order-points.js`): regels van APK-advies voor de klant: afdrukken/PDF, WhatsApp (wa.me) of afbeelding.
   **APK afgemeld**: knop bovenaan de werkopdracht (`orders.apk_afgemeld_at/_by`, `POST /werkopdracht/:id/apk-afgemeld`);
   lijsten tonen "APK afgemeld" of "APK nog afmelden" (`orders.isApkOrder`) en een zacht kleurverloop per status (`tr.st-<status>`).
   Beweging (`public/js/motion.js`): live gewijzigde rijen lichten geel op, rijen die van status wisselen schuiven (FLIP) en hun

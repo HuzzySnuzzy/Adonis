@@ -5,6 +5,14 @@
  */
 module.exports = [
   {
+    version: '1.95.0', date: '2026-12-29', title: 'APK-punten delen of printen',
+    items: [
+      'Nieuw bij Aantekeningen / APK-advies de knop "Delen" (ook onder Meer). De punten staan netjes op een rij voor de klant, met kenteken, uitslag en prijzen.',
+      'WhatsApp opent met het mobiele nummer van de klant en de tekst al ingevuld. U kunt de punten ook als afbeelding delen, afdrukken of als PDF opslaan.',
+      'U kiest zelf welke punten erop staan en of de prijzen mee gaan. Regels die op een interne notitie lijken ("klant bellen"), staan standaard uit.',
+    ],
+  },
+  {
     version: '1.94.1', date: '2026-12-28', title: 'Geen APK gedaan',
     items: [
       'Klaar melden: bij de APK-uitslag kunt u nu ook "Geen APK gedaan" kiezen, bijvoorbeeld als de klant alleen nog een afspraak voor de APK gaat maken.',

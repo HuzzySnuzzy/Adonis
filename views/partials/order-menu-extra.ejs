@@ -1,5 +1,6 @@
 <%# Onderste deel van "Meer" op de werkopdracht: andere weergave (wordt onthouden) en op de telefoon ook afdrukken en sjablonen. %>
 <div class="tb-menu-sec">
+<% if (order) { %><a role="menuitem" href="/werkopdracht/<%= order.id %>/punten" data-punten-link>APK-punten delen of printen</a><% } %>
 <% if (compact) { %><button type="button" id="printBtn" role="menuitem">Afdrukken</button><% } %>
 <% if (otherView) { %><a role="menuitem" href="/werkopdracht/<%= order.id %>/formulier/<%= otherView[0] %>"><%= otherView[1] %></a><% } %>
 </div>

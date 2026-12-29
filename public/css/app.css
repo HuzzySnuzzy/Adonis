@@ -3432,3 +3432,29 @@ html.in-window .hc { display: none !important; }
 .kp-top span { display: grid; line-height: 1.2; } .kp-top small { opacity: .8; }
 .kp .page { max-width: 1100px; }
 .kp-voet { margin: 2rem 0 1rem; max-width: 70ch; }
+
+/* APK-punten delen of printen (1.95) */
+.pt-doc { max-width: 820px; }
+.pt-acties { padding: .9rem 1rem; } .pt-acties p { margin: .6rem 0 .3rem; }
+.pt-knoppen { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pt-blad { margin-top: 1rem; padding: 1.3rem 1.4rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.pt-zaak { display: flex; align-items: center; gap: .8rem; } .pt-zaak img { object-fit: contain; border-radius: 6px; }
+.pt-uitslag { margin: 0 0 1rem; padding: .55rem .9rem; border-radius: 8px; font-weight: 700; }
+.pt-uitslag.is-goed { background: var(--ok-bg); color: var(--ok-text); } .pt-uitslag.is-af { background: var(--err-bg); color: var(--err-text); }
+.pt-groep { --c: var(--muted); margin-bottom: 1.1rem; break-inside: avoid-page; }
+.pt-noodzaak { --c: #c8302c; } .pt-geen { --c: #0a7ea4; } .pt-garantie { --c: #1e8e3e; }
+.pt-groep h2 { margin: 0 0 .3rem; font-size: 1.1rem; color: color-mix(in srgb, var(--c) 80%, var(--text)); }
+.pt-groep ul { list-style: none; margin: 0; padding: 0; }
+.pt-punt { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: .5rem 0 .5rem .8rem; border-left: 3px solid var(--c); border-bottom: 1px solid var(--border); break-inside: avoid; }
+.pt-punt label { display: flex; align-items: flex-start; gap: .6rem; flex: 1; min-width: 0; cursor: pointer; } .pt-punt input { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; margin-top: .15rem; }
+.pt-tekst { overflow-wrap: anywhere; color: var(--text); font-size: 1rem; } .pt-prijs { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pt-punt.is-uit { opacity: .5; }
+.pt-totaal { margin: 0 0 1rem; text-align: right; font-size: 1.15rem; font-weight: 700; }
+.pt-voet { margin: 0; } .pt-voet.geen-prijzen .pt-voet-prijs { display: none; }
+.pt-link { margin-left: auto; margin-right: .8rem; }
+@media (max-width: 760px) { .pt-blad { padding: 1rem; } .pt-knoppen .btn { flex: 1 1 100%; justify-content: center; min-height: 46px; } }
+@media print {
+  .pt-blad { margin: 0; padding: 0; border: 0; background: none; }
+  .pt-punt.is-uit, .pt-groep.is-leeg { display: none; }
+  .pt-uitslag, .pt-punt, .pt-blad .plate, .pt-blad .plate * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

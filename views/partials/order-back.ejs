@@ -17,7 +17,7 @@
 %>
 <section class="sheet back back2" aria-label="Achterkant werkopdracht">
   <div class="panel panel-left">
-    <div class="back-head"><span class="wo-title small-title">Aantekeningen van de werkplaats / APK-advies</span><span class="red-nr mirror-nr"><%= fmtNr(nummer) %></span></div>
+    <div class="back-head"><span class="wo-title small-title">Aantekeningen van de werkplaats / APK-advies</span><% if (locals.order) { %><a class="btn btn-small no-print pt-link" href="/werkopdracht/<%= order.id %>/punten" data-punten-link title="Punten netjes voor de klant: WhatsApp, afbeelding, afdrukken of PDF">Delen</a><% } %><span class="red-nr mirror-nr"><%= fmtNr(nummer) %></span></div>
     <table class="grid advies" data-advies>
       <colgroup><col class="c-chk"><col><col class="c-opt"><col class="c-opt"><col class="c-opt"><col class="c-kost"></colgroup>
       <thead><tr>
