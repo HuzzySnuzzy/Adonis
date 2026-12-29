@@ -5,6 +5,12 @@
  */
 module.exports = [
   {
+    version: '1.95.1', date: '2026-12-29', title: 'Rondjes weer leeg te maken',
+    items: [
+      'Opgelost: garantie, noodzaak, geen noodzaak en Ja / Nee op de werkopdracht waren niet meer leeg te maken. Tik nog een keer op het gekozen rondje en het is weer leeg.',
+    ],
+  },
+  {
     version: '1.95.0', date: '2026-12-29', title: 'APK-punten delen of printen',
     items: [
       'Nieuw bij Aantekeningen / APK-advies de knop "Delen" (ook onder Meer). De punten staan netjes op een rij voor de klant, met kenteken, uitslag en prijzen.',

@@ -114,17 +114,6 @@
   // Iets ingevuld in een verborgen regel (sjabloon, collega, terugzetten): tonen.
   const showFilled = () => wom.querySelectorAll('tr[hidden], .wom-work-row[hidden]').forEach((r) => { if (filled(r)) reveal(r); });
 
-  /* ---------- keuzes: nog eens klikken haalt de keuze weg ---------- */
-  wom.querySelectorAll('.wom-seg input').forEach((r) => {
-    let was = false;
-    r.addEventListener('pointerdown', () => { was = r.checked; });
-    r.closest('label').addEventListener('click', (e) => {
-      if (!was || r.disabled) return;
-      e.preventDefault(); r.checked = false; was = false;
-      r.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-  });
-
   const all = () => { sums(); progress(); };
   form.addEventListener('input', (e) => { if (e.target.closest('[data-wom]')) { all(); if (e.adonisRemote) showFilled(); } });
   form.addEventListener('change', () => { all(); showFilled(); });

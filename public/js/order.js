@@ -28,13 +28,22 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
   fitAll();
 
-  /* ---------- Ja/Nee: nogmaals klikken maakt keuze ongedaan ---------- */
-  document.querySelectorAll('.janee input, .cellbox input[type=radio]').forEach((r) => {
-    let was = false;
-    r.addEventListener('pointerdown', () => { was = r.checked; });
-    r.closest('label').addEventListener('click', (e) => {
-      if (was) { e.preventDefault(); r.checked = false; was = false; markDirty(); }
-    });
+  /* ---------- keuzerondjes (Ja/Nee, garantie/noodzaak): nogmaals klikken maakt de keuze ongedaan ---------- */
+  function wis(r) {
+    r.checked = false;
+    r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); // automatisch opslaan, begroting
+  }
+  const RONDJES = '.janee label, .cellbox, .wom-seg-opt';
+  form.addEventListener('click', (e) => {
+    // Het rondje zelf is onzichtbaar: de tik komt op het label, en dan staat de oude keuze er nog.
+    const label = e.target.closest(RONDJES); const r = label && label.querySelector('input[type=radio]');
+    if (!r || e.target === r || !r.checked || r.matches(':disabled')) return;
+    e.preventDefault(); wis(r);
+  });
+  form.addEventListener('keydown', (e) => {
+    const r = e.target;
+    if (![' ', 'Delete', 'Backspace'].includes(e.key) || !r.matches('input[type=radio]') || !r.checked || !r.closest(RONDJES)) return;
+    e.preventDefault(); wis(r);
   });
 
   /* ---------- ordernummer ook links/achterkant tonen ---------- */
