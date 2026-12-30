@@ -5,13 +5,14 @@
   const km = (n) => Number(n).toLocaleString('nl-NL');
   const plain = customer.kenteken;
 %>
-<main class="page print-doc">
+<main class="page print-doc" data-kenteken="<%= kentekenNet %>">
   <div class="print-doc-bar no-print">
     <a class="btn btn-ghost" href="/klant/<%= customer.id %>">‹ Terug naar de klant</a>
     <label class="check-inline"><input type="checkbox" data-hist-parts <%= metOnderdelen ? 'checked' : '' %>> Met onderdelen</label>
-    <button class="btn btn-primary" type="button" data-print>Afdrukken / PDF</button>
+    <button class="btn" type="button" data-print>Afdrukken</button>
+    <button class="btn btn-primary" type="button" data-pdf="historie" data-pdf-knop>PDF downloaden</button>
   </div>
-  <p class="print-doc-help muted small no-print">Kies bij Afdrukken voor <b>Opslaan als PDF</b> om de historie te mailen of mee te geven. Prijzen staan er niet op.</p>
+  <p class="print-doc-help muted small no-print">Met de PDF kunt u de historie mailen of meegeven. Prijzen staan er niet op.</p>
 
   <header class="print-doc-head">
     <div>
@@ -48,5 +49,7 @@
   </table>
   <% } %>
 </main>
-<script src="/static/js/print-doc.js"></script>
+<script src="/static/js/common.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/pdf.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/print-doc.js?v=<%= assetVersion %>"></script>
 <%- include('/partials/foot') %>

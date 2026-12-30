@@ -2952,7 +2952,7 @@ table.list tr:has(> td > .row-lines) { position: relative; }
 /* ---------- dagblad en historie van de auto (afdrukken / PDF) ---------- */
 .day-sort .day-print { margin-left: .6rem; color: var(--link, var(--primary)); }
 .print-doc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .6rem; }
-.print-doc-bar .btn-primary { margin-left: auto; }
+.print-doc-bar > .btn-ghost:first-child { margin-right: auto; }
 .print-doc-bar .check-inline { display: inline-flex; align-items: center; gap: .35rem; }
 .print-doc-help { margin: 0 0 1rem; }
 .print-doc-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; border-bottom: 2px solid var(--text); padding-bottom: .6rem; margin-bottom: .8rem; }

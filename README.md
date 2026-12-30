@@ -70,7 +70,7 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   **Klaar melden** (`public/js/order-finish.js`): bij een APK eerst de uitslag (goed/af/geen, `achter.keuring`, ook afgedwongen op de server: `apkUitslagError`),
   daarna optioneel de gewerkte uren (`achter.uren`). Werk dat eerder begon en vandaag klaar is, staat ook op vandaag (`eerderKlaar`).
   Datumkleuren in het formulier: `public/js/order-colors.js`; in de lijsten: `dateSigns()`.
-  **APK-punten delen** (`/werkopdracht/:id/punten`, `src/order-points.js`): regels van APK-advies voor de klant: afdrukken/PDF, WhatsApp (wa.me) of afbeelding.
+  **APK-punten delen** (`/werkopdracht/:id/punten`, `src/order-points.js`): regels van APK-advies voor de klant: afdrukken, PDF, WhatsApp (wa.me) of afbeelding.
   **APK afgemeld**: knop bovenaan de werkopdracht (`orders.apk_afgemeld_at/_by`, `POST /werkopdracht/:id/apk-afgemeld`);
   lijsten tonen "APK afgemeld" of "APK nog afmelden" (`orders.isApkOrder`) en een zacht kleurverloop per status (`tr.st-<status>`).
   Beweging (`public/js/motion.js`): live gewijzigde rijen lichten geel op, rijen die van status wisselen schuiven (FLIP) en hun
@@ -176,6 +176,9 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   inclusief `apk-handboek.rdw.nl`) zoekt de keuringseis op en geeft oordeel, uitleg, citaat van de eis, voorwaarden en bron.
   Kenteken verplicht: de technische RDW-gegevens (o.a. datum eerste toelating, Europese categorie, brandstof) gaan mee.
   Alleen bronnen die echt zijn gevonden/geopend worden getoond. Vragen en antwoorden worden bewaard (teruglezen is gratis).
+- **PDF downloaden** (`public/js/pdf.js`, `public/js/order-pdf.js`): werkopdracht, APK-punten, historie en dagblad als PDF, gemaakt in
+  de browser zelf (A4, standaardletters, geen bibliotheek). Op telefoon en tablet via het deelscherm. De PDF van de werkopdracht
+  leest het formulier zoals het nu op het scherm staat en laat lege vakken weg.
 - **RDW-teksten** (knop *RDW-tekst* bij Aantekeningen / APK-advies, `/apk-teksten`, `src/apk-teksten.js`): bevindingen in de
   bewoording van de keuringseisen. Elke opgezochte tekst wordt bewaard (`apk_teksten`, sleutels in `apk_tekst_sleutels`) per
   voertuigsoort. De plek op de auto wordt eruit gehaald (`{plaats}`), dus "remleiding ra roest" en "Remleiding LV: roest" zijn

@@ -631,7 +631,7 @@ app.get('/klant/:id/historie', (req, res) => {
   }).filter((r) => r.werk.length || r.onderdelen.length || r.km || r.apk);
   let rdwInfo = null;
   try { rdwInfo = customer.rdw_json ? JSON.parse(customer.rdw_json) : null; } catch { /* geen RDW */ }
-  res.render('car-history', {
+  res.render('car-history', { kentekenNet: plates.formatPlate(customer.kenteken || ''),
     title: [customer.kenteken, 'Historie'].join(' · '), customer, rows, metOnderdelen,
     car: carOf({ customer_id: customer.id }, { merk_type: customer.merk_type }),
     bouwjaar: rdwInfo && /^\d{4}/.test(rdwInfo.eersteToelating || '') ? rdwInfo.eersteToelating.slice(0, 4) : '',

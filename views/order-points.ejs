@@ -17,7 +17,8 @@
     <div class="pt-knoppen">
       <a class="btn btn-primary" data-pt-wa target="_blank" rel="noopener" href="https://wa.me/">WhatsApp<%= P.tel ? ' naar de klant' : '' %></a>
       <button class="btn" type="button" data-pt-beeld>Afbeelding opslaan</button>
-      <button class="btn" type="button" data-print>Afdrukken / PDF</button>
+      <button class="btn" type="button" data-pt-pdf data-pdf-knop>PDF downloaden</button>
+      <button class="btn" type="button" data-print>Afdrukken</button>
       <button class="btn btn-ghost" type="button" data-pt-kopie>Tekst kopiëren</button>
       <% if (kanWijzigen && feat.ai) { %><a class="btn btn-ghost" href="/werkopdracht/<%= order.id %>?rdwtekst=1">RDW-tekst gebruiken</a><% } %>
     </div>
@@ -45,5 +46,7 @@
   </article>
   <% } %>
 </main>
+<script src="/static/js/common.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/pdf.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/order-points.js?v=<%= assetVersion %>"></script>
 <%- include('/partials/foot') %>

@@ -381,7 +381,12 @@
   if (printBtn && new URLSearchParams(location.search).get('afdrukken') === 'modern') {
     const back = new URL(location.href); back.searchParams.delete('afdrukken'); back.searchParams.set('weergave', 'modern');
     const go = () => { window.adonisLeaving = true; location.replace(back); };
-    setTimeout(() => {
+    // Telefoon/tablet: het afdrukscherm meldt zich daar te vroeg af, dus niet vanzelf teruggaan. De gebruiker drukt af en gaat zelf terug.
+    if (window.matchMedia('(pointer: coarse)').matches && !window.adonisApp) {
+      const bar = document.createElement('div'); bar.className = 'draft-banner no-print'; bar.innerHTML = '<span>Dit is het papieren formulier. Lukt afdrukken niet? Kies dan <b>PDF</b> hierboven.</span><button type="button" class="btn btn-primary">Afdrukken</button><button type="button" class="btn">Terug naar het formulier</button>';
+      const [druk, terug] = bar.querySelectorAll('button'); druk.addEventListener('click', doPrint); terug.addEventListener('click', go);
+      (toolbar || form).after(bar);
+    } else setTimeout(() => {
       if (window.adonisApp && window.adonisApp.print) Promise.resolve(doPrint()).finally(go);
       else { window.addEventListener('afterprint', () => setTimeout(go, 50), { once: true }); doPrint(); }
     }, 350);

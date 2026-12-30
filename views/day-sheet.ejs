@@ -7,6 +7,7 @@
 <main class="page wide print-doc">
   <div class="print-doc-bar no-print">
     <a class="btn btn-ghost" href="/werkopdrachten?<%= dag === today ? 'weergave=dag' : 'dag=' + dag %>">‹ Terug naar de dag</a>
+    <button class="btn btn-ghost" type="button" data-pdf="dagblad" data-pdf-knop>PDF downloaden</button>
     <button class="btn btn-primary" type="button" data-print>Afdrukken</button>
   </div>
   <header class="print-doc-head">
@@ -39,4 +40,6 @@
   </table>
   <% } %>
 </main>
+<script src="/static/js/common.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/pdf.js?v=<%= assetVersion %>"></script>
 <%- include('/partials/foot') %>

@@ -78,6 +78,14 @@
     if (kanDelen) { try { await navigator.share({ files: [klaar] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(klaar); a.download = naam; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
   });
+  /* ---------- PDF: dezelfde lijst, gewone tekst op A4 ---------- */
+  $('[data-pt-pdf]').addEventListener('click', () => {
+    const k = kies(); const d = new window.adonisPdf.Doc({ titel: `${P.titel} ${P.kenteken || P.nummer}`, mono: true, voet: P.zaak });
+    d.tekst(P.zaak, { size: 10 }).tekst(P.titel, { size: 17, vet: true, na: 4 }).lijn().velden(P.info, { kolommen: 1, naamBreed: 120, size: 10 });
+    d.y += 4; d.lijn().tekst(kop(k.n), { vet: true, size: 10.5, na: 4 });
+    if (k.n) d.tabel([{ t: 'Nr', w: 7 }, { t: 'Omschrijving', w: 73 }, { t: k.met ? 'Prijs' : '', w: 20, rechts: true }], [...k.punten.map((p, i) => [String(i + 1).padStart(2, '0'), [{ t: p.tekst, vet: true }, { t: p.status, grijs: .35, size: 9 }], p.prijs]), ...(k.totaal ? [['', [{ t: 'Samen', vet: true }], [{ t: k.totaal, vet: true }]]] : [])], { size: 10 });
+    d.y += 4; d.tekst([k.met ? PRIJS : '', VOET].filter(Boolean).join(' '), { size: 8, grijs: .35 }); window.adonisPdf.geef(d);
+  });
   const melding = (t) => { if (window.adonisToast) window.adonisToast(t); };
   $('[data-pt-kopie]').addEventListener('click', async () => {
     const t = tekst(kies(), '');

@@ -105,7 +105,7 @@
     <% } %>
     <% } %>
     <% if (layout !== 'modern') { %><a class="btn btn-ghost btn-small" href="#achterkant">Achterkant</a><% } %>
-    <% if (!compact) { %><button class="btn btn-ghost btn-small" type="button" id="printBtn">Afdrukken</button><% } %>
+    <% if (!compact) { %><button class="btn btn-ghost btn-small" type="button" id="printBtn">Afdrukken</button><button class="btn btn-ghost btn-small" type="button" data-order-pdf data-zaak="<%= (locals.brand || {}).name || 'ADONIS' %>" title="Werkopdracht als PDF downloaden">PDF</button><% } %>
     </div>
   </div>
 </div>
@@ -433,6 +433,8 @@
 <script src="/static/js/common.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/ai.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/order.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/pdf.js?v=<%= assetVersion %>"></script>
+<script src="/static/js/order-pdf.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/order-live.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/rdw.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/order-assist.js?v=<%= assetVersion %>"></script>

@@ -4,6 +4,12 @@
  * Bij elke nieuwe versie hier bovenaan een regel toevoegen (in gewone taal, voor de gebruikers).
  */
 module.exports = [
+  { version: '1.98.0', date: '2026-12-30', title: 'Afdrukken hersteld en PDF downloaden', items: [
+    'De knop Afdrukken deed niets bij de APK-punten, de historie van de auto en het dagblad. Dat is opgelost.',
+    'Nieuw: PDF downloaden bij de APK-punten, de historie, het dagblad en de werkopdracht zelf. Op de telefoon kunt u de PDF meteen delen, bewaren of afdrukken.',
+    'Op de PDF van de werkopdracht staat alleen wat is ingevuld, ook als het nog niet is opgeslagen.',
+    'Afdrukken vanaf de telefoon: het papieren formulier blijft nu staan tot u zelf teruggaat.',
+  ] },
   { version: '1.97.0', date: '2026-12-30', title: 'APK-punten in RDW-tekst', items: [
     'Nieuwe knop RDW-tekst bij Aantekeningen / APK-advies: zet korte punten zoals "remleiding ra roest" in de bewoording van de keuringseisen van de RDW, met het oordeel en een link naar de bron. U kiest zelf wat u overneemt.',
     'ADONIS onthoudt elke tekst. Komt hetzelfde punt terug, ook bij een andere auto of aan de andere kant, dan gaat er niets naar Claude.',
