@@ -14,10 +14,12 @@ const vehicle = require('./vehicle-analysis');
 const rdw = require('./rdw');
 const listAi = require('./list-ai');
 const apkVraag = require('./apk-vraag');
+const apkTeksten = require('./apk-teksten');
 const tyrePhotos = require('./tyre-photos');
 const chat = require('./chat');
 
 module.exports = function register(app, { flash, wrap }) {
+  require('./apk-teksten-routes')(app, { flash });
   const wantsJson = (req) => (req.get('accept') || '').includes('application/json');
 
   /* ================= kostenschatting vooraf ================= */
@@ -75,6 +77,10 @@ module.exports = function register(app, { flash, wrap }) {
     } else if (taak === 'apkvraag') {
       levels = apkVraag.estimate();
       detail = 'Claude zoekt het antwoord op in de keuringseisen van de RDW (het online APK-handboek) en geeft het oordeel, de uitleg, de eis zelf en de bron.';
+    } else if (taak === 'apktekst') {
+      const n = Math.min(Math.max(parseInt(req.query.n, 10) || 1, 1), apkTeksten.MAX);
+      levels = apkTeksten.estimate(n);
+      detail = `Claude zoekt ${n} nieuw${n === 1 ? ' punt' : 'e punten'} op in de keuringseisen van de RDW en geeft de juiste bewoording. Alleen de tekst van de punten en de voertuigsoort gaan mee. ADONIS bewaart het resultaat voor de volgende keer.`;
     } else if (taak === 'voertuig') {
       const k = vehicle.keyFor({ kenteken: req.query.kenteken, omschrijving: req.query.omschrijving });
       if (!k) return res.status(400).json({ error: 'Vul een kenteken of een omschrijving van de auto in.' });

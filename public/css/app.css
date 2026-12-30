@@ -3458,3 +3458,19 @@ html.in-window .hc { display: none !important; }
   .pt-punt.is-uit { display: none; }
   .pt-blad { font-size: 11pt; } .pt-blad, .pt-blad * { color: #000 !important; }
 }
+
+/* ---------- RDW-tekst: punten in de bewoording van de keuringseisen ---------- */
+.rt-knop { margin-left: auto; } .rt-knop + .pt-link { margin-left: .5rem; } .wom-card-head .rt-knop + .btn { margin-left: 0; }
+.rt-dialog { width: min(720px, calc(100vw - 24px)); }
+.rt-punt { display: flex; gap: .7rem; padding: .65rem 0; border-top: 1px solid var(--border); color: var(--text); font-size: .95rem; overflow-wrap: anywhere; }
+label.rt-punt { cursor: pointer; } .rt-punt > input { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; margin-top: .15rem; }
+.rt-punt > span { display: grid; gap: .15rem; min-width: 0; } .rt-punt.is-stil { flex-direction: column; gap: .1rem; }
+label.rt-punt .rt-oud { color: var(--muted); font-size: .85rem; } .rt-tekst { font-size: 1rem; }
+.rt-oordeel.is-afkeur { color: #c62828; } .rt-oordeel.is-advies { color: #a86400; } .rt-oordeel.is-goedkeur { color: #2e7d32; }
+:root[data-theme="dark"] .rt-oordeel.is-afkeur { color: #ff8a80; } :root[data-theme="dark"] .rt-oordeel.is-advies { color: #ffb74d; } :root[data-theme="dark"] .rt-oordeel.is-goedkeur { color: #81c784; }
+.rt-nieuw { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .6rem; padding: .7rem .8rem; border-radius: 8px; background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.rt-nieuw[hidden], .rt-nieuw .btn[hidden] { display: none; } .rt-nieuw p { margin: 0; flex: 1 1 16rem; } .rt-alle { margin-right: auto; }
+.rt-dialog .swap-actions { position: sticky; bottom: 0; flex-wrap: wrap; background: var(--surface); padding: .7rem 0 .2rem; margin-top: .4rem; }
+.rt-regel { padding: .8rem 1rem; margin-bottom: .7rem; overflow-wrap: anywhere; } .rt-regel p { margin: .2rem 0; }
+.rt-velden, .rt-velden form { display: flex; flex-wrap: wrap; gap: .5rem; } .rt-velden form:first-child { flex: 1 1 30rem; min-width: 0; } .rt-velden input[name=tekst] { flex: 1 1 20rem; min-width: 0; }
+.rt-velden select { padding: .45rem .5rem; font: inherit; color: var(--text); background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; }

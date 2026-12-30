@@ -72,6 +72,7 @@ const TASKS = [
   { key: 'apk-model', label: 'APK-aandachtspunten per automodel', help: 'Zwakke plekken en afkeurpunten van een model opzoeken.', def: 'normaal' },
   { key: 'autokennis', label: 'Autokennis: type opzoeken', help: 'Olie, vloeistoffen en bekende problemen van een automodel opzoeken, met bronnen.', def: 'normaal' },
   { key: 'apkvraag', label: 'APK-vraag', help: 'Opzoeken in de keuringseisen van de RDW.', def: 'normaal' },
+  { key: 'apktekst', label: 'RDW-tekst voor APK-punten', help: 'Punten op de werkopdracht in de bewoording van de keuringseisen. Bekende punten komen uit ADONIS.', def: 'normaal' },
   { key: 'voertuig', label: 'AI-analyse van een auto', help: 'Alles over een auto opzoeken op internet.', def: 'normaal' },
   { key: 'chat', label: 'Hulp rechtsonder', help: 'Vragen over motoren en techniek, en iets opzoeken.', def: 'laag' },
 ];

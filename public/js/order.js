@@ -15,13 +15,25 @@
   }
   // De vier kolommen van de werkzaamheden groeien samen (per blad: de voorkant en elk vervolgblad).
   const fitGroup = (box) => { const ts = Array.from(box.querySelectorAll('textarea')); if (ts.length) fit(ts, parseInt(ts[0].getAttribute('rows'), 10)); };
+  // Lange punten in het smalle vak van de achterkant: letters kleiner tot de hele zin leesbaar is (ook op papier).
+  const PUNT = '.advies .ink[name$="[tekst]"]'; const PAPIER = 480; // breedte van het vak op papier
+  const fitPunt = (el) => {
+    if (window.matchMedia('print').matches) return;
+    el.style.removeProperty('--punt'); el.style.removeProperty('--punt-print'); if (!el.clientWidth || el.scrollWidth <= el.clientWidth) return;
+    const maat = parseFloat(getComputedStyle(el).fontSize);
+    const zet = (naam, breed) => { if (el.scrollWidth > breed) el.style.setProperty(naam, Math.max(9.5, Math.floor(maat * (breed / el.scrollWidth) * 9.6) / 10) + 'px'); };
+    zet('--punt-print', PAPIER);
+    zet('--punt', el.clientWidth);
+  };
   const fitAll = () => {
+    form.querySelectorAll(PUNT).forEach(fitPunt);
     form.querySelectorAll('[data-sync]').forEach(fitGroup);
     form.querySelectorAll('.block-lines textarea').forEach((t) => fit([t], parseInt(t.getAttribute('rows'), 10)));
   };
   form.addEventListener('input', (e) => {
     const group = e.target.closest && e.target.closest('[data-sync]');
     if (group) fitGroup(group);
+    else if (e.target.matches(PUNT)) fitPunt(e.target);
     else if (e.target.matches('.block-lines textarea')) fit([e.target], parseInt(e.target.getAttribute('rows'), 10));
   });
   window.addEventListener('resize', fitAll);

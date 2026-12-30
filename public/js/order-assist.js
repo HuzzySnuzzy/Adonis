@@ -284,6 +284,7 @@
     if (/^d(\[paginas\]\[\d+\])?\[onderdelen\]\[\d+\]\[(nr|omschrijving)\]$/.test(el.name)) return 'onderdeel';
     if (/^d(\[paginas\]\[\d+\])?\[werk_omschrijving\]$/.test(el.name)) return 'werk';
     if (/^d(\[paginas\]\[\d+\])?\[werk_regels\]\[\d+\]\[omschrijving\]$/.test(el.name)) return 'werk';
+    if (/^d\[achter\]\[advies\]\[\d+\]\[tekst\]$/.test(el.name)) return 'advies'; // bewaarde RDW-teksten
     if (el.name === 'd[naam]') return 'klant';
     if (el.name === 'd[monteur]' || /^d\[achter\]\[uren\]\[\d+\]\[naam\]$/.test(el.name)) return 'monteur';
     if (el.name === 'd[achter][band_maat]') return 'bandmaat';

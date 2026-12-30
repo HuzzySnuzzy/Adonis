@@ -124,12 +124,11 @@ function parseLastJson(text) {
   return JSON.parse(text.slice(a, b + 1));
 }
 
-async function ask(vraag, soort, effortKey, voertuig = {}) {
-  const lvl = ai.level(effortKey);
+/** Claude laten zoeken en lezen op rdw.nl (ook gebruikt door apk-teksten.js). Geeft de tekst, wat er echt is gevonden en het verbruik. */
+async function zoekBijRdw({ system, content: vraag, effort, searches, fetches, weigering }) {
   const client = importer.getClient();
   const usage = { model: ai.MODEL, input: 0, output: 0, extraUsd: 0 };
-  const facts = Object.keys(voertuig).length ? `Voertuig (gegevens van de RDW):\n${Object.entries(voertuig).map(([k, v]) => `- ${k}: ${v}`).join('\n')}\n` : '';
-  const user = { role: 'user', content: `${facts}Voertuigsoort voor het APK-handboek: ${SOORTEN[soort] || SOORTEN.personenauto}\nVraag van de monteur: ${vraag}` };
+  const user = { role: 'user', content: vraag };
   let messages = [user];
   let response;
   const content = [];
@@ -141,11 +140,11 @@ async function ask(vraag, soort, effortKey, voertuig = {}) {
         max_tokens: 16000,
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
-        system: SYSTEM,
-        output_config: { effort: ai.LEVELS[lvl].effort },
+        system,
+        output_config: { effort: ai.LEVELS[effort].effort },
         tools: [
-          { type: 'web_search_20260209', name: 'web_search', max_uses: Math.max(1, SEARCHES[lvl] - searched), allowed_domains: DOMAINS },
-          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: Math.max(1, FETCHES[lvl] - fetched), allowed_domains: DOMAINS },
+          { type: 'web_search_20260209', name: 'web_search', max_uses: Math.max(1, searches - searched), allowed_domains: DOMAINS },
+          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: Math.max(1, fetches - fetched), allowed_domains: DOMAINS },
         ],
         messages,
       });
@@ -163,7 +162,7 @@ async function ask(vraag, soort, effortKey, voertuig = {}) {
     messages = [user, { role: 'assistant', content: [...content] }];
   }
   const billed = (msg) => Object.assign(new ApkVraagError(msg), { usage });
-  if (response.stop_reason === 'refusal') throw billed('Claude kon deze vraag niet beantwoorden.');
+  if (response.stop_reason === 'refusal') throw billed(weigering);
   if (response.stop_reason === 'max_tokens') throw billed('Het antwoord van Claude werd afgebroken. Probeer het opnieuw.');
 
   // Wat Claude echt gevonden en geopend heeft (alleen rdw.nl): daarmee controleren we de bronnen in het antwoord.
@@ -180,7 +179,15 @@ async function ask(vraag, soort, effortKey, voertuig = {}) {
       for (const c of block.citations) if (c && c.url && isRdw(c.url)) seen.set(c.url, c.title || c.url);
     }
   }
-  const text = content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+  return { usage, seen, text: content.filter((b) => b.type === 'text').map((b) => b.text).join('') };
+}
+
+async function ask(vraag, soort, effortKey, voertuig = {}) {
+  const lvl = ai.level(effortKey);
+  const facts = Object.keys(voertuig).length ? `Voertuig (gegevens van de RDW):\n${Object.entries(voertuig).map(([k, v]) => `- ${k}: ${v}`).join('\n')}\n` : '';
+  const { usage, seen, text } = await zoekBijRdw({ system: SYSTEM, content: `${facts}Voertuigsoort voor het APK-handboek: ${SOORTEN[soort] || SOORTEN.personenauto}\nVraag van de monteur: ${vraag}`,
+    effort: lvl, searches: SEARCHES[lvl], fetches: FETCHES[lvl], weigering: 'Claude kon deze vraag niet beantwoorden.' });
+  const billed = (msg) => Object.assign(new ApkVraagError(msg), { usage });
   let p;
   try { p = parseLastJson(text); } catch { throw billed('Het antwoord van Claude kon niet worden gelezen. Probeer het opnieuw.'); }
   const norm = (u) => String(u || '').replace(/[#?].*$/, '').replace(/\/$/, '');
@@ -252,4 +259,4 @@ function remove(id) { db.prepare('DELETE FROM apk_questions WHERE id = ?').run(i
 // Na een herstart kan een vraag niet meer "bezig" zijn.
 db.prepare("UPDATE apk_questions SET status = 'mislukt', error = 'Onderbroken door een herstart van ADONIS. Stel de vraag opnieuw.' WHERE status = 'bezig'").run();
 
-module.exports = { soortOf, ApkVraagError, SOORTEN, OORDELEN, estimate, create, answer, get, recent, remove };
+module.exports = { zoekBijRdw, soortOf, ApkVraagError, SOORTEN, OORDELEN, estimate, create, answer, get, recent, remove };

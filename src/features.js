@@ -44,7 +44,7 @@ function required(p) {
   if (/^\/portaal(\/|$)/.test(p)) return ['portaal'];
   if (/^\/autokennis(\/|$)/.test(p)) return ['autokennis'];
   if (/^\/rekenhulp(\/|$)/.test(p)) return ['rekenhulp'];
-  if (/^\/(ai-analyse|ai|aandachtspunt|aandachtspunten|apk-vraag)(\/|$)/.test(p) || /^\/klant\/[^/]+\/aandachtspunten$/.test(p)) return ['ai'];
+  if (/^\/(ai-analyse|ai|aandachtspunt|aandachtspunten|apk-vraag|apk-teksten)(\/|$)/.test(p) || /^\/klant\/[^/]+\/aandachtspunten$/.test(p)) return ['ai'];
   return null;
 }
 function allowed(p, on = state()) {

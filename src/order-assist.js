@@ -95,6 +95,7 @@ function suggest(kind, q, { stock = true, eigen = null } = {}) {
       if (ok(p.nr, p.omschrijving)) out.push({ nr: p.nr, omschrijving: p.omschrijving, prijs: p.prijs, note: 'eigen lijst' });
     }
   }
+  if (kind === 'advies') return require('./apk-teksten').suggesties(q, matcher);
   const mine = out.length;
   if (kind === 'onderdeel') {
     // Eerst wat al eens op een werkopdracht stond (met de prijs van toen), dan de voorraad.

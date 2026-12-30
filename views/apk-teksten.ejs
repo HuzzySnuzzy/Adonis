@@ -1,0 +1,25 @@
+<%- include('/partials/head') %>
+<main class="page">
+  <div class="page-head"><div>
+    <h1>RDW-teksten</h1>
+    <p class="muted small">Punten die al eens zijn opgezocht in de keuringseisen van de RDW. Komt hetzelfde punt terug op een werkopdracht, dan gebruikt ADONIS deze tekst en gaat er niets naar Claude.
+      <b>{plaats}</b> wordt vanzelf de plek op de auto, zoals linksvoor.</p>
+  </div></div>
+  <% if (!lijst.length) { %><div class="empty"><p>Er zijn nog geen teksten bewaard. Klik op een werkopdracht bij Aantekeningen / APK-advies op <b>RDW-tekst</b>.</p></div><% } %>
+  <% for (const r of lijst) { %>
+  <section class="card rt-regel">
+    <p class="muted small"><%= r.invoer %> · <%= SOORTEN[r.soort] %></p>
+    <% if (user.is_admin) { %>
+    <div class="rt-velden"><form method="post" action="/apk-teksten/<%= r.id %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="tekst" value="<%= r.tekst %>" maxlength="200" required aria-label="RDW-tekst">
+      <select name="oordeel" aria-label="Oordeel"><% for (const [k, o] of Object.entries(OORDELEN)) { %><option value="<%= k %>"<%= k === r.oordeel ? ' selected' : '' %>><%= o.label %></option><% } %></select>
+      <button class="btn btn-small" type="submit">Opslaan</button></form>
+      <form method="post" action="/apk-teksten/<%= r.id %>" data-confirm="Deze tekst verwijderen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="actie" value="weg"><button class="btn btn-small btn-ghost" type="submit">Verwijderen</button></form></div>
+    <% } else { %><p><b><%= r.tekst %></b> · <%= OORDELEN[r.oordeel].label %></p><% } %>
+    <% if (r.voorwaarde) { %><p class="small"><b>Hangt af van:</b> <%= r.voorwaarde %></p><% } %>
+    <% if (r.eis) { %><p class="small"><%= r.eis_nr ? r.eis_nr + ': ' : '' %>“<%= r.eis %>”</p><% } %>
+    <p class="muted small"><%= r.gebruikt %>× gebruikt · opgezocht op <%= fmtDate(r.created_at.slice(0, 10)) %><%= r.nagekeken_door ? ' · aangepast door ' + r.nagekeken_door : '' %><% if (r.bron_url) { %> · <a href="<%= r.bron_url %>" target="_blank" rel="noopener">Bron bij de RDW</a><% } %></p>
+  </section>
+  <% } %>
+</main>
+<script src="/static/js/common.js?v=<%= assetVersion %>"></script>
+<%- include('/partials/foot') %>

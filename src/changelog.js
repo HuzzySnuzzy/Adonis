@@ -4,6 +4,13 @@
  * Bij elke nieuwe versie hier bovenaan een regel toevoegen (in gewone taal, voor de gebruikers).
  */
 module.exports = [
+  { version: '1.97.0', date: '2026-12-30', title: 'APK-punten in RDW-tekst', items: [
+    'Nieuwe knop RDW-tekst bij Aantekeningen / APK-advies: zet korte punten zoals "remleiding ra roest" in de bewoording van de keuringseisen van de RDW, met het oordeel en een link naar de bron. U kiest zelf wat u overneemt.',
+    'ADONIS onthoudt elke tekst. Komt hetzelfde punt terug, ook bij een andere auto of aan de andere kant, dan gaat er niets naar Claude.',
+    'Tijdens het typen van een punt ziet u bewaarde RDW-teksten als suggestie.',
+    'De bewaarde teksten staan bij APK-vraag. Een beheerder kan ze aanpassen of verwijderen.',
+    'Lange punten zijn op het klassieke formulier nu helemaal leesbaar: de letters worden kleiner als het niet past.',
+  ] },
   {
     version: '1.96.0', date: '2026-12-30', title: 'Papiertje met klachten en afspraken, en APK-punten als foutcodelijst',
     items: [

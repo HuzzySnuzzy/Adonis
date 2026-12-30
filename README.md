@@ -176,6 +176,11 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   inclusief `apk-handboek.rdw.nl`) zoekt de keuringseis op en geeft oordeel, uitleg, citaat van de eis, voorwaarden en bron.
   Kenteken verplicht: de technische RDW-gegevens (o.a. datum eerste toelating, Europese categorie, brandstof) gaan mee.
   Alleen bronnen die echt zijn gevonden/geopend worden getoond. Vragen en antwoorden worden bewaard (teruglezen is gratis).
+- **RDW-teksten** (knop *RDW-tekst* bij Aantekeningen / APK-advies, `/apk-teksten`, `src/apk-teksten.js`): bevindingen in de
+  bewoording van de keuringseisen. Elke opgezochte tekst wordt bewaard (`apk_teksten`, sleutels in `apk_tekst_sleutels`) per
+  voertuigsoort. De plek op de auto wordt eruit gehaald (`{plaats}`), dus "remleiding ra roest" en "Remleiding LV: roest" zijn
+  hetzelfde punt; maten tellen wel mee. Alleen onbekende punten gaan naar Claude (alleen `rdw.nl`), zonder kenteken, klant of
+  interne notities. Zonder echt gevonden RDW-pagina wordt het oordeel "niet zeker". Bewaarde teksten zijn ook suggesties tijdens het typen.
 - **Drukte** (beheerders, `/drukte`, `src/drukte.js`): jaarkalender met per dag het aantal werkopdrachten (datum van invoer),
   APK's en bandensets in/uit; voor dagen na vandaag een verwachting (zelfde weekdag 52 weken terug, gemiddeld over 3 weken en
   alle eerdere jaren) en de APK-vervaldatums van actieve klanten. Plus komende 8 weken, per weekdag en per maand.

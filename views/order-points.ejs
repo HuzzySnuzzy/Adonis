@@ -19,6 +19,7 @@
       <button class="btn" type="button" data-pt-beeld>Afbeelding opslaan</button>
       <button class="btn" type="button" data-print>Afdrukken / PDF</button>
       <button class="btn btn-ghost" type="button" data-pt-kopie>Tekst kopiëren</button>
+      <% if (kanWijzigen && feat.ai) { %><a class="btn btn-ghost" href="/werkopdracht/<%= order.id %>?rdwtekst=1">RDW-tekst gebruiken</a><% } %>
     </div>
     <p class="muted small"><%= P.tel ? 'WhatsApp opent met de klant (+' + P.tel + ') en de tekst al ingevuld; u verstuurt het zelf.' : 'Er is geen mobiel nummer van de klant bekend: in WhatsApp kiest u zelf naar wie het gaat.' %>
       Haal hieronder het vinkje weg bij punten die de klant niet hoeft te zien.</p>

@@ -1042,7 +1042,7 @@ app.get('/werkopdracht/hulp', (req, res) => {
 });
 app.get('/werkopdracht/suggesties', (req, res) => {
   res.set('Cache-Control', 'no-store');
-  const kind = ['onderdeel', 'werk', 'bandmaat', 'bandmerk', 'klant', 'monteur', 'olie'].includes(req.query.soort) ? req.query.soort : null;
+  const kind = ['onderdeel', 'werk', 'bandmaat', 'bandmerk', 'klant', 'monteur', 'olie', res.locals.feat.ai && 'advies'].includes(req.query.soort) ? req.query.soort : null;
   const af = autofill.state();
   if (!af.on.suggesties) return res.json({ items: [] }); // uitgezet bij Systeem → Automatisch invullen
   res.json({ items: kind ? assist.suggest(kind, String(req.query.q || ''), { stock: res.locals.feat.voorraad, eigen: af }) : [] });
@@ -1247,7 +1247,7 @@ app.get('/werkopdracht/:id/punten', (req, res) => {
   const order = loadOrder(req.params.id);
   if (!order) return res.status(404).render('error', { title: 'Niet gevonden', message: 'Deze werkopdracht bestaat niet.' });
   const P = require('./order-points').build(order, db.prepare('SELECT * FROM customers WHERE id = ?').get(order.customer_id));
-  res.render('order-points', { title: [P.titel, P.kenteken || P.nummer].join(' '), order, P });
+  res.render('order-points', { title: [P.titel, P.kenteken || P.nummer].join(' '), order, P, kanWijzigen: orders.canEdit(req.user, order) });
 });
 app.post('/werkopdracht/:id/apk-afgemeld', (req, res) => {
   const order = loadOrder(req.params.id);

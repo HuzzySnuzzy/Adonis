@@ -310,6 +310,8 @@ td.tread-warn { background: var(--tread-warn); }
 table.grid.advies .c-chk { width: 30px; }
 table.grid.advies .c-opt { width: 46px; }
 table.grid.advies .c-kost { width: 92px; }
+.advies .ink[name$="[tekst]"] { font-size: var(--punt, var(--ink-size)); }
+@media print { .advies .ink[name$="[tekst]"] { font-size: var(--punt-print, var(--ink-size)); } }
 table.grid.advies th.vert { font-size: 10.5px; line-height: 1.05; white-space: normal; padding: 2px; text-align: center; height: 44px; }
 table.grid.advies th.small-th { font-size: 10.5px; line-height: 1.05; white-space: normal; padding: 2px 4px; }
 table.grid td.center, table.grid th.center { text-align: center; }

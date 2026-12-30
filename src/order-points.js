@@ -56,4 +56,4 @@ function build(order, customer) {
     tel: whatsappNr(d.tel_prive, d.tel_zaak, c.tel_prive, c.tel_zaak),
   };
 }
-module.exports = { build, money, whatsappNr };
+module.exports = { INTERN, build, money, whatsappNr };
