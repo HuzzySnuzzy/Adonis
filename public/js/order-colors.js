@@ -40,7 +40,8 @@
     else if (g < 0) tone(f('d[datum_gereed]'), 'bad', 'te laat', `Datum gereed was ${dagen(-g)} geleden`);
     else tone(f('d[datum_gereed]'), 'warn', g ? 'morgen' : 'vandaag');
     const L = (k) => val(`d[achter][leenauto][${k}]`);
-    const uit = (L('vertrek_dd') || L('vertrek_km')) && !L('retour_dd') && !L('retour_km');
+    const mee = document.querySelector('[name="d[achter][leenauto][mee]"]:checked');
+    const uit = !(mee && mee.value === 'nee') && (L('vertrek_dd') || L('vertrek_km')) && !L('retour_dd') && !L('retour_km');
     tone(f('d[achter][leenauto][retour_dd]'), uit ? 'warn' : '', uit ? 'nog niet terug' : '');
   }
   form.addEventListener('input', update);

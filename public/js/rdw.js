@@ -8,6 +8,11 @@
   const apk = document.querySelector('[name="d[apk_datum]"]');
   const deel1 = document.querySelector('[name="d[datum_deel1]"]');
   let pop = null;
+  // Motorgegevens (achterkant): alleen lege vakken vullen. De motorcode kent de RDW niet.
+  const motor = (k) => document.querySelector(`[name="d[achter][motor][${k}]"]`);
+  function vulMotor(i) {
+    for (const [k, v] of [['brandstof', i.brandstof], ['cc', i.cilinderinhoud], ['kw', i.vermogenKw]]) { const el = motor(k); if (el && v && !el.value.trim()) setField(el, String(v)); }
+  }
 
   const fmt = (iso) => (iso ? iso.split('-').reverse().join('-') : '');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -65,11 +70,11 @@
       </dl>
       ${i.terugroepactie ? '<div class="rdw-warn">⚠ Openstaande terugroepactie</div>' : ''}
       <div class="actions">
-        ${merk && !merk.disabled ? '<button type="button" class="btn btn-small btn-primary" data-fill>Merk/type, APK-datum en datum deel I invullen</button>' : ''}
+        ${merk && !merk.disabled ? '<button type="button" class="btn btn-small btn-primary" data-fill>Merk/type, APK-datum, datum deel I en motor invullen</button>' : ''}
         <a href="${esc(r.url)}" target="_blank" rel="noopener">Bekijken op rdw.nl</a>
       </div>`);
     const fill = pop.querySelector('[data-fill]');
-    if (fill) fill.addEventListener('click', () => { setField(merk, r.merkType); setField(apk, i.apk); if (deel1 && !deel1.value) setField(deel1, i.eersteToelating); closePop(); });
+    if (fill) fill.addEventListener('click', () => { setField(merk, r.merkType); setField(apk, i.apk); if (deel1 && !deel1.value) setField(deel1, i.eersteToelating); vulMotor(i); closePop(); });
   });
 
   document.addEventListener('click', (e) => {
@@ -82,13 +87,14 @@
   const autoRdw = !form || !form.dataset.autofill || form.dataset.autofill.split(' ').includes('rdw');
   plate.addEventListener('change', async () => {
     if (!autoRdw) return; // uitgezet bij Systeem → Automatisch invullen (de knop RDW werkt wel)
-    if (plate.disabled || ((merk && merk.value.trim()) && (apk && apk.value) && (!deel1 || deel1.value))) return;
+    if (plate.disabled || ((merk && merk.value.trim()) && (apk && apk.value) && (!deel1 || deel1.value) && (!motor('brandstof') || motor('brandstof').value))) return;
     try {
       const r = await fetchRdw();
       if (r && r.ok && r.info.found) {
         if (merk && !merk.value.trim()) setField(merk, r.merkType);
         if (apk && !apk.value) setField(apk, r.info.apk);
         if (deel1 && !deel1.value) setField(deel1, r.info.eersteToelating);
+        vulMotor(r.info);
       }
     } catch { /* RDW niet bereikbaar: niets doen */ }
   });

@@ -139,6 +139,7 @@
     peek.innerHTML = `<div class="wp-head"><b>${esc(r.nummer)}</b> <span class="status-badge status-${esc(r.status)}">${esc(r.statusLabel)}</span>
       <span class="wp-who">${esc([r.kenteken, r.naam, r.auto].filter(Boolean).join(' · '))}</span>
       <span class="wp-date">${esc(dmy(r.datum))}${r.tijd ? ' ' + esc(r.tijd) : ''}</span></div>`
+      + (r.klachten && r.klachten.length ? `<div class="wp-sec"><h4>Klachten en afspraken</h4>${list(r.klachten, 0, esc)}</div>` : '')
       + (werk ? `<div class="wp-sec"><h4>Werkzaamheden</h4>${werk}</div>` : '<p class="wp-empty">Nog geen werkzaamheden ingevuld.</p>')
       + (delen ? `<div class="wp-sec"><h4>Onderdelen</h4>${delen}</div>` : '')
       + (notes ? `<div class="wp-sec"><h4>Aantekeningen</h4>${notes}</div>` : '')

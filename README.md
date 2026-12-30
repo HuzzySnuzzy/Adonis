@@ -24,7 +24,8 @@ Het formulier is een digitale kopie van het papieren werkopdrachtformulier (voor
   werkopdracht of aantal. Namen, kentekens, telefoonnummers, e-mailadressen en chassisnummers in de tekst worden "…". Geen koekjes, niet in zoekmachines.
 - **Kort menu voor monteurs.** Zij beginnen bij de werkopdrachten van vandaag (van iedereen, om werk over te nemen) en houden vier
   onderdelen in het menu; de rest staat onder "Meer". Facturatie en beheerders houden het volledige menu.
-- **Achterkant zoals het papieren formulier.** Aantekeningen/APK-advies met keuzes en begroting, uren, banden, keuringen en leenauto.
+- **Achterkant zoals het papieren formulier.** Aantekeningen/APK-advies met keuzes en begroting, uren, banden, keuringen, motorgegevens en leenauto.
+- **Klachten en afspraken.** Papiertje bovenaan de werkopdracht met wat de klant meldt en wat er moet gebeuren; ook op het dagblad.
 - **Zakelijke indeling.** Zijbalk met pictogrammen (smal te maken), statusbalk met verbinding en klok, sneltoetsen
   Alt+1–5, F2 (nieuw) en F3 (zoeken); de menubalk bovenaan blijft te kiezen bij Instellingen.
 - **Rustige, zakelijke weergave.** Vijf hoofdonderdelen in de menubalk, de rest onder "Meer" en "Beheer"; herinneringen

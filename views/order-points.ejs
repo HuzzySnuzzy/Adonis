@@ -2,10 +2,11 @@
 <%
   const B = locals.brand || { name: 'ADONIS' };
   const fmt = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('-') : '');
-  const GROEPEN = [['noodzaak', 'Noodzakelijk'], ['', P.punten.some((p) => p.soort) ? 'Overige punten' : 'Punten'], ['geen', 'Advies, geen noodzaak'], ['garantie', 'Garantie']];
+  const info = [['Kenteken', P.kenteken], ['Auto', P.auto], ['Kilometerstand', P.km ? P.km.toLocaleString('nl-NL') + ' km' : ''], ['Datum', fmt(P.datum)], ['Werkopdracht', P.nummer],
+    ['Uitslag', P.uitslag === 'goed' ? 'APK goedgekeurd' : P.uitslag === 'af' ? 'APK afgekeurd' : '']].filter((r) => r[1]);
   const prijzen = P.punten.some((p) => p.prijsTekst) || P.begroot !== null;
 %>
-<main class="page print-doc pt-doc" data-punten="<%= JSON.stringify({ ...P, datumTekst: fmt(P.datum), groepen: GROEPEN, zaak: B.name, logo: B.logo || '' }) %>">
+<main class="page print-doc pt-doc" data-punten="<%= JSON.stringify({ ...P, info, zaak: B.name }) %>">
   <div class="print-doc-bar no-print">
     <a class="btn btn-ghost" href="/werkopdracht/<%= order.id %>">‹ Terug naar de werkopdracht</a>
   </div>
@@ -25,26 +26,19 @@
   </section>
 
   <article class="pt-blad">
-    <header class="print-doc-head">
-      <div class="pt-zaak"><% if (B.logo) { %><img src="<%= B.logo %>" alt="" width="46" height="46"><% } %><div><p class="print-doc-shop"><%= B.name %></p><h1><%= P.titel %></h1></div></div>
-      <div class="print-doc-car">
-        <% if (P.kenteken) { %><%- include('/partials/plate', { kenteken: P.kenteken }) %><% } %>
-        <p><b><%= P.auto %></b></p>
-        <p class="muted small"><%= [fmt(P.datum), P.km ? P.km.toLocaleString('nl-NL') + ' km' : '', 'werkopdracht ' + P.nummer].filter(Boolean).join(' · ') %></p>
-      </div>
+    <header class="vl-kop">
+      <p class="vl-zaak"><%= B.name %></p>
+      <h1><%= P.titel %></h1>
+      <dl><% for (const [naam, w] of info) { %><div><dt><%= naam %>:</dt><dd><%= w %></dd></div><% } %></dl>
     </header>
-    <% if (P.uitslag) { %><p class="pt-uitslag is-<%= P.uitslag %>"><%= P.uitslag === 'goed' ? '✓ APK goedgekeurd' : '✕ APK afgekeurd' %></p><% } %>
-    <% for (const [soort, kop] of GROEPEN) { const lijst = P.punten.map((p, i) => ({ ...p, i })).filter((p) => p.soort === soort); if (!lijst.length) continue; %>
-    <section class="pt-groep pt-<%= soort || 'overig' %>" data-pt-groep>
-      <h2><%= kop %></h2>
-      <ul><% for (const p of lijst) { %>
-        <li class="pt-punt<%= p.uit ? ' is-uit' : '' %>">
-          <label><input type="checkbox" class="no-print" data-pt="<%= p.i %>"<%= p.uit ? '' : ' checked' %>>
-            <span class="pt-tekst"><%= p.tekst %><% if (p.niet) { %> <span class="muted small">(niet uitvoeren)</span><% } %><% if (p.vink || p.uit) { %> <span class="muted small no-print">· <%= [p.vink ? 'afgevinkt' : '', p.uit ? 'lijkt een interne notitie' : ''].filter(Boolean).join(' · ') %></span><% } %></span></label>
-          <span class="pt-prijs" data-pt-prijs></span>
-        </li><% } %></ul>
-    </section>
-    <% } %>
+    <p class="vl-tel" data-pt-tel></p>
+    <ul class="vl-lijst"><% P.punten.forEach((p, i) => { %>
+      <li class="pt-punt<%= p.uit ? ' is-uit' : '' %>">
+        <label><input type="checkbox" class="no-print" data-pt="<%= i %>"<%= p.uit ? '' : ' checked' %>>
+          <span class="vl-nr" data-pt-nr></span>
+          <span class="pt-tekst"><%= p.tekst %><% if (p.status) { %><span class="vl-status"><%= p.status %></span><% } %><% if (p.vink || p.uit) { %><span class="vl-status no-print">(<%= [p.vink ? 'afgevinkt' : '', p.uit ? 'lijkt een interne notitie' : ''].filter(Boolean).join(', ') %>)</span><% } %></span></label>
+        <span class="pt-prijs" data-pt-prijs></span>
+      </li><% }) %></ul>
     <p class="pt-totaal" data-pt-totaal hidden></p>
     <p class="pt-voet muted small"><span class="pt-voet-prijs">Prijzen zijn een schatting, inclusief montage en btw.</span> <% if (P.titel === 'APK-punten') { %>Dit overzicht is van onze werkplaats en is niet het officiële keuringsrapport van de RDW.<% } %></p>
   </article>

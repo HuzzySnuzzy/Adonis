@@ -61,6 +61,7 @@ function emptyOrderData() {
     // De gegevens zijn bij allebei hetzelfde (tekst met een regel per werkzaamheid); alleen het formulier verschilt.
     voorkant: '',
     // werkzaamheden
+    klachten: '', afspraken: '', // papiertje "Klachten en afspraken": wat de klant meldt en wat er moet gebeuren
     servicebeurt_km: '',
     werk_check: '', werk_omschrijving: '', werk_code: '', werk_tijd: '',
     // voet rechts
@@ -90,7 +91,8 @@ function emptyOrderData() {
       begroot: '',
       keuring: { apk: false, goed: false, af: false, geen: false, roet: false, viergas: false, motorcode: '', olie_min: '', olie_test: '',
         stationair: '', stationair_tot: '', afregel: '', afregel_tot: '', k_waarde: '' },
-      leenauto: { getankt: '', merk_type: '', kenteken: '', retour_km: '', retour_dd: '', retour_om: '', vertrek_km: '', vertrek_dd: '', vertrek_om: '', tarief: '', per: '' },
+      motor: { code: '', brandstof: '', cc: '', kw: '', bak: '', distributie: '' },
+      leenauto: { mee: '', getankt: '', merk_type: '', kenteken: '', retour_km: '', retour_dd: '', retour_om: '', vertrek_km: '', vertrek_dd: '', vertrek_om: '', tarief: '', per: '' },
       // Oude achterkant (vóór 1.47): wordt bij openen omgezet naar de aantekeningen hierboven
       apk: '',
       aandachtspunten: '',
@@ -211,6 +213,7 @@ function fixBack(data) {
     if (!ADVIES_BESLUIT.includes(r.besluit)) r.besluit = '';
   }
   if (!['ja', 'nee'].includes(a.leenauto.getankt)) a.leenauto.getankt = '';
+  if (!['ja', 'nee'].includes(a.leenauto.mee)) a.leenauto.mee = '';
   if (!['halve', 'dag'].includes(a.leenauto.per)) a.leenauto.per = '';
 }
 /** Oude werkopdrachten (achterkant van vóór 1.47) netjes tonen op de nieuwe achterkant. */
@@ -366,7 +369,7 @@ function isApkOrder(data) {
   if (!data) return false;
   const dv = data.diversen || {}; const k = (data.achter && data.achter.keuring) || {};
   if (k.geen) return false;
-  return !!(dv.apk || dv.afmeldkosten || k.apk || /\bapk\b/i.test(data.werk_omschrijving || ''));
+  return !!(dv.apk || dv.afmeldkosten || k.apk || /\bapk\b/i.test(`${data.werk_omschrijving || ''}\n${data.afspraken || ''}`));
 }
 /** Geopend: voor de volgorde "laatst bezig" (hooguit één keer per minuut bijwerken). */
 function touchOpened(orderId) {

@@ -862,3 +862,29 @@ details.wom-fold:not([open]) { padding-bottom: 1rem; }
 }
 /* Alleen "Bekende klant ..." zegt op de telefoon niets nieuws: de klant staat al bovenaan. */
 .order-compact .order-assist:not(:has(.oa-chip:nth-of-type(2), .oa-warns > *, .oa-actions > *)) { display: none; }
+
+/* ---------- papiertje Klachten en afspraken, motorgegevens ---------- */
+.sheet.klacht { display: block; }
+.klacht-auto { display: flex; align-items: baseline; gap: .9rem; } .mirror-kent { font-size: 1.05rem; color: var(--ink); letter-spacing: .03em; }
+.klacht-vakken { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.klacht .back-block { margin-top: 6px; }
+.keur-kolom { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.wom-mee { margin-bottom: .8rem; }
+.wom textarea.ink { height: auto; min-height: 5.2rem; padding: .5rem .6rem; line-height: 1.45; resize: vertical; field-sizing: content; }
+@media screen {
+  /* In de code staat het na de achterkant (zo blijven voor- en achterkant op papier bij elkaar); op het scherm bovenaan. */
+  .order-fieldset.is-klassiek { display: flex; flex-direction: column; }
+  .order-fieldset.is-klassiek > * { width: 100%; box-sizing: border-box; min-width: 0; flex: none; }
+  .order-fieldset.is-klassiek > .klacht-blad { order: -1; padding-bottom: 0; }
+}
+@media (max-width: 760px) { .klacht-vakken { grid-template-columns: minmax(0, 1fr); } }
+@media print {
+  .klacht-blad .sheet { break-before: page; page-break-before: always; break-after: auto; page-break-after: auto; }
+  .klacht-vakken { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .klacht-blad:not(:has(textarea:not(:placeholder-shown))) { display: none; }
+}
+.wom-stapel { display: grid; gap: inherit; align-content: start; min-width: 0; }
+@media (max-width: 760px) {
+  .wom-klacht .wom-cols { grid-template-columns: minmax(0, 1fr); }
+  .wom-klacht > summary h2 { white-space: nowrap; } .wom-klacht[open] > summary .wom-sum-txt { display: none; }
+}

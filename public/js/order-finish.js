@@ -23,7 +23,7 @@
   function isApk() {
     if (checked('d[achter][keuring][geen]')) return false;
     if (checked('d[diversen][apk]') || checked('d[diversen][afmeldkosten]') || checked('d[achter][keuring][apk]')) return true;
-    return [...form.querySelectorAll('textarea[name^="d[werk_omschrijving]"], input[name^="d[werk_regels]"][name$="[omschrijving]"]')]
+    return [...form.querySelectorAll('textarea[name^="d[werk_omschrijving]"], textarea[name="d[afspraken]"], input[name^="d[werk_regels]"][name$="[omschrijving]"]')]
       .some((el) => /\bapk\b/i.test(el.value));
   }
   function uitslag() { return checked('d[achter][keuring][goed]') ? 'goed' : checked('d[achter][keuring][af]') ? 'af' : checked('d[achter][keuring][geen]') ? 'geen' : ''; }

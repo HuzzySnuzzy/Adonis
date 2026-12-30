@@ -21,7 +21,7 @@
   const urenShown = showUpTo(a.uren, 1);
   const fluidFilled = FLUIDS.some((f) => filled(d.vloeistoffen[f.key])) || (oilRow && filled(oil));
   const dvFilled = filled(dv);
-  const leenFilled = filled(l);
+  const leenFilled = filled({ ...l, mee: l.mee === 'nee' ? '' : l.mee }); const m = a.motor;
   const keuringFilled = filled(k);
   const nPages = (d.paginas || []).length;
   // Telefoon (compact): eerst het werk; klant, planning, uren enz. zijn ingeklapt met een korte samenvatting.
@@ -68,6 +68,14 @@
           <%- field('Tel. privé', inp('tel_prive', d.tel_prive, 'type="tel"')) %>
           <%- field('Tel. zaak', inp('tel_zaak', d.tel_zaak, 'type="tel"')) %>
         </div>
+      </div>
+    <%- close %>
+
+    <!-- ===== Klachten en afspraken ===== -->
+    <%- open('wom-h-klacht', 'Klachten en afspraken', { cls: 'wom-klacht', isOpen: !!(d.klachten.trim() || d.afspraken.trim()), sum: join(d.afspraken.split('\n')[0], d.klachten.split('\n')[0]) }) %>
+      <div class="wom-cols wom-cols-2">
+        <%- field('Klachten van de klant', `<textarea class="ink" name="d[klachten]" rows="3">${esc(d.klachten)}</textarea>`) %>
+        <%- field('Wat moet er gebeuren / afspraken', `<textarea class="ink" name="d[afspraken]" rows="3">${esc(d.afspraken)}</textarea>`) %>
       </div>
     <%- close %>
 
@@ -156,6 +164,7 @@
         </tbody></table>
       <%- close %>
 
+      <div class="wom-stapel">
       <!-- ===== Keuring ===== -->
       <%- open('wom-h-keur', 'Keuring', { sum: k.af ? 'Afgekeurd' : k.goed ? 'Goedgekeurd' : '' }) %>
         <div class="wom-chips">
@@ -176,6 +185,18 @@
           </div>
         </details>
       <%- close %>
+      <!-- ===== Motorgegevens ===== -->
+      <%- open('wom-h-motor', 'Motorgegevens', { sum: join(m.code, m.brandstof, m.cc && m.cc + ' cc') }) %>
+        <div class="wom-cols wom-cols-2">
+          <%- field('Motorcode', inp('achter.motor.code', m.code, 'class="ink upper"')) %>
+          <%- field('Brandstof', inp('achter.motor.brandstof', m.brandstof)) %>
+          <%- field('Cilinderinhoud (cc)', inp('achter.motor.cc', m.cc, 'inputmode="numeric"')) %>
+          <%- field('Vermogen (kW)', inp('achter.motor.kw', m.kw, 'inputmode="numeric"')) %>
+          <%- field('Versnellingsbak', inp('achter.motor.bak', m.bak)) %>
+          <%- field('Distributie', inp('achter.motor.distributie', m.distributie)) %>
+        </div>
+      <%- close %>
+      </div>
     </div>
 
     <!-- ===== Vloeistoffen ===== -->
@@ -249,7 +270,8 @@
 
     <!-- ===== Leenauto ===== -->
     <details class="wom-card wom-fold"<%= leenFilled ? ' open' : '' %>>
-      <summary class="wom-card-head"><h2>Leenauto</h2><span class="muted small"><%= l.kenteken || l.merk_type ? [l.merk_type, l.kenteken].filter(Boolean).join(' · ') : '' %></span></summary>
+      <summary class="wom-card-head"><h2>Leenauto</h2><span class="muted small"><%= [l.mee === 'ja' ? 'Mee' : l.mee === 'nee' ? 'Niet mee' : '', l.merk_type, l.kenteken].filter(Boolean).join(' · ') %></span></summary>
+      <div class="wom-field wom-mee"><span class="wom-lbl">Heeft leenauto mee?</span><span class="wom-seg" role="radiogroup" aria-label="Heeft leenauto mee?"><%- seg('d[achter][leenauto][mee]', 'ja', l.mee, 'Ja') %><%- seg('d[achter][leenauto][mee]', 'nee', l.mee, 'Nee') %></span></div>
       <div class="wom-cols wom-cols-4">
         <%- field('Merk / type', inp('achter.leenauto.merk_type', l.merk_type), 'wom-span-2') %>
         <%- field('Kenteken', inp('achter.leenauto.kenteken', l.kenteken, 'class="ink upper"')) %>

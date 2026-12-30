@@ -3438,23 +3438,23 @@ html.in-window .hc { display: none !important; }
 .pt-acties { padding: .9rem 1rem; } .pt-acties p { margin: .6rem 0 .3rem; }
 .pt-knoppen { display: flex; flex-wrap: wrap; gap: .5rem; }
 .pt-blad { margin-top: 1rem; padding: 1.3rem 1.4rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
-.pt-zaak { display: flex; align-items: center; gap: .8rem; } .pt-zaak img { object-fit: contain; border-radius: 6px; }
-.pt-uitslag { margin: 0 0 1rem; padding: .55rem .9rem; border-radius: 8px; font-weight: 700; }
-.pt-uitslag.is-goed { background: var(--ok-bg); color: var(--ok-text); } .pt-uitslag.is-af { background: var(--err-bg); color: var(--err-text); }
-.pt-groep { --c: var(--muted); margin-bottom: 1.1rem; break-inside: avoid-page; }
-.pt-noodzaak { --c: #c8302c; } .pt-geen { --c: #0a7ea4; } .pt-garantie { --c: #1e8e3e; }
-.pt-groep h2 { margin: 0 0 .3rem; font-size: 1.1rem; color: color-mix(in srgb, var(--c) 80%, var(--text)); }
-.pt-groep ul { list-style: none; margin: 0; padding: 0; }
-.pt-punt { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: .5rem 0 .5rem .8rem; border-left: 3px solid var(--c); border-bottom: 1px solid var(--border); break-inside: avoid; }
-.pt-punt label { display: flex; align-items: flex-start; gap: .6rem; flex: 1; min-width: 0; cursor: pointer; } .pt-punt input { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; margin-top: .15rem; }
-.pt-tekst { overflow-wrap: anywhere; color: var(--text); font-size: 1rem; } .pt-prijs { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pt-blad { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Courier New", monospace; color: var(--text); font-size: .98rem; line-height: 1.45; }
+.vl-kop { padding-bottom: .7rem; border-bottom: 1px solid currentColor; } .vl-kop p, .vl-kop dl, .vl-kop dd { margin: 0; }
+.vl-kop h1 { margin: .1rem 0 .7rem; font-family: inherit; font-size: 1.4rem; font-weight: 700; line-height: 1.25; }
+.vl-kop dl > div { display: flex; gap: .5rem; } .vl-kop dt { flex: 0 0 10.5rem; color: var(--muted); font-weight: 400; } .vl-kop dd { font-weight: 700; overflow-wrap: anywhere; }
+.vl-tel { margin: 1rem 0 .8rem; font-weight: 700; }
+.vl-lijst { list-style: none; margin: 0 0 1rem; padding: 0 0 .4rem; border-bottom: 1px solid currentColor; }
+.pt-punt { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: .7rem; break-inside: avoid; }
+.pt-punt label { display: flex; align-items: flex-start; gap: .7rem; flex: 1; min-width: 0; cursor: pointer; } .pt-punt input { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; margin-top: .15rem; }
+.vl-nr, .pt-tekst, .pt-prijs { font-weight: 700; } .pt-tekst { min-width: 0; overflow-wrap: anywhere; color: var(--text); } .pt-prijs { white-space: nowrap; }
+.vl-status { display: block; font-weight: 400; color: var(--muted); }
 .pt-punt.is-uit { opacity: .5; }
 .pt-totaal { margin: 0 0 1rem; text-align: right; font-size: 1.15rem; font-weight: 700; }
 .pt-voet { margin: 0; } .pt-voet.geen-prijzen .pt-voet-prijs { display: none; }
 .pt-link { margin-left: auto; margin-right: .8rem; }
-@media (max-width: 760px) { .pt-blad { padding: 1rem; } .pt-knoppen .btn { flex: 1 1 100%; justify-content: center; min-height: 46px; } }
+@media (max-width: 760px) { .pt-blad { padding: 1rem; } .vl-kop dt { flex-basis: 8.6rem; } .pt-blad { font-size: .92rem; } .pt-knoppen .btn { flex: 1 1 100%; justify-content: center; min-height: 46px; } }
 @media print {
   .pt-blad { margin: 0; padding: 0; border: 0; background: none; }
-  .pt-punt.is-uit, .pt-groep.is-leeg { display: none; }
-  .pt-uitslag, .pt-punt, .pt-blad .plate, .pt-blad .plate * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pt-punt.is-uit { display: none; }
+  .pt-blad { font-size: 11pt; } .pt-blad, .pt-blad * { color: #000 !important; }
 }

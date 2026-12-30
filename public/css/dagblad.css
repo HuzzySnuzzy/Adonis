@@ -1,2 +1,4 @@
 /* Dagblad: liggend A4, zodat de werkzaamheden en de aantekeningen ruimte hebben. */
 @page { size: A4 landscape; margin: 10mm; }
+
+.sh-klacht { margin: 0 0 .2rem; }

@@ -5,6 +5,15 @@
  */
 module.exports = [
   {
+    version: '1.96.0', date: '2026-12-30', title: 'Papiertje met klachten en afspraken, en APK-punten als foutcodelijst',
+    items: [
+      'APK-punten (Delen op de achterkant) zijn nu één eenvoudige, genummerde lijst, zoals VCDS foutcodes laat zien. Dat geldt voor het scherm, de afdruk, de afbeelding en WhatsApp.',
+      'Nieuw bovenaan de werkopdracht: het papiertje Klachten en afspraken, met wat de klant meldt en wat er moet gebeuren. Het staat ook op het dagblad. Bij afdrukken komt het op een eigen blad, alleen als er iets op staat.',
+      'Leenauto: nieuw vakje Leenauto mee, Ja of Nee.',
+      'Achterkant: nieuw blok Motorgegevens met motorcode, brandstof, cilinderinhoud, vermogen, versnellingsbak en distributie. De RDW vult brandstof, inhoud en vermogen in. De motorcode vult u één keer in; bij de volgende werkopdracht van dezelfde auto staat die er vanzelf.',
+    ],
+  },
+  {
     version: '1.95.1', date: '2026-12-29', title: 'Rondjes weer leeg te maken',
     items: [
       'Opgelost: garantie, noodzaak, geen noodzaak en Ja / Nee op de werkopdracht waren niet meer leeg te maken. Tik nog een keer op het gekozen rondje en het is weer leeg.',

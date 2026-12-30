@@ -50,6 +50,10 @@
   const nrInput = form.querySelector('input[name="nummer"]');
   nrInput.addEventListener('input', () => document.querySelectorAll('.mirror-nr').forEach((m) => { m.textContent = nrInput.value; }));
 
+  // Het kenteken staat ook op het papiertje Klachten en afspraken.
+  const kent = form.querySelector('[name="d[kenteken]"]');
+  if (kent) kent.addEventListener('input', () => document.querySelectorAll('.mirror-kent').forEach((m) => { m.textContent = kent.value.toUpperCase(); }));
+
   /* ---------- totaal materiaal (aantal × prijs) ---------- */
   function num(v) {
     let s = String(v || '').replace(/[^\d.,-]/g, '');

@@ -147,6 +147,7 @@ function vehicle(kenteken, { exceptOrderId = null, tyres = true } = {}) {
     res.customer = Object.fromEntries(orders.CUSTOMER_FIELDS.filter((f) => f !== 'kenteken').map((f) => [f, c[f] || '']));
     res.customer.id = c.id;
     res.customer.apk = c.apk_vervaldatum || '';
+    res.customer.motor = require('./motor').motorFor(c, { exceptOrderId, rdw: require('./autofill').state().on.rdw });
     const rows = db.prepare('SELECT id, nummer, datum_invoer, data FROM orders WHERE customer_id = ? AND id <> ? ORDER BY datum_invoer DESC, id DESC LIMIT 50')
       .all(c.id, exceptOrderId || 0);
     res.orders = rows.length;

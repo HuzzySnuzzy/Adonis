@@ -29,6 +29,10 @@ function whatsappNr(...velden) {
 // Waarschijnlijk een notitie voor de werkplaats zelf: staat standaard uit (aanzetten kan altijd).
 const INTERN = /\bklant\b|\bbellen\b|\bgebeld\b|\bbetaald\b|\bfactu|(?:\+31|\b0)[\s-]?\d(?:[\s-]?\d){8}\b/i;
 
+// Eén doorlopende lijst, zoals een foutcodelijst: noodzakelijk eerst, met de soort als regel eronder.
+const SOORTEN = { noodzaak: 'Noodzakelijk', '': '', geen: 'Advies, geen noodzaak', garantie: 'Garantie' };
+const VOLGORDE = Object.keys(SOORTEN);
+
 function build(order, customer) {
   const d = orders.parseOrderData(order.data); const a = d.achter; const k = a.keuring;
   const punten = a.advies.filter((r) => r.tekst.trim()).map((r) => ({
@@ -40,6 +44,8 @@ function build(order, customer) {
       punten.push({ tekst: t, soort: '', prijs: null, prijsTekst: '', niet: false, vink: false, uit: INTERN.test(t) });
     }
   }
+  for (const p of punten) p.status = [SOORTEN[p.soort], p.niet ? 'niet uitvoeren' : ''].filter(Boolean).join(', ');
+  punten.sort((x, y) => VOLGORDE.indexOf(x.soort) - VOLGORDE.indexOf(y.soort));
   const c = customer || {}; const kenteken = d.kenteken || c.kenteken || '';
   const plaat = kenteken ? plates.plateInfo(kenteken) : null;
   const apk = orders.isApkOrder(d); const uitslag = k.geen ? '' : k.goed ? 'goed' : k.af ? 'af' : '';

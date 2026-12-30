@@ -6,7 +6,9 @@
     `<label class="cellbox" title="${label}"><input type="radio" name="d[achter]${name}" value="${value}" ${current === value ? 'checked' : ''} aria-label="${label}"><span></span></label>`;
   const check = (name, on, label) =>
     `<label class="box"><input type="checkbox" name="d[achter]${name}" ${on ? 'checked' : ''}> ${label}</label>`;
-  const k = a.keuring; const l = a.leenauto;
+  const k = a.keuring; const l = a.leenauto; const m = a.motor;
+  const jaNee = (veld, nu, titel) => `<span class="janee janee-left" role="radiogroup" aria-label="${titel}" title="${titel}">${[['ja', 'Ja'], ['nee', 'Nee']]
+    .map(([v, t]) => `<label><input type="radio" name="d[achter][leenauto][${veld}]" value="${v}" ${nu === v ? 'checked' : ''}><span>${t}</span></label>`).join('/')}</span>`;
   // Van/Tot en het besluit van de klant staan sinds 1.87 niet meer op het formulier. Wat er bij oude werkopdrachten
   // al stond, blijft bewaard (verborgen veld) en is klein te lezen.
   const BESLUIT = { uitvoeren: 'uitvoeren', niet: 'niet uitvoeren', afspraak: 'nieuwe afspraak' };
@@ -76,6 +78,7 @@
         </tbody>
       </table>
 
+      <div class="keur-kolom">
       <table class="grid kv keuring-kv">
         <colgroup><col class="c-kvl2"><col><col class="c-kvl3"><col></colgroup>
         <thead><tr><th colspan="4">Keuringen – voertuiggegevens</th></tr></thead>
@@ -91,15 +94,27 @@
           <% } %>
         </tbody>
       </table>
+      <table class="grid kv motor-kv">
+        <colgroup><col class="c-kvl2"><col><col class="c-unit"></colgroup>
+        <thead><tr><th colspan="3">Motorgegevens</th></tr></thead>
+        <tbody>
+          <tr><td class="rowlabel">Motorcode</td><td colspan="2"><%- inp('achter.motor.code', m.code, 'class="ink upper"') %></td></tr>
+          <tr><td class="rowlabel">Brandstof</td><td colspan="2"><%- inp('achter.motor.brandstof', m.brandstof) %></td></tr>
+          <tr><td class="rowlabel">Cilinderinhoud</td><td><%- inp('achter.motor.cc', m.cc, 'inputmode="numeric"') %></td><td class="unit">cc</td></tr>
+          <tr><td class="rowlabel">Vermogen</td><td><%- inp('achter.motor.kw', m.kw, 'inputmode="numeric"') %></td><td class="unit">kW</td></tr>
+          <tr><td class="rowlabel">Versnellingsbak</td><td colspan="2"><%- inp('achter.motor.bak', m.bak) %></td></tr>
+          <tr><td class="rowlabel">Distributie</td><td colspan="2"><%- inp('achter.motor.distributie', m.distributie, 'title="Riem of ketting, en wanneer vervangen"') %></td></tr>
+        </tbody>
+      </table>
+      </div>
     </div>
 
     <table class="grid kv leenauto-kv">
       <colgroup><col class="c-kvl"><col><col class="c-small"><col><col class="c-small"><col><col class="c-unit"></colgroup>
       <thead><tr><th colspan="7">Leenauto</th></tr></thead>
       <tbody>
-        <tr><td class="rowlabel">Getankt</td><td colspan="6"><span class="janee janee-left">
-          <label><input type="radio" name="d[achter][leenauto][getankt]" value="ja" <%= l.getankt === 'ja' ? 'checked' : '' %>><span>Ja</span></label>/<label><input type="radio" name="d[achter][leenauto][getankt]" value="nee" <%= l.getankt === 'nee' ? 'checked' : '' %>><span>Nee</span></label>
-        </span></td></tr>
+        <tr><td class="rowlabel">Leenauto mee</td><td colspan="2"><%- jaNee('mee', l.mee, 'Heeft de klant een leenauto mee?') %></td>
+          <td class="rowlabel">Getankt</td><td colspan="3"><%- jaNee('getankt', l.getankt, 'Leenauto getankt?') %></td></tr>
         <tr><td class="rowlabel">Merk/Type</td><td colspan="2"><%- inp('achter.leenauto.merk_type', l.merk_type) %></td><td class="rowlabel" colspan="1">Kenteken</td><td colspan="3"><%- inp('achter.leenauto.kenteken', l.kenteken, 'class="ink upper"') %></td></tr>
         <% for (const [key, lbl] of [['vertrek', 'Vertrek'], ['retour', 'Retour']]) { %>
         <tr><td class="rowlabel"><%= lbl %> km</td><td><%- inp(`achter.leenauto.${key}_km`, l[key + '_km'], 'class="ink center" inputmode="numeric"') %></td>

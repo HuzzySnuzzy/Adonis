@@ -173,6 +173,7 @@
     if (fill && editable && afOn('klant') && r.found && r.customer) {
       for (const f of ['naam', 'adres', 'plaats', 'klantnr', 'tel_prive', 'tel_zaak', 'merk_type', 'chassisnummer', 'alarmcode']) setField($(f), r.customer[f]);
       setField($('apk_datum'), r.customer.apk);
+      for (const [k, v] of Object.entries(r.customer.motor || {})) setField(form.elements[`d[achter][motor][${k}]`], v);
     }
     if (fill && editable && afOn('waarschuwingen') && r.km && $('km_in') && !$('km_in').value) $('km_in').placeholder = `vorige: ${fmtKm(r.km.km)}`;
     render(); verwijs();

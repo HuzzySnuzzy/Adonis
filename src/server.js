@@ -901,6 +901,7 @@ app.get('/werkopdrachten', (req, res) => {
 });
 const CARRY_FROM = '2026-12-07'; // open werkopdrachten die vanaf deze dag begonnen, blijven op de dag staan
 function addDays(iso, n) { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+const tekstRegels = (t) => String(t || '').split('\n').map((l) => l.replace(/^[-–•*\s]+/, '').trim()).filter(Boolean);
 /* ---------- dagblad: het werk van één dag op A4, om op te hangen in de werkplaats ---------- */
 app.get('/werkopdrachten/dagblad', (req, res) => {
   const today = orders.todayISO();
@@ -911,7 +912,7 @@ app.get('/werkopdrachten/dagblad', (req, res) => {
       OR (o.datum_invoer < ? AND ? <= ? AND o.datum_invoer >= '${CARRY_FROM}' AND o.vervolg_datum <= ?)
       OR (o.datum_invoer < ? AND o.vervolg_datum = ?))
     ORDER BY o.datum_invoer = ? DESC, ${TIJD} = '', ${TIJD}, o.datum_invoer, o.nummer`).all(dag, dag, dag, today, dag, dag, dag, dag).map(withSummary)
-    .map((o) => ({ ...o, werk: String(o.d.werk_omschrijving || '').split('\n').map((l) => l.replace(/^[-–•\s]+/, '').trim()).filter(Boolean) }));
+    .map((o) => ({ ...o, werk: tekstRegels(o.d.werk_omschrijving), klachten: tekstRegels(o.d.klachten), afspraken: tekstRegels(o.d.afspraken) }));
   const klaar = db.prepare("SELECT COUNT(*) AS n FROM orders WHERE datum_invoer = ? AND status IN ('klaar', 'gefactureerd')").get(dag).n;
   res.render('day-sheet', { title: `Dagblad · ${longDayLabel(dag)}`, dag, today, dagLabel: longDayLabel(dag), rows, klaar });
 });
@@ -943,7 +944,8 @@ function carOf(row, data) {
 }
 function withSummary(row) {
   const data = orders.parseOrderData(row.data);
-  const firstLine = data.werk_omschrijving.split('\n').map((l) => l.replace(/^[-–\s]+/, '').trim()).find(Boolean) || '';
+  // Nog geen werkzaamheden? Dan wat er moet gebeuren of de klacht van de klant (papiertje Klachten en afspraken).
+  const firstLine = [data.werk_omschrijving, data.afspraken, data.klachten].join('\n').split('\n').map((l) => l.replace(/^[-–\s]+/, '').trim()).find(Boolean) || '';
   const car = carOf(row, data);
   return { ...row, d: data, summary: firstLine, car, isApk: orders.isApkOrder(data), apkAf: !!data.achter.keuring.af, signs: dateSigns(row, data, car) };
 }
@@ -1059,7 +1061,7 @@ app.get('/werkopdracht/nieuw', (req, res) => {
   if (tpl) templates.applyTo(data, tpl);
   if (req.query.klant) {
     const c = db.prepare('SELECT * FROM customers WHERE id = ?').get(req.query.klant);
-    if (c) for (const f of orders.CUSTOMER_FIELDS) data[f] = c[f];
+    if (c) { for (const f of orders.CUSTOMER_FIELDS) data[f] = c[f]; data.achter.motor = require('./motor').motorFor(c, { vorige: af.on.klant, rdw: af.on.rdw }); }
   }
   // Vanuit de dag- of kalenderweergave: op die dag (bijv. een afspraak uit de agenda).
   renderOrder(res, { order: null, data, nummer: orders.nextOrderNumber(), datumInvoer: orders.parseDate(req.query.datum) || undefined });
@@ -1219,6 +1221,7 @@ app.get('/werkopdracht/:id/voorbeeld', (req, res) => {
     nummer: orders.fmtNr(order.nummer), status: order.status, statusLabel: orders.STATUSES[order.status] || order.status,
     kenteken: d.kenteken || '', naam: d.naam || '', auto: carOf(order, d).merk || d.merk_type || '', monteur: d.monteur || '',
     km: d.km_in || d.km_uit || '', datum: order.datum_invoer || '', tijd: d.tijd || '',
+    klachten: [...tekstRegels(d.klachten), ...tekstRegels(d.afspraken)].slice(0, 6),
     werk: werk.slice(0, 10), werkMeer: Math.max(0, werk.length - 10),
     delen: delen.slice(0, 6), delenMeer: Math.max(0, delen.length - 6),
     notities: notities.slice(0, 4), notitiesMeer: Math.max(0, notities.length - 4),

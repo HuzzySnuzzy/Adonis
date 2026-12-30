@@ -172,7 +172,7 @@
   <input type="hidden" name="d[inkt]" value="<%= d.inkt %>" data-ink>
   <% if (order) { %><input type="hidden" name="versie" value="<%= order.updated_at %>"><% } %>
 
-  <fieldset class="order-fieldset"<%= editable ? '' : ' disabled' %>>
+  <fieldset class="order-fieldset<%= layout === 'modern' ? '' : ' is-klassiek' %>"<%= editable ? '' : ' disabled' %>>
   <% if (layout === 'modern') { %>
   <%- include('/partials/order-modern', { d, dv, compact: !!locals.compact }) %>
   <% } else { %>
@@ -361,6 +361,19 @@
   <h2 class="side-title no-print" id="achterkant">Achterkant</h2>
   <div class="sheet-scroll">
   <%- include('/partials/order-back', { d, nummer }) %>
+  </div>
+
+  <%# Papiertje met klachten en afspraken. Op het scherm bovenaan (volgorde via CSS), op papier na de achterkant en alleen als er iets op staat. %>
+  <div class="sheet-scroll klacht-blad">
+  <section class="sheet klacht" aria-label="Klachten en afspraken">
+    <div class="back-head"><span class="wo-title small-title">Klachten en afspraken</span><span class="klacht-auto"><b class="mirror-kent"><%= d.kenteken %></b> <span class="red-nr mirror-nr"><%= fmtNr(nummer) %></span></span></div>
+    <div class="klacht-vakken">
+      <div class="back-block"><label class="block-head" for="klachten">Klachten van de klant</label>
+        <div class="block-lines"><textarea class="ink lined" id="klachten" name="d[klachten]" rows="3" placeholder=" "><%= d.klachten %></textarea></div></div>
+      <div class="back-block"><label class="block-head" for="afspraken">Wat moet er gebeuren / afspraken</label>
+        <div class="block-lines"><textarea class="ink lined" id="afspraken" name="d[afspraken]" rows="3" placeholder=" "><%= d.afspraken %></textarea></div></div>
+    </div>
+  </section>
   </div>
 
   <%# Extra bladen (vervolgblad voorkant/achterkant of een leeg blad) %>

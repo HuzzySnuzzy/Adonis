@@ -119,7 +119,7 @@
   function readyToCreate(snap) {
     // Een kenteken is niet verplicht (dan staat de werkopdracht rood als herinnering), wel een nummer en iets van werk.
     if (!String(snap.nummer || '').trim()) return false;
-    return Object.entries(snap).some(([k, v]) => v && v.trim && v.trim() && (k === 'd[werk_omschrijving]'
+    return Object.entries(snap).some(([k, v]) => v && v.trim && v.trim() && (k === 'd[werk_omschrijving]' || k === 'd[klachten]' || k === 'd[afspraken]'
       || /^d\[werk_regels\]\[\d+\]\[omschrijving\]$/.test(k)
       || /^d\[onderdelen\]\[\d+\]\[omschrijving\]$/.test(k) || /^d\[achter\]\[advies\]\[\d+\]\[tekst\]$/.test(k)
       || (isPageField(k) && !k.endsWith('[soort]'))));

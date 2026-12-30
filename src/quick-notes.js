@@ -329,7 +329,7 @@ function newOrderData(kenteken, monteur) {
   if (af.vast.contact_boven) data.contact_boven = af.vast.contact_boven;
   if (af.vast.alle_reparaties) data.alle_reparaties = af.vast.alle_reparaties;
   const c = plateKey(kenteken) ? db.prepare('SELECT * FROM customers WHERE plate_key = ?').get(plateKey(kenteken)) : null;
-  if (c) for (const f of orders.CUSTOMER_FIELDS) data[f] = c[f];
+  if (c) { for (const f of orders.CUSTOMER_FIELDS) data[f] = c[f]; data.achter.motor = require('./motor').motorFor(c, { vorige: af.on.klant, rdw: af.on.rdw }); }
   data.kenteken = kenteken;
   return data;
 }

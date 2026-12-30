@@ -29,7 +29,8 @@
         <td class="sh-plate"><b><%= o.d.kenteken || 'Geen kenteken' %></b><span class="small muted">nr <%= String(o.nummer).padStart(4, '0') %></span></td>
         <td><%= o.car.merk || '' %><% if (o.d.naam) { %><br><span class="muted small"><%= o.d.naam %><%= o.d.tel_prive || o.d.tel_zaak ? ' · ' + (o.d.tel_prive || o.d.tel_zaak) : '' %></span><% } %></td>
         <td><% if (o.status === 'wacht') { %><b class="sh-wait-tag">Wacht op onderdelen</b><% } %>
-          <% if (o.werk.length) { %><ul class="sh-work"><% for (const w of o.werk) { %><li><%= w %></li><% } %></ul><% } else { %><span class="muted">—</span><% } %></td>
+          <% for (const [kop, r] of [['Klacht', o.klachten], ['Afspraak', o.afspraken]]) if (r.length) { %><p class="sh-klacht"><b><%= kop %>:</b> <%= r.join('; ') %></p><% } %>
+          <% if (o.werk.length) { %><ul class="sh-work"><% for (const w of o.werk) { %><li><%= w %></li><% } %></ul><% } else if (!o.klachten.length && !o.afspraken.length) { %><span class="muted">—</span><% } %></td>
         <td class="sh-mont"><%= o.d.monteur || '' %></td>
         <td class="sh-notes"></td>
       </tr>
